@@ -1,8 +1,9 @@
 # The Show Manager
 
-A free, fan-made companion tool for **MLB The Show 26 franchise mode** on the PC port of the Nintendo Switch
-version. It edits your own franchise saves so you can relocate teams, move them to any ballpark in the game and
-change how the broadcast calls them, and it will show your franchise in offline dashboards.
+A free, fan-made league setup tool for **MLB The Show 26 franchise mode** on the PC port of the Nintendo Switch
+version. Set up the league before you start a new franchise: relocate teams (name, home park, logos, uniforms,
+rally name, broadcast), and soon realign them between divisions. It changes the game's own roster and
+presentation files (backed up first, with a one-click return to stock); existing franchise saves aren't touched.
 
 > **Early development (v0.1).** A local app that runs in your browser, plus a small command line. A packaged Windows app comes later.
 

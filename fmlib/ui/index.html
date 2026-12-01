@@ -63,7 +63,6 @@
   <span class="save" id="saveLabel"></span>
   <nav>
     <button data-tab="teams" class="on">Teams</button>
-    <button data-tab="standings">Standings</button>
     <button data-tab="settings">Settings</button>
   </nav>
   <button id="launch" disabled>Launch game</button>
@@ -71,10 +70,9 @@
 <main>
   <div id="flash"></div>
   <section id="teams"></section>
-  <section id="standings" hidden></section>
   <section id="settings" hidden></section>
 </main>
-<footer>Unofficial fan project. Not affiliated with Sony, San Diego Studio or MLB. Close the game before saving changes. Saves and game files are backed up first to %APPDATA%\ShowFranchiseManager\backups. Heading font: Anton (SIL Open Font License).</footer>
+<footer>Unofficial fan project. Not affiliated with Sony, San Diego Studio or MLB. Close the game before making changes. Game files are backed up first to %APPDATA%\ShowFranchiseManager\backups. Heading font: Anton (SIL Open Font License).</footer>
 
 <script>
 let S = null, selected = null;
@@ -90,10 +88,10 @@ async function api(path, body) {
 }
 async function load() {
   S = await api("/api/state");
-  $("#saveLabel").textContent = S.save ? `${S.save.label} · ${S.save.phase}` : "";
+  $("#saveLabel").textContent = S.teams ? "Sets up every new franchise · existing saves aren't changed" : "";
   if (S.error) flash(S.error, "bad"); else flash("");
-  renderTeams(); renderStandings(); renderSettings(); renderLaunch();
-  if (S.error && !S.settings.save_folder) show("settings");
+  renderTeams(); renderSettings(); renderLaunch();
+  if (S.error) show("settings");
 }
 function renderLaunch() {
   const b = $("#launch");
@@ -118,9 +116,8 @@ function show(tab) {
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.tab));
 
-const parkName = id => id === 65535 ? "Default" : (S.parks.find(p => p.id === id)?.name ?? `Park #${id}`);
-const callName = (map, id) => id === 65535 ? "None" : (map[id] ?? (Object.keys(map).length ? `#${id}` : `#${id}`));
-const tag = f => S.tested.includes(f) ? '<span class="tag t">tested</span>' : '<span class="tag u">untested</span>';
+const parkOf = t => t.park === 65535 ? (t.index < 30 ? t.index : null) : t.park;
+const parkName = t => { const id = parkOf(t); return id == null ? "Default" : (S.parks.find(p => p.id === id)?.name ?? `Park #${id}`); };
 
 function renderTeams() {
   const el = $("#teams");
@@ -128,12 +125,12 @@ function renderTeams() {
   const mlb = S.teams.slice(0, 30);
   const rows = mlb.map(t => `
     <tr class="click ${selected === t.index ? "sel" : ""}" data-i="${t.index}">
-      <td>${esc(t.short)}</td><td>${esc(t.full)}</td><td class="dim">${esc(S.divisions[t.division] ?? t.division)}</td>
-      <td>${esc(parkName(t.park))}</td>
-      <td class="dim">${esc(callName(S.cities, t.audio_location))} · ${esc(callName(S.nicknames, t.audio_name))}</td>
+      <td>${esc(t.short)}</td><td>${esc(t.full)}</td><td class="dim">${esc(S.divisions[Math.floor(t.index / 5)])}</td>
+      <td>${esc(parkName(t))}</td>
+      <td class="dim">${esc(S.branding?.uniforms?.[t.index] ?? "")}</td>
     </tr>`).join("");
   el.innerHTML = `<div class="layout">
-    <div class="card"><table><thead><tr><th>Abbr</th><th>Team</th><th>Division</th><th>Home park</th><th>Broadcast calls</th></tr></thead>
+    <div class="card"><table><thead><tr><th>Abbr</th><th>Team</th><th>Division</th><th>Home park</th><th>Uniforms</th></tr></thead>
     <tbody>${rows}</tbody></table></div>
     <div class="card" id="editor">${selected == null ? '<p class="dim">Pick a team to edit it.</p>' : editor(S.teams[selected])}</div>
   </div>`;
@@ -150,40 +147,20 @@ function parkOptions(value) {
   return Object.entries(groups).map(([k, ps]) =>
     `<optgroup label="${esc(k)}">${opts(ps.map(p => [p.id, `${p.name}${p.city && p.city !== "N/A" ? " — " + p.city : ""}`]), value)}</optgroup>`).join("");
 }
-function callOptions(map, value) {
-  const pairs = Object.entries(map).map(([id, n]) => [id, n]).sort((a, b) => a[1].localeCompare(b[1]));
-  const none = [[65535, "None"]];
-  if (!pairs.some(([id]) => +id === +value) && value !== 65535) none.push([value, `Current (#${value})`]);
-  return opts(none.concat(pairs), value);
-}
 function editor(t) {
-  const lock = f => (!S.tested.includes(f) && !S.settings.allow_untested) ? "disabled" : "";
-  const noAudio = !S.game_found ? '<p class="dim">Set your game folder in Settings to choose broadcast calls by name.</p>' : "";
   return `<h2>${esc(t.full)}</h2>
-    <label>Home park ${tag("park")}</label>
-    <select id="e_park">${parkOptions(t.park)}</select>
+    <label>Home park</label>
+    <select id="e_park">${parkOptions(parkOf(t))}</select>
     <div class="row2">
-      <div><label>City ${tag("city")}</label><input id="e_city" maxlength="19" value="${esc(t.city)}" ${lock("city")}></div>
-      <div><label>Name ${tag("name")}</label><input id="e_name" maxlength="19" value="${esc(t.name)}" ${lock("name")}></div>
+      <div><label>City</label><input id="e_city" maxlength="19" value="${esc(t.city)}"></div>
+      <div><label>Name</label><input id="e_name" maxlength="19" value="${esc(t.name)}"></div>
     </div>
     <div class="row2">
-      <div><label>Abbreviation ${tag("short")}</label><input id="e_short" maxlength="4" value="${esc(t.short)}" ${lock("short")}></div>
-      <div><label>Division ${tag("division")}</label><select id="e_division" ${lock("division")}>${opts(Object.entries(S.divisions), t.division)}</select></div>
+      <div><label>Abbreviation</label><input id="e_short" maxlength="4" value="${esc(t.short)}"></div>
+      <div><label>Division</label><input value="${esc(S.divisions[Math.floor(t.index / 5)])}" disabled></div>
     </div>
-    <label>Broadcast city call ${tag("audio_location")}</label>
-    <select id="e_audio_location" ${lock("audio_location")} ${S.game_found ? "" : "disabled"}>${callOptions(S.cities, t.audio_location)}</select>
-    <label>Broadcast nickname call ${tag("audio_name")}</label>
-    <select id="e_audio_name" ${lock("audio_name")} ${S.game_found ? "" : "disabled"}>${callOptions(S.nicknames, t.audio_name)}</select>
-    ${noAudio}
-    <details style="margin-top:14px"><summary class="dim" style="cursor:pointer">Experimental</summary>
-      <p class="dim">The announcers ignore the call fields on stock teams. Test: mark the team as custom
-        (flag 1 and an edit year) and see whether the calls change. May affect logos or uniforms. Use a copy.</p>
-      <div class="row2">
-        <div><label>Custom team flag ${tag("custom_type")}</label><input id="e_custom_type" type="number" min="0" max="255" value="${t.custom_type}" ${lock("custom_type")}></div>
-        <div><label>Year edited ${tag("year_edited")}</label><input id="e_year_edited" type="number" min="0" max="65535" value="${t.year_edited}" ${lock("year_edited")}></div>
-      </div>
-    </details>
-    <button class="primary" id="e_save">Save to franchise</button>
+    <p class="note">The division comes with the team's slot. Moving a team to another division will be the realignment tool.</p>
+    <button class="primary" id="e_save">Save team</button>
     ${relocation(t)}`;
 }
 function relocation(t) {
@@ -229,52 +206,27 @@ function wireEditor() {
   $("#e_save").onclick = async () => {
     const changes = {};
     const v = id => $("#e_" + id);
-    if (+v("park").value !== t.park) changes.park = +v("park").value;
-    for (const f of ["city", "name", "short"]) if (!v(f).disabled && v(f).value !== t[f]) changes[f] = v(f).value;
-    if (!v("division").disabled && +v("division").value !== t.division) {
-      changes.division = +v("division").value; changes.league = changes.division < 3 ? 0 : 1;
-    }
-    for (const f of ["audio_location", "audio_name", "custom_type", "year_edited"]) if (!v(f).disabled && +v(f).value !== t[f]) changes[f] = +v(f).value;
+    if (+v("park").value !== parkOf(t)) changes.park = +v("park").value;
+    for (const f of ["city", "name", "short"]) if (v(f).value !== t[f]) changes[f] = v(f).value;
     if (!Object.keys(changes).length) return flash("Nothing changed.");
     $("#e_save").disabled = true;
     const r = await api("/api/team", {index: t.index, changes});
     if (r.error) { flash(r.error, "bad"); $("#e_save").disabled = false; return; }
     await load();
-    flash(`Saved ${S.teams[selected].full}. Backup: ${r.backup}`, "ok");
+    flash(`Saved ${S.teams[selected].full}. New franchises will start with it.`, "ok");
   };
-}
-
-function renderStandings() {
-  const el = $("#standings");
-  if (!S.standings?.length) { el.innerHTML = '<p class="dim">No standings yet.</p>'; return; }
-  const by = {};
-  S.standings.forEach(s => (by[s.division] ??= []).push(s));
-  el.innerHTML = `<div class="divs">${Object.keys(by).sort().map(d => {
-    const rows = by[d].sort((a, b) => b.pct - a.pct || b.w - a.w).map(s => `
-      <tr${s.team === S.save.user_team ? ' class="sel"' : ""}><td>${esc(S.teams[s.team].name)}</td><td class="num">${s.w}</td><td class="num">${s.l}</td>
-      <td class="num">${s.pct.toFixed(3).replace(/^0/, "")}</td><td class="num">${s.gb}</td><td class="num">${s.home}</td>
-      <td class="num">${s.away}</td><td class="num">${s.last10}</td><td class="num">${s.streak}</td></tr>`).join("");
-    return `<div class="card"><h2>${esc(S.divisions[d])}</h2><table><thead><tr><th>Team</th><th class="num">W</th><th class="num">L</th>
-      <th class="num">Pct</th><th class="num">GB</th><th class="num">Home</th><th class="num">Away</th><th class="num">L10</th><th class="num">Strk</th></tr></thead>
-      <tbody>${rows}</tbody></table></div>`;
-  }).join("")}</div>`;
 }
 
 function renderSettings() {
   const st = S.settings;
   $("#settings").innerHTML = `<div class="card" style="max-width:720px">
     <h2>Settings</h2>
-    <label>Franchise save folder: the FRAN… folder, or the save folder above it (the newest franchise is used)</label>
-    <input id="s_save" value="${esc(st.save_folder)}" placeholder="…\\save\\…\\FRAN…">
-    ${S.save ? `<p class="dim">Using: ${esc(S.save.folder)}</p>` : ""}
-    <label>Game folder (for broadcast call names and Launch game) ${S.game_found ? '<span class="tag t">found</span>' : ""}</label>
+    <label>Game folder ${S.game_found ? '<span class="tag t">found</span>' : ""}</label>
     <input id="s_game" value="${esc(st.game_folder)}" placeholder="C:\\Games\\…">
     <label>Game exe (optional; found automatically) ${S.game_exe ? '<span class="tag t">found</span>' : ""}</label>
     <input id="s_exe" value="${esc(st.game_exe || "")}" placeholder="${esc(S.game_exe || "…\\Fastball.exe or mlb.exe")}">
     <label>Heading font file (optional): a .ttf/.otf/.woff on your PC, e.g. a team font you own. Blank uses Anton.</label>
     <input id="s_font" value="${esc(st.team_font || "")}" placeholder="C:\\Windows\\Fonts\\…">
-    <label class="check"><input type="checkbox" id="s_untested" ${st.allow_untested ? "checked" : ""}>
-      Allow untested edits (division, broadcast calls, experimental fields). Use on a copy of your franchise.</label>
     <button class="primary" id="s_go">Save settings</button>
     <h3>Game files</h3>
     <p class="dim">${S.branding ? `${S.branding.changed_files} game files have been changed by this app.` : "Set your game folder to see changed game files."}</p>
@@ -282,14 +234,14 @@ function renderSettings() {
     <p class="dim">Version ${esc(S.version)}. Made for MLB The Show 26 Switch 1.0.20 on the PC port.</p>
   </div>`;
   $("#s_go").onclick = async () => {
-    await api("/api/settings", {save_folder: $("#s_save").value, game_folder: $("#s_game").value, game_exe: $("#s_exe").value, team_font: $("#s_font").value, allow_untested: $("#s_untested").checked});
+    await api("/api/settings", {game_folder: $("#s_game").value, game_exe: $("#s_exe").value, team_font: $("#s_font").value});
     await load();
     if (!S.error) { flash("Settings saved.", "ok"); show("teams"); }
     document.fonts && location.reload();
   };
   const rs = $("#s_restore");
   if (rs) rs.onclick = async () => {
-    if (!confirm("Put back the game's stock logos, uniforms, text and broadcast files? Your franchise save isn't touched.")) return;
+    if (!confirm("Put back the game's stock teams, logos, uniforms, text and broadcast? Existing franchise saves aren't touched.")) return;
     const r = await api("/api/restore", {});
     await load();
     flash(r.error || `Restored ${r.files.length} game files.`, r.error ? "bad" : "ok");

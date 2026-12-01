@@ -27,7 +27,7 @@ def standings(db: LE90File, teams) -> list[dict]:
         streak = streak - 256 if streak > 127 else streak
         tm = teams[i]
         out.append({
-            "team": i, "name": tm.full, "short": tm.short, "league": tm.league, "division": tm.division,
+            "team": i, "name": tm.full, "short": tm.short, "league": i // 15, "division": i // 5,   # the game groups standings by slot, not by DIVISION_INX
             "w": w, "l": g - w, "pct": round(w / g, 3) if g else 0.0,
             "home": f"{r['WINSHOME']}-{r['GAMESHOME'] - r['WINSHOME']}",
             "away": f"{w - r['WINSHOME']}-{(g - w) - (r['GAMESHOME'] - r['WINSHOME'])}",

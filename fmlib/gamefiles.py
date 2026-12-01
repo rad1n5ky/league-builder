@@ -11,7 +11,7 @@ import os
 import shutil
 import time
 
-from .app import backup_root, data_dir, game_running
+from .paths import backup_root, data_dir, game_running
 
 
 class GameRunning(RuntimeError):
