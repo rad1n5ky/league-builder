@@ -1,0 +1,36 @@
+# Never commit game files, saves or game code. This repo ships tools only.
+SAVE_000
+SAVEINFO
+FRAN*/
+*_backups/
+*.BIN
+*.bin
+*.TEX
+*.tex
+*.MOD
+*.BNK
+*.SKX
+*.NSW
+*.nso
+romfs_list.tsv
+romfs/
+exefs/
+main
+*.zip
+
+# Tool output that may contain game data
+probe_report/
+findparks*.txt
+
+# Python / editors
+__pycache__/
+*.pyc
+.venv/
+venv/
+dist/
+build/
+*.spec
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
