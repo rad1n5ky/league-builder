@@ -159,7 +159,8 @@ function editor(t) {
       <div><label>Abbreviation</label><input id="e_short" maxlength="4" value="${esc(t.short)}"></div>
       <div><label>Division</label><input value="${esc(S.divisions[Math.floor(t.index / 5)])}" disabled></div>
     </div>
-    <p class="note">The division comes with the team's slot. Moving a team to another division will be the realignment tool.</p>
+    <p class="note">Team details are copied into a franchise when you create it; existing franchises keep theirs.
+      The division comes with the team's slot. Moving a team to another division will be the realignment tool.</p>
     <button class="primary" id="e_save">Save team</button>
     ${relocation(t)}`;
 }
@@ -176,8 +177,9 @@ function relocation(t) {
     .sort((a, b) => a[1].localeCompare(b[1])).map(([slot, n]) => `<option value="${slot}">${esc(n)}</option>`).join("");
   const rally = B.rally[t.index] || {text: "", max: 0};
   return `<h3>Relocation</h3>
-    <p class="note">These change the game's own files, so they apply to every save in this install. Each file is backed up first,
-      and Settings can put the stock files back.</p>
+    <p class="msg">These change the game's shared files, so they show up <b>everywhere in this install</b> as soon as you
+      launch it: new and existing franchises, Play Now, every mode. Use a separate copy of the game for each league setup.
+      Each file is backed up first, and Settings can put the stock files back.</p>
     <label>Logos from <span class="tag t">tested</span></label>
     <div class="inline"><select id="b_logos"><option value="">Choose a team…</option>${logoOpts}</select><button class="second" data-act="logos">Apply</button></div>
     <label>Uniforms (now: ${esc(wearing)}) <span class="tag t">tested</span></label>
@@ -221,6 +223,7 @@ function renderSettings() {
   const st = S.settings;
   $("#settings").innerHTML = `<div class="card" style="max-width:720px">
     <h2>Settings</h2>
+    <p class="note">Use a copy of the game set aside for this league: relocation changes show up in every mode of the install you point this at.</p>
     <label>Game folder ${S.game_found ? '<span class="tag t">found</span>' : ""}</label>
     <input id="s_game" value="${esc(st.game_folder)}" placeholder="C:\\Games\\…">
     <label>Game exe (optional; found automatically) ${S.game_exe ? '<span class="tag t">found</span>' : ""}</label>

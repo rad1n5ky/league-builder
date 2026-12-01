@@ -7,6 +7,20 @@ presentation files (backed up first, with a one-click return to stock); existing
 
 > **Early development (v0.1).** A local app that runs in your browser, plus a small command line. A packaged Windows app comes later.
 
+## Important: one game install per league setup
+
+The app changes two kinds of thing, and they behave differently:
+
+- **Team details (city, name, abbreviation, home park)** go into the game's roster files. A **new franchise**
+  copies them when you create it. An existing franchise keeps whatever it started with.
+- **Relocation (logos, uniforms, rally name, broadcast)** changes the game's shared files. It takes effect as
+  soon as you launch the game, **everywhere in that install**: new franchises, existing franchises, Play Now and
+  every other mode.
+
+So keep a **separate copy of the game for each league setup** (for example `C:\Games\MLB The Show 26 - My
+League`). Franchises that share the same setup can live in the same install; a franchise with different
+relocations needs its own install. Keep your everyday copy of the game untouched.
+
 ## What works
 
 | Feature | Status |
