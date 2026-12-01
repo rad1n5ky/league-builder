@@ -1,5 +1,6 @@
-"""Command line for now; the app comes later.
+"""Command line.
 
+    python -m fmlib app                       (opens the app in your browser)
     python -m fmlib teams   <save folder>
     python -m fmlib parks
     python -m fmlib set-park <save folder> <team> <park number>
@@ -44,7 +45,10 @@ def cmd_set_park(folder, team, park):
 
 
 def main(argv):
-    if len(argv) >= 2 and argv[0] == "teams":
+    if argv[:1] == ["app"]:
+        from .app import run
+        run("--no-browser" not in argv)
+    elif len(argv) >= 2 and argv[0] == "teams":
         cmd_teams(argv[1])
     elif argv[:1] == ["parks"]:
         cmd_parks()

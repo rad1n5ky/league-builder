@@ -48,7 +48,11 @@ class FranchiseSave:
 
     def backup(self, backup_root: str) -> str:
         """Copy the slot folder to backup_root/<slot>_<time> before any write."""
-        dest = os.path.join(backup_root, f"{os.path.basename(os.path.normpath(self.folder))}_{time.strftime('%Y%m%d-%H%M%S')}")
+        base = os.path.join(backup_root, f"{os.path.basename(os.path.normpath(self.folder))}_{time.strftime('%Y%m%d-%H%M%S')}")
+        dest, n = base, 1
+        while os.path.exists(dest):
+            n += 1
+            dest = f"{base}_{n}"
         shutil.copytree(self.folder, dest)
         return dest
 

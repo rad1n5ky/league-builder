@@ -4,7 +4,7 @@ A free, fan-made companion tool for **MLB The Show 26 franchise mode** on the PC
 version. It edits your own franchise saves so you can relocate teams, move them to any ballpark in the game and
 change how the broadcast calls them, and it will show your franchise in offline dashboards.
 
-> **Early development.** Today it is a Python library and a small command line. A Windows app comes next.
+> **Early development (v0.1).** A local app that runs in your browser, plus a small command line. A packaged Windows app comes later.
 
 ## What works
 
@@ -15,8 +15,9 @@ change how the broadcast calls them, and it will show your franchise in offline 
 | Move a team to any ballpark (including classic parks such as the Kingdome) | **Tested in-game** |
 | Rename teams (city, name, abbreviation), change league and division | Built, not yet tested in-game |
 | Broadcast city and nickname calls | Mapped, not yet tested in-game |
-| Offline franchise dashboards | Planned |
-| Windows app | Planned |
+| Standings dashboard | Working |
+| More dashboards (rosters, stats, schedule) | Planned |
+| Packaged Windows app (.exe) | Planned |
 
 ## Requirements
 
@@ -27,6 +28,17 @@ change how the broadcast calls them, and it will show your franchise in offline 
 ## Using it
 
 Close the game first. A franchise save is a `FRAN...` folder holding `SAVE_000` and `SAVEINFO`.
+
+**The app:**
+
+```
+python -m fmlib app
+```
+
+It opens in your browser at http://127.0.0.1:8765 (only reachable from your own PC). In **Settings**, set your
+`FRAN...` save folder and your game folder. Edits not yet confirmed in-game are locked until you allow them.
+
+**Command line:**
 
 ```
 python -m fmlib parks                                   # every ballpark and its number
