@@ -20,8 +20,35 @@ class SaveError(Exception):
     pass
 
 
+KINDS = {"CARR": "a Road to the Show save", "ROST": "a saved roster", "SETT": "your settings",
+         "PLYA": "your player/audio settings"}
+
+
+def resolve_folder(folder: str) -> str:
+    """Accept a FRAN... slot folder, or a folder above it (picks the newest FRAN... slot)."""
+    folder = os.path.normpath(folder.strip().strip('"'))
+    name = os.path.basename(folder).upper()
+    if os.path.exists(os.path.join(folder, "SAVE_000")):
+        kind = next((v for k, v in KINDS.items() if name.startswith(k)), None)
+        if kind:
+            raise SaveError(f"That folder is {kind}, not a franchise. Pick the FRAN... folder next to it.")
+        return folder
+    slots = []
+    for dp, dn, fn in os.walk(folder):
+        dn[:] = [d for d in dn if not d.lower().endswith("_backups")]
+        base = os.path.basename(dp).upper()
+        if base.startswith("FRAN") and "_" not in base and "SAVEINFO" in fn:
+            slots.append(dp)
+        if dp.count(os.sep) - folder.count(os.sep) >= 3:
+            dn[:] = []
+    if not slots:
+        raise SaveError("No franchise save (FRAN... folder) found there.")
+    return max(slots, key=lambda d: os.path.getmtime(os.path.join(d, "SAVEINFO")))
+
+
 class FranchiseSave:
     def __init__(self, folder: str):
+        folder = resolve_folder(folder)
         self.folder = folder
         self.data_path = os.path.join(folder, "SAVE_000")
         self.info_path = os.path.join(folder, "SAVEINFO")
@@ -47,7 +74,8 @@ class FranchiseSave:
         return struct.unpack_from("<I", self.info, LABEL_SIZE)[0]
 
     def backup(self, backup_root: str) -> str:
-        """Copy the slot folder to backup_root/<slot>_<time> before any write."""
+        """Copy the slot folder to backup_root/<slot>_<time> before any write.
+        backup_root must be outside the game's save directory."""
         base = os.path.join(backup_root, f"{os.path.basename(os.path.normpath(self.folder))}_{time.strftime('%Y%m%d-%H%M%S')}")
         dest, n = base, 1
         while os.path.exists(dest):

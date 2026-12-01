@@ -1,4 +1,4 @@
-# Show Franchise Manager
+# The Show Manager
 
 A free, fan-made companion tool for **MLB The Show 26 franchise mode** on the PC port of the Nintendo Switch
 version. It edits your own franchise saves so you can relocate teams, move them to any ballpark in the game and
@@ -13,8 +13,13 @@ change how the broadcast calls them, and it will show your franchise in offline 
 | Read and verify franchise saves (checksum, backup, safe rewrite) | Working |
 | List teams with their league, division and home park | Working |
 | Move a team to any ballpark (including classic parks such as the Kingdome) | **Tested in-game** |
-| Rename teams (city, name, abbreviation), change league and division | Built, not yet tested in-game |
-| Broadcast city and nickname calls | Mapped, not yet tested in-game |
+| Rename teams (city, name, abbreviation) | **Tested in-game** (scoreboard, graphics, menus) |
+| Wear another team's uniforms (`swap-uniforms`) | **Tested in-game** |
+| Use another team's logos (`give-logos`) | **Tested in-game** (2D logos; 3D cap, badge and videos unchanged) |
+| Announcers stop naming the old team (`fix-calls`) | **Tested in-game** (play-by-play goes generic; PA uses the new name where clips exist) |
+| "Go, ___!" rally name on the matchup screen | **Tested in-game** |
+| All of the above from the app's Teams page (Relocation section) | Working; stock game files can be put back from Settings |
+| Change league and division | Built, not yet tested in-game |
 | Standings dashboard | Working |
 | More dashboards (rosters, stats, schedule) | Planned |
 | Packaged Windows app (.exe) | Planned |
@@ -46,7 +51,7 @@ python -m fmlib teams    "<path to FRAN folder>"        # teams and their home p
 python -m fmlib set-park "<path to FRAN folder>" SEA 66 # Mariners back to the Kingdome
 ```
 
-Every write first copies the save folder to `<FRAN folder>_backups\`. To undo, copy a backup back.
+Every write first copies the save to `%APPDATA%\ShowFranchiseManager\backups\` (never inside the game's save folder). To undo, copy a backup's files back into your `FRAN...` folder.
 
 ## How it works
 

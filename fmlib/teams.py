@@ -21,6 +21,8 @@ class Team:
     audio_location: int
     audio_name: int
     park: int
+    custom_type: int = 0
+    year_edited: int = 65535
 
     @property
     def full(self) -> str:
@@ -41,17 +43,21 @@ class Teams:
     def _team(self, i: int) -> Team:
         r = self.table.rows[i]
         return Team(i, r["CITY_NAME"], r["TEAM_NAME"], r["SHORT_NAME"], r["LEAGUE_INX"], r["DIVISION_INX"],
-                    r["AUDIO_LOCATION"], r["AUDIO_NAME"], r["STADIUM_NEXTGEN"])
+                    r["AUDIO_LOCATION"], r["AUDIO_NAME"], r["STADIUM_NEXTGEN"],
+                    r.get("CUSTOM_TYPE", 0), r.get("YEAR_EDITED", NONE))
 
     def find(self, key: str) -> Team:
-        k = key.lower()
+        k = key.strip().lower()
+        if k.isdigit() and int(k) < len(self.teams):
+            return self.teams[int(k)]
         for t in self.teams[:30]:
-            if k in (t.short.lower(), t.name.lower(), t.full.lower()):
+            if k in (t.short.strip().lower(), t.name.strip().lower(), t.full.strip().lower()):
                 return t
-        raise KeyError(key)
+        raise KeyError(f"No MLB team called '{key}'. Use its abbreviation, nickname or slot number "
+                       f"(python -m fmlib teams <save folder> lists them).")
 
     def set(self, team: Team, *, city=None, name=None, short=None, league=None, division=None,
-            park=None, audio_location=None, audio_name=None) -> Team:
+            park=None, audio_location=None, audio_name=None, custom_type=None, year_edited=None) -> Team:
         t, i = self.table, team.index
         limits = {"CITY_NAME": 19, "TEAM_NAME": 19, "SHORT_NAME": 4}
         for field, v in (("CITY_NAME", city), ("TEAM_NAME", name), ("SHORT_NAME", short)):
@@ -60,7 +66,8 @@ class Teams:
                     raise ValueError(f"{field} is limited to {limits[field]} characters")
                 self.db.patch(t, i, field, v)
         for field, v in (("LEAGUE_INX", league), ("DIVISION_INX", division),
-                         ("AUDIO_LOCATION", audio_location), ("AUDIO_NAME", audio_name)):
+                         ("AUDIO_LOCATION", audio_location), ("AUDIO_NAME", audio_name),
+                         ("CUSTOM_TYPE", custom_type), ("YEAR_EDITED", year_edited)):
             if v is not None:
                 self.db.patch(t, i, field, v)
         if park is not None:

@@ -90,6 +90,19 @@ class SaveTests(unittest.TestCase):
         dest = FranchiseSave(self.folder).backup(os.path.join(self.tmp.name, "backups"))
         self.assertTrue(os.path.exists(os.path.join(dest, "SAVE_000")))
 
+    def test_parent_folder_and_wrong_kind(self):
+        parent = self.tmp.name
+        self.assertEqual(FranchiseSave(parent).folder, os.path.normpath(self.folder))
+        other = os.path.join(parent, "PLYA0001")
+        fake_save(other, TEAMS)
+        with self.assertRaises(SaveError):
+            FranchiseSave(other)
+
+    def test_parent_ignores_backup_copies(self):
+        newer = os.path.join(self.tmp.name, "FRANTEST_backups", "FRANTEST_20990101-000000")
+        fake_save(newer, TEAMS)
+        self.assertEqual(FranchiseSave(self.tmp.name).folder, os.path.normpath(self.folder))
+
     def test_le90_roundtrip(self):
         db = LE90File(fake_db(TEAMS))
         self.assertEqual(len(db.table("D_TEAM_PROF").rows), 2)
