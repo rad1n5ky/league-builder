@@ -35,7 +35,7 @@ jobs:
           $pyi = @("--onefile", "--name", "LeagueBuilder", "--noconfirm",
                     "--add-data", "fmlib/ui;fmlib/ui", "--add-data", "assets;assets",
                     "--version-file", $version)
-          if ($icon) { $pyi += @("--icon", $icon) }
+          if ($icon) { $pyi += @("--icon", $icon) } else { $pyi += @("--icon", "NONE") }   # no Python logo
           python -m PyInstaller @pyi league_builder.py
       - name: Check it starts and answers
         shell: pwsh
