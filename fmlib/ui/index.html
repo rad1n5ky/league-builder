@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rad1n5ky's League Builder</title>
+<link rel="icon" href="/icon">
 <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark"; } catch (e) {}</script>
 <style>
   /* Colours: Cascadian blue, white and green with Douglas-fir dark (no Cascadia branding). */
@@ -161,13 +162,24 @@
   .msg.outside button { margin-left: 10px; vertical-align: middle; }
   .msg.outside details { margin-top: 6px; }
   h1 .by { font-family: "Segoe UI", system-ui, sans-serif; font-size: 12px; text-transform: none; letter-spacing: 0; color: var(--dim); font-weight: 400; margin-left: 6px; }
+  #appbanner { height: 40px; width: auto; max-width: 320px; object-fit: contain; vertical-align: middle; }
+  #appicon { width: 30px; height: 30px; object-fit: contain; vertical-align: -6px; margin-right: 10px; }
+  /* light theme: keep the header dark so a white banner shows, and give the (often white) team logos a dark tile */
+  :root[data-theme="light"] header { background: #1C241E; }
+  :root[data-theme="light"] header h1, :root[data-theme="light"] nav button.on { color: #F3F7F4; }
+  :root[data-theme="light"] header .save, :root[data-theme="light"] nav button { color: #A9BCB1; }
+  :root[data-theme="light"] nav button.on { background: #10324a; }
+  :root[data-theme="light"] #launch:disabled { background: #2A3830; color: #A9BCB1; }
+  :root[data-theme="light"] img.logo { background: #1C241E; border-radius: 6px; padding: 2px; }
   footer { color: var(--dim); font-size: 12px; padding: 24px; }
 </style>
 </head>
 <body>
 <div id="busy" hidden><div class="bar"></div><span>Working…</span></div>
 <header>
-  <h1>League Builder <span class="by">by rad1n5ky</span></h1>
+  <h1 id="brand"><img id="appbanner" src="/banner" alt="League Builder" hidden
+        onload="this.hidden=false; document.getElementById('brandtext').hidden=true; document.getElementById('appicon').remove()"><img
+        id="appicon" src="/icon" alt="" hidden onload="this.hidden=false"><span id="brandtext">League Builder <span class="by">by rad1n5ky</span></span></h1>
   <span class="save" id="saveLabel"></span>
   <nav>
     <button data-tab="teams" class="on">Teams</button>

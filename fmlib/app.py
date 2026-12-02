@@ -20,6 +20,21 @@ from .rosters import Rosters
 from .teams import DIVISIONS, LEAGUES
 
 UI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui", "index.html")
+ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
+ICON_TYPES = {".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon"}
+
+
+def asset_file(name: str) -> str | None:
+    """assets/<name>.svg, .png or .ico if it has been added, else None."""
+    for ext in ICON_TYPES:
+        path = os.path.join(ASSETS, name + ext)
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def icon_file() -> str | None:
+    return asset_file("icon")
 HOST, PORT = "127.0.0.1", 8765
 
 
@@ -71,7 +86,7 @@ class State:
         exe = st.get("game_exe") or find_game_exe(st.get("game_folder", ""))
         parks = [p | {"status": park_status(p["id"]), "note": PARK_NOTES.get(p["id"], "")}
                  for p in PARKS if p["id"] not in HIDDEN]
-        out = {"version": __version__, "settings": st, "parks": parks, "divisions": DIVISIONS, "leagues": LEAGUES,
+        out = {"version": __version__, "has_icon": bool(icon_file()), "settings": st, "parks": parks, "divisions": DIVISIONS, "leagues": LEAGUES,
                "game_exe": exe if exe and os.path.isfile(exe) else None, "game_running": game_running(),
                "game_found": bool(romfs)}
         if not romfs:
@@ -532,6 +547,12 @@ def make_handler(state: State):
             if self.path in ("/", "/index.html"):
                 with open(UI, "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
+            if self.path.split("?")[0] in ("/icon", "/banner"):
+                path = asset_file(self.path.split("?")[0][1:])
+                if not path:
+                    return self._send(404, b"", "image/png")
+                with open(path, "rb") as f:
+                    return self._send(200, f.read(), ICON_TYPES[os.path.splitext(path)[1]])
             if self.path == "/font/team":
                 path = state.settings.get("team_font") or os.path.join(os.path.dirname(UI), "fonts", "Anton-Regular.ttf")
                 ext = os.path.splitext(path)[1].lower()
