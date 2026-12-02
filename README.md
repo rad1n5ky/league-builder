@@ -6,7 +6,7 @@ rally name, broadcast), realign them between divisions and choose their farm sys
 one shareable league file. It changes the game's own roster and presentation files (backed up first, with a
 one-click return to stock). The only save it writes to is a brand-new franchise, to give it its home parks.
 
-> **Early development (v0.8).** A local app that runs in your browser, plus a small command line. A packaged Windows app comes later.
+> **Early development (v0.9).** A local app that runs in your browser, plus a small command line. A packaged Windows app comes later.
 
 ## Important: one game install per league setup
 
@@ -78,6 +78,22 @@ Each game folder has its own record. Changes made before version 0.6, or with th
 put back the stock game files and make the changes again in the app to get a complete league file (the app says
 when a record is incomplete).
 
+## Using it with Mod the Show Manager
+
+[Mod the Show Manager](https://github.com/elripalda/ModTheShowManager) (custom logos, uniforms, stadium
+branding) and this app change some of the same game files. Mod the Show Manager's **Apply** rebuilds the files it
+manages from stock, which removes this app's league changes. So:
+
+1. **Mod the Show Manager first:** switch on your mods and Apply. Leave roster mods off; this app's league lives
+   in the same roster files.
+2. **Then this app.** It notices the reset ("N game files were changed by another tool") and offers **Rebuild
+   league**, which makes your recorded changes again on top of the files as they are, keeping the mods. Loading a
+   league file at that point also builds on top.
+3. **Whenever you Apply in Mod the Show Manager again,** press **Rebuild league** here afterwards.
+
+"Put back the stock game files" here also undoes the other tool's edits to the files this app has changed; apply
+your mods again afterwards, then Rebuild.
+
 ## Established franchises
 
 A franchise save copies its teams, divisions, farm systems and players when it's created. Logos, uniforms,
@@ -115,10 +131,11 @@ under way, its save and its install have to stay matched.
 | Announcers stop naming the old team | Teams → Relocation | **Tested in-game** (play-by-play goes generic; PA uses the new name where clips exist) |
 | Realign: swap two MLB teams between divisions and leagues; name, park, branding, videos, broadcast, players, coaches and the whole farm system move with each team | Realign | **Tested in-game** (standings, schedule, rosters, logos, uniforms, farm systems). The Franchise Home background colour stays with the slot |
 | Farm systems: each team's Triple-A, Double-A and Single-A clubs; clubs take their name, logos, uniforms and park, each team keeps its prospects | Farm systems | **Tested in-game** |
-| League files: export the whole setup and rebuild it on any install | Settings | Round trip checked byte for byte; not yet tested in-game |
+| League files: export the whole setup and rebuild it on any install | Settings | **Tested in-game** (export, back to stock, load, new franchise) |
 | Team logos throughout the app, read from your install | Everywhere | Working |
 | Themes: dark, light, colour-blind friendly | Settings | Working |
 | Put back the stock game files | Settings | Working |
+| Works alongside Mod the Show Manager: spots when its Apply resets the files and rebuilds the league on top | Every tab (banner) | Checked with a simulated reset; not yet tested in-game |
 | Packaged Windows app (.exe) | | Planned |
 
 ## Requirements

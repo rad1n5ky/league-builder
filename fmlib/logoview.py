@@ -19,10 +19,19 @@ def _load(romfs: str) -> tuple[Pack, str]:
     global _pack
     path = os.path.join(romfs, *LOGO_DIR, PACK)
     st = os.stat(path)
-    stamp = f"{int(st.st_mtime)}-{st.st_size}"
+    stamp = f"{st.st_mtime_ns}-{st.st_size}"
     if not _pack or _pack[0] != path or _pack[1] != stamp:
         _pack = (path, stamp, Pack(path))
     return _pack[2], stamp
+
+
+def version(romfs: str) -> str:
+    """Changes whenever the logo pack changes, so pages can ask for fresh pictures."""
+    try:
+        st = os.stat(os.path.join(romfs, *LOGO_DIR, PACK))
+        return f"{st.st_mtime_ns}-{st.st_size}"
+    except OSError:
+        return ""
 
 
 def key_for_slot(slot: int) -> str | None:

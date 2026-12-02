@@ -65,12 +65,51 @@ def stock_files() -> list[tuple[str, ...]]:
     return sorted(out)
 
 
+_same: dict[tuple, bool] = {}       # (file, size, mtime, stock size, stock mtime) -> same as stock
+
+
+def _differs(romfs: str, rel: tuple[str, ...]) -> bool:
+    import filecmp
+    here, stock = os.path.join(romfs, *rel), os.path.join(originals_root(), *rel)
+    try:
+        a, b = os.stat(here), os.stat(stock)
+    except OSError:
+        return False
+    if a.st_size != b.st_size:
+        return True
+    key = (os.path.normcase(here), a.st_size, a.st_mtime_ns, b.st_size, b.st_mtime_ns)
+    if key not in _same:
+        _same[key] = filecmp.cmp(here, stock, shallow=False)
+    return not _same[key]
+
+
+def changed_files(romfs: str) -> list[tuple[str, ...]]:
+    """The game files in this install that differ from their stock copy."""
+    return [r for r in stock_files() if _differs(romfs, r)]
+
+
 def restore_stock(romfs: str) -> list[str]:
-    """Put every stock copy back (after backing up the current files). Returns the files restored."""
-    rels = [r for r in stock_files() if os.path.isfile(os.path.join(romfs, *r))]
+    """Put back the stock copy of every changed file (after backing up the current files). Returns the files restored."""
+    rels = changed_files(romfs)
     if not rels:
         return []
     backup(romfs, rels)
     for rel in rels:
         shutil.copy2(os.path.join(originals_root(), *rel), os.path.join(romfs, *rel))
+    return ["/".join(r) for r in rels]
+
+
+def adopt_as_stock(romfs: str) -> list[str]:
+    """This install's copies become the stock copies, for every file that differs (when the stock copies were
+    taken from an install that already had other mods). The replaced copies are kept in backups."""
+    rels = changed_files(romfs)
+    if not rels:
+        return []
+    keep = os.path.join(backup_root(), "replaced-stock-copies", time.strftime("%Y%m%d-%H%M%S"))
+    for rel in rels:
+        stock = os.path.join(originals_root(), *rel)
+        os.makedirs(os.path.join(keep, *rel[:-1]), exist_ok=True)
+        shutil.copy2(stock, os.path.join(keep, *rel))
+        shutil.copy2(os.path.join(romfs, *rel), stock)
+    _same.clear()
     return ["/".join(r) for r in rels]

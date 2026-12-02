@@ -42,14 +42,8 @@ def load(romfs: str) -> dict:
 
 def _is_stock(romfs: str) -> bool:
     """Whether every file this app has a stock copy of is still stock in this install."""
-    import filecmp
     from . import gamefiles
-    root = gamefiles.originals_root()
-    for rel in gamefiles.stock_files():
-        here = os.path.join(romfs, *rel)
-        if os.path.isfile(here) and not filecmp.cmp(here, os.path.join(root, *rel), shallow=False):
-            return False
-    return True
+    return not gamefiles.changed_files(romfs)
 
 
 def ensure(romfs: str) -> None:
@@ -65,9 +59,55 @@ def _store(romfs: str, j: dict) -> None:
     os.replace(path + ".tmp", path)
 
 
+def _file_states(romfs: str) -> dict[str, list[int]]:
+    """Size and modified time of every game file this app has ever changed, as they are in this install now."""
+    from . import gamefiles
+    out = {}
+    for rel in gamefiles.stock_files():
+        try:
+            st = os.stat(os.path.join(romfs, *rel))
+        except OSError:
+            continue
+        out["/".join(rel)] = [st.st_size, st.st_mtime_ns]
+    return out
+
+
 def record(romfs: str, step: dict, label: str) -> None:
     j = load(romfs)
     j["steps"].append(step | {"label": label})
+    j["files"] = _file_states(romfs)          # what the game files look like after our change
+    _store(romfs, j)
+
+
+def outside_changes(romfs: str) -> list[str]:
+    """Game files changed by something else (e.g. Mod the Show Manager's Apply) since this app last changed them."""
+    j = load(romfs)
+    if not j["steps"]:
+        return []
+    if "files" not in j:                       # recorded before 0.9.1: check whether the changes are visibly missing
+        return _missing(romfs, j["steps"])
+    now = _file_states(romfs)
+    return sorted(f for f, st in j["files"].items() if now.get(f) != st)
+
+
+# a file each kind of change always writes; if it's still stock, that change isn't in place
+EXPECTS = {"teams": "FRONTEND/STATS/ROSTERS.BIN", "realign": "FRONTEND/STATS/ROSTERS.BIN",
+           "farm": "FRONTEND/STATS/ROSTERS.BIN", "logos": "NSW/UI/ART/TEXTURES/LOGO2.TEX",
+           "uniforms": "FRONTEND/UNIFORMS/MLBUNIS.JSON", "rally": "NSW/UI/DISPLAYTEXT/COMMON.NSW_EN"}
+
+
+def _missing(romfs: str, steps: list[dict]) -> list[str]:
+    from . import gamefiles
+    changed = {"/".join(r) for r in gamefiles.changed_files(romfs)}
+    stock = {"/".join(r) for r in gamefiles.stock_files()}
+    want = {EXPECTS.get(s.get("action") if s.get("op") == "branding" else s.get("op")) for s in steps}
+    return sorted(f for f in want if f and f in stock and f not in changed)
+
+
+def mark_current(romfs: str) -> None:
+    """Accept the files as they are now (after a rebuild or a restore)."""
+    j = load(romfs)
+    j["files"] = _file_states(romfs)
     _store(romfs, j)
 
 

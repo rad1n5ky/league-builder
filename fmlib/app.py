@@ -63,6 +63,7 @@ class State:
         self.lock = threading.Lock()
         self.settings = load_settings()
         self.notices: list[dict] = []
+        self.watch: dict = {"kind": "off", "text": "Starting…", "at": ""}
 
     def snapshot(self) -> dict:
         st = self.settings
@@ -87,7 +88,10 @@ class State:
         league.ensure(romfs)
         j = league.load(romfs)
         out["league"] = {"name": j.get("name", ""), "complete": j.get("complete", False),
+                         "outside": league.outside_changes(romfs),
                          "steps": [x.get("label", x.get("op")) for x in j["steps"]]}
+        from . import logoview
+        out["logo_version"] = logoview.version(romfs)
         out["farm"] = {"levels": list(farm.LEVELS), "names": farm.LEVEL_NAMES, "affiliates": farm.AFFILIATES}
         return out
 
@@ -166,6 +170,7 @@ class State:
             return {"error": f"Close the game first ({running} is running)."}
         files = gamefiles.restore_stock(romfs)
         league.reset(romfs, league.load(romfs).get("name", ""))
+        league.mark_current(romfs)
         return {"ok": True, "files": files}
 
     def run_step(self, step: dict) -> dict:
@@ -180,13 +185,7 @@ class State:
             return self.farm(step["wanted"])
         return {"error": f"Unknown step {op!r}."}
 
-    def import_league(self, preset: dict) -> dict:
-        """Back to stock, then every step of the league file in order."""
-        steps = league.check(preset)
-        r = self.restore()
-        if r.get("error"):
-            return r
-        league.reset(audio.find_romfs(self.settings.get("game_folder", "")), str(preset.get("name", "")))
+    def _replay(self, steps: list[dict]) -> dict:
         for n, step in enumerate(steps, 1):
             try:
                 out = self.run_step(step)
@@ -195,7 +194,46 @@ class State:
             if out.get("error"):
                 return {"error": f"Step {n} ({step.get('label', step.get('op'))}) failed: {out['error']}. "
                                  f"The first {n - 1} steps were applied.", "applied": n - 1}
-        return {"ok": True, "applied": len(steps), "name": preset.get("name", "")}
+        return {"ok": True, "applied": len(steps)}
+
+    def import_league(self, preset: dict) -> dict:
+        """Load a league file. If this install's own league changes are in place, they're removed first (back to
+        stock); if they're gone already (another tool reset the files) or there are none, the league is built on
+        top of the files as they are, so other tools' mods are kept."""
+        steps = league.check(preset)
+        romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+        if not romfs:
+            return {"error": "Set your game folder in Settings first."}
+        running = game_running()
+        if running:
+            return {"error": f"Close the game first ({running} is running)."}
+        j = league.load(romfs)
+        on_top = not j["steps"] or bool(league.outside_changes(romfs))
+        if not on_top:
+            r = self.restore()
+            if r.get("error"):
+                return r
+        league.reset(romfs, str(preset.get("name", "")))
+        r = self._replay(steps)
+        league.mark_current(romfs)
+        return r | {"name": preset.get("name", ""), "on_top": on_top}
+
+    def rebuild_league(self) -> dict:
+        """After another tool reset the game files: make every recorded change again on top of them."""
+        romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+        if not romfs:
+            return {"error": "Set your game folder in Settings first."}
+        running = game_running()
+        if running:
+            return {"error": f"Close the game first ({running} is running)."}
+        j = league.load(romfs)
+        steps = [{k: v for k, v in x.items() if k != "label"} | {"label": x.get("label", "")} for x in j["steps"]]
+        if not steps:
+            return {"error": "No changes recorded to rebuild."}
+        league.reset(romfs, j.get("name", ""))
+        r = self._replay(steps)
+        league.mark_current(romfs)
+        return r
 
 
 def _park_label(park: int, slot: int) -> str:
@@ -237,6 +275,25 @@ def _apply_parks(self, folder: str, remember: bool = True) -> dict:
             "message": f"Home parks set in {s.label}: {names}. Backup: {backup}"}
 
 
+def _inside(path: str, folder: str) -> bool:
+    if not path or not folder:
+        return False
+    a, b = os.path.normcase(os.path.abspath(path)), os.path.normcase(os.path.abspath(folder))
+    return a == b or a.startswith(b.rstrip("\\/") + os.sep)
+
+
+def _follow_game_folder(self, old_game: str) -> None:
+    """When the game folder changes, the exe and save folder that belonged to the old one follow it."""
+    new_game = self.settings.get("game_folder", "")
+    if not new_game or os.path.normcase(os.path.abspath(new_game)) == os.path.normcase(os.path.abspath(old_game or "")):
+        return
+    if _inside(self.settings.get("game_exe", ""), old_game) or not self.settings.get("game_exe"):
+        self.settings["game_exe"] = ""                      # found automatically in the new folder
+    root = self.settings.get("save_root", "")
+    if not root or _inside(root, old_game):
+        _set_save_root(self, os.path.join(new_game, "profile", "save"))   # watched once the game creates it
+
+
 def _set_save_root(self, root: str) -> None:
     self.settings["save_root"] = root
     self.settings.pop("known_franchises", None)
@@ -258,12 +315,26 @@ def _fresh(save) -> bool:
 def _watch_once(self) -> None:
     """Once the game is closed, give every franchise that hasn't played a game yet the home parks set here.
     Franchises under way are never touched. Each save is only opened again after the game has written to it."""
+    import time as _t
     from .save import FranchiseSave
     root = self.settings.get("save_root")
-    if not root or not os.path.isdir(root) or not self.settings.get("auto_parks", True) or game_running():
-        return
+
+    def status(kind, text, short=None):
+        self.watch = {"kind": kind, "text": text, "short": short or text, "at": _t.strftime("%H:%M:%S")}
+
+    if not self.settings.get("auto_parks", True):
+        return status("off", "Automatic home parks are off", "Auto parks off")
+    if not root:
+        return status("off", "Not watching for new franchises: set the game save folder in Settings", "Not watching saves")
+    if not os.path.isdir(root):
+        return status("wait", "Waiting for the game to create its save folder", "Waiting for saves")
+    if game_running():
+        return status("wait", "Game running: new franchises get their home parks when it closes", "Game running")
     seen = self.__dict__.setdefault("_seen", {})          # slot -> SAVEINFO time when last checked
-    for slot in franchise_slots(root):
+    slots = franchise_slots(root)
+    if any(seen.get(x) != _mtime(x) for x in slots):
+        status("busy", "Checking franchises…", "Checking saves…")
+    for slot in slots:
         try:
             mtime = os.path.getmtime(os.path.join(slot, "SAVEINFO"))
         except OSError:
@@ -289,6 +360,18 @@ def _watch_once(self) -> None:
             self.notices.append({"kind": "ok", "text": f"New franchise ({_short_label(r['label'])}): home parks set for "
                                                        f"{r['changed']} team{'s' if r['changed'] != 1 else ''}. "
                                                        "It's ready to play."})
+            self.last_applied = f"Home parks set in the franchise from {_short_label(r['label'])} at {_t.strftime('%H:%M')}"
+    n = len(slots)
+    done = getattr(self, "last_applied", "")
+    status("ok", f"Watching {n} franchise{'s' if n != 1 else ''}" + (f" · {done}" if done else " · nothing to do"),
+           "Watching saves")
+
+
+def _mtime(slot: str) -> float | None:
+    try:
+        return os.path.getmtime(os.path.join(slot, "SAVEINFO"))
+    except OSError:
+        return None
 
 
 def _watch_loop(state) -> None:
@@ -299,7 +382,7 @@ def _watch_loop(state) -> None:
                 state.watch_once()
         except Exception as e:                        # never let the watcher die
             state.notices.append({"kind": "bad", "text": f"Franchise watcher: {e}"})
-        time.sleep(8)
+        time.sleep(5)
 
 
 State.apply_parks = _apply_parks
@@ -377,7 +460,8 @@ def branding_info(romfs: str, teams) -> dict:
     from . import commentary as C
     rows = {"aaa": range(35, 65), "aa": range(65, 95), "a": range(95, 125), "uni": range(135, 154),
             "hs": range(131, 135), "": list(range(32, 35)) + list(range(125, 129))}
-    out = {"logo_sources": [], "uniforms": {}, "rally": [], "changed_files": len(gamefiles.stock_files())}
+    out = {"logo_sources": [], "uniforms": {}, "rally": [], "changed_files": len(gamefiles.changed_files(romfs)),
+           "changed_list": ["/".join(r) for r in gamefiles.changed_files(romfs)]}
     try:
         srcs = []
         for src in branding.logo_sources(romfs):
@@ -419,12 +503,15 @@ def make_handler(state: State):
 
         def _send(self, code, body, ctype="application/json"):
             data = body if isinstance(body, bytes) else json.dumps(body).encode()
-            self.send_response(code)
-            self.send_header("Content-Type", ctype)
-            self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(data)
+            try:
+                self.send_response(code)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass                # the page moved on before the reply arrived (e.g. a logo it no longer shows)
 
         def _body(self):
             n = int(self.headers.get("Content-Length") or 0)
@@ -469,7 +556,7 @@ def make_handler(state: State):
                     return self._send(404, b"", "image/png")
             if self.path == "/api/status":
                 notes, state.notices[:] = list(state.notices), []
-                return self._send(200, {"game_running": game_running(), "notices": notes})
+                return self._send(200, {"game_running": game_running(), "notices": notes, "watch": state.watch})
             if self.path == "/api/state":
                 with state.lock:
                     return self._send(200, state.snapshot())
@@ -491,9 +578,11 @@ def make_handler(state: State):
                             state.settings["auto_parks"] = bool(body["auto_parks"])
                         if body.get("theme") in ("dark", "light", "cb"):
                             state.settings["theme"] = body["theme"]
+                        old_game = state.settings.get("game_folder", "")
                         for k in ("game_folder", "game_exe", "team_font"):
                             if k in body:
                                 state.settings[k] = str(body[k]).strip().strip('"')
+                        _follow_game_folder(state, old_game)
                         store_settings(state.settings)
                         return self._send(200, {"ok": True})
                     if self.path == "/api/launch":
@@ -508,6 +597,14 @@ def make_handler(state: State):
                         return self._send(200, state.branding(body))
                     if self.path == "/api/restore":
                         return self._send(200, state.restore())
+                    if self.path == "/api/adopt-stock":
+                        from . import gamefiles
+                        romfs = audio.find_romfs(state.settings.get("game_folder", ""))
+                        if not romfs:
+                            return self._send(200, {"error": "Set your game folder in Settings first."})
+                        files = gamefiles.adopt_as_stock(romfs)
+                        league.reset(romfs, league.load(romfs).get("name", ""))
+                        return self._send(200, {"ok": True, "files": files})
                     if self.path == "/api/league/export":
                         romfs = audio.find_romfs(state.settings.get("game_folder", ""))
                         if not romfs:
@@ -515,6 +612,8 @@ def make_handler(state: State):
                         name = str(body.get("name", ""))
                         league.rename(romfs, name)
                         return self._send(200, {"ok": True, "league": league.export(romfs, name, __version__)})
+                    if self.path == "/api/league/rebuild":
+                        return self._send(200, state.rebuild_league())
                     if self.path == "/api/league/import":
                         return self._send(200, state.import_league(body.get("league")))
                     if self.path == "/api/apply-parks":
