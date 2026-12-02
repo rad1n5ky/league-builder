@@ -137,7 +137,16 @@ under way, its save and its install have to stay matched.
 | Themes: dark, light, colour-blind friendly | Settings | Working |
 | Put back the stock game files | Settings | Working |
 | Works alongside Mod the Show Manager: spots when its Apply resets the files and rebuilds the league on top | Every tab (banner), Settings | **Tested in-game** (MTSM menus, uniforms and stadium branding with a full league) |
-| Packaged Windows app (.exe) | | Planned |
+
+## Planned
+
+- **Relocation swaps with minor-league clubs.** For example, the Cardinals move to Nashville while the Nashville
+  Sounds become a St. Louis club: city, name, abbreviation, home park, logos and uniforms swap between the MLB team
+  and the minor-league club, and each roster stays where it is. Branding the minors don't have (pins, badges,
+  chalk logos, cap pictures, menu videos, rally names, broadcast calls) stays with the MLB team.
+- **Rename and rebrand minor-league clubs** on their own.
+- **Packaged Windows app** (.exe) with its own icon.
+- Tidier league files: repeated identical changes recorded once, and recorded changes you can remove.
 
 ## Requirements
 
