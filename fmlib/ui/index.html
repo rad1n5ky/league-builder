@@ -247,7 +247,7 @@ function renderTeams() {
       <div class="savebar" ${n ? "" : "hidden"}><span>${n} home park change${n === 1 ? "" : "s"} not saved</span>
         <button class="second" id="t_discard">Discard</button><button class="primary slim" id="t_saveall">Save all</button></div>
       <span class="spacer" ${n ? "hidden" : ""}></span>
-      <button class="second" id="t_reset">Put every team back in its usual park</button></div>
+      <button class="second" id="t_reset">Restore all home stadiums</button></div>
     <div class="teamsgrid">
       ${table(0, "al")}${table(15, "nl")}
       <div class="card" id="editor">${selected == null ? '<h2>Edit a team</h2><p class="dim">Click a team to change its name, abbreviation, logos, uniforms, rally name and broadcast. Home parks can be changed right in the lists.</p>' : editor(S.teams[selected])}</div>

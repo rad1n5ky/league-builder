@@ -6,7 +6,6 @@
     python -m fmlib set-park <save folder> <team> <park number>
     python -m fmlib give-logos <game folder> <from code> <to code>    e.g. give-logos "C:\\Games\\..." nas stl
     python -m fmlib swap-uniforms <game folder> <slot A> <slot B>   e.g. swap-uniforms "C:\\Games\\..." 24 51
-    python -m fmlib roster-division <game folder> <slot> <0-5>      (experiment: division in the game's roster files)
     python -m fmlib swap-team-files <game folder> <slot A> <slot B>   (videos and bat weights only)
     python -m fmlib restore-stock <game folder>                     (puts back every game file this app changed)
     python -m fmlib list-logos <game folder> <code> [<code>...]     e.g. list-logos "C:\\Games\\..." stl nas
@@ -18,6 +17,7 @@
         (announcers stop naming the team that used to be in that slot; uses the save's city, name and calls)
 
 <save folder> is a FRAN... folder holding SAVE_000 and SAVEINFO. Close the game first.
+Changes made here aren't recorded for league files; make them in the app if you want them exported.
 Every write backs the save up to %APPDATA%\\ShowFranchiseManager\\backups first.
 """
 from __future__ import annotations
@@ -168,28 +168,6 @@ def cmd_fix_calls(game_folder, save_folder, team):
     print(f"Every change is listed in {r['report']}")
 
 
-def cmd_roster_division(game_folder, slot, division):
-    """Experiment: set a team's division in the game's own roster files (FRONTEND/STATS/ROSTERS*.BIN)."""
-    from .le90 import LE90File
-    romfs = find_romfs_or_exit(game_folder)
-    slot, division = int(slot), int(division)
-    if not (0 <= slot < 30 and division in DIVISIONS):
-        sys.exit("Slot 0-29 and division 0-5 (0 AL East, 1 AL Central, 2 AL West, 3 NL East, 4 NL Central, 5 NL West).")
-    rels = [("FRONTEND", "STATS", n) for n in ("ROSTERS.BIN", "ROSTERS_INJ.BIN", "ROSTERS_LIVE.BIN")]
-    rels = [r for r in rels if os.path.exists(os.path.join(romfs, *r))]
-    _game_files(game_folder, rels)
-    for rel in rels:
-        path = os.path.join(romfs, *rel)
-        with open(path, "rb") as f:
-            db = LE90File(f.read())
-        t = db.table("D_TEAM_PROF")
-        db.patch(t, slot, "DIVISION_INX", division)
-        db.patch(t, slot, "LEAGUE_INX", 0 if division < 3 else 1)
-        with open(path, "wb") as f:
-            f.write(db.raw)
-        print(f"{'/'.join(rel)}: {t.rows[slot]['SHORT_NAME']} -> {DIVISIONS[division]}")
-
-
 def cmd_swap_team_files(game_folder, a, b):
     """Swap only the team videos and bat weights of two slots (catch-up for swaps made before v0.4.2)."""
     from . import realign
@@ -234,8 +212,6 @@ def main(argv):
         cmd_list_text(*argv[1:])
     elif len(argv) == 4 and argv[0] == "replace-text":
         cmd_replace_text(*argv[1:])
-    elif len(argv) == 4 and argv[0] == "roster-division":
-        cmd_roster_division(*argv[1:])
     elif len(argv) == 4 and argv[0] == "swap-team-files":
         cmd_swap_team_files(*argv[1:])
     elif len(argv) == 2 and argv[0] == "restore-stock":

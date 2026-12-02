@@ -2,20 +2,22 @@
 
 A free, fan-made league setup tool for **MLB The Show 26 franchise mode** on the PC port of the Nintendo Switch
 version. Set up the league before you start a new franchise: relocate teams (name, home park, logos, uniforms,
-rally name, broadcast), realign them between divisions and choose their farm systems. It changes the game's own roster and
-presentation files (backed up first, with a one-click return to stock); existing franchise saves aren't touched.
+rally name, broadcast), realign them between divisions and choose their farm systems, then save the whole setup to
+one shareable league file. It changes the game's own roster and presentation files (backed up first, with a
+one-click return to stock). The only save it writes to is a brand-new franchise, to give it its home parks.
 
-> **Early development (v0.7).** A local app that runs in your browser, plus a small command line. A packaged Windows app comes later.
+> **Early development (v0.8).** A local app that runs in your browser, plus a small command line. A packaged Windows app comes later.
 
 ## Important: one game install per league setup
 
 The app changes two kinds of thing, and they behave differently:
 
-- **Team details (city, name, abbreviation, home park)** go into the game's roster files. A **new franchise**
-  copies them when you create it. An existing franchise keeps whatever it started with.
-- **Relocation (logos, uniforms, rally name, broadcast)** changes the game's shared files. It takes effect as
-  soon as you launch the game, **everywhere in that install**: new franchises, existing franchises, Play Now and
-  every other mode.
+- **Team details, realignment and farm systems** go into the game's roster files. A **new franchise** copies
+  them when you create it (home parks are added to it right after). An existing franchise keeps whatever it
+  started with.
+- **Relocation (logos, uniforms, rally name, broadcast, videos)** changes the game's shared files. It takes
+  effect as soon as you launch the game, **everywhere in that install**: new franchises, existing franchises,
+  Play Now and every other mode.
 
 So keep a **separate copy of the game for each league setup** (for example `C:\Games\MLB The Show 26 - My
 League`). Franchises that share the same setup can live in the same install; a franchise with different
@@ -102,26 +104,22 @@ under way, its save and its install have to stay matched.
 
 ## What works
 
-| Feature | Status |
-|---|---|
-| Read and verify franchise saves (checksum, backup, safe rewrite) | Working |
-| List teams with their league, division and home park | Working |
-| Move a team to any ballpark (including classic parks such as the Kingdome) | **Tested in-game** |
-| Rename teams (city, name, abbreviation) | **Tested in-game** (scoreboard, graphics, menus) |
-| Wear another team's uniforms (`swap-uniforms`) | **Tested in-game** |
-| Use another team's logos (`give-logos`) | **Tested in-game** (2D logos; 3D cap, badge and videos unchanged) |
-| Announcers stop naming the old team (`fix-calls`) | **Tested in-game** (play-by-play goes generic; PA uses the new name where clips exist) |
-| "Go, ___!" rally name on the matchup screen | **Tested in-game** |
-| Realign: swap two MLB teams between divisions/leagues (Realign tab; players, lineups, coaches, branding, videos, broadcast and the whole farm system move with each team) | **Tested in-game** (standings, schedule, rosters, logos, uniforms, farm systems). Franchise Home background colour stays with the slot |
-| Team logos shown throughout the app, read from your install (including logos you've changed) | New in 0.8.0 |
-| Home parks set automatically in each new franchise (Settings → game save folder) | **Tested in-game** |
-| League files: export the whole setup to one `.showleague` file and rebuild it on any install (Settings) | New in 0.6.0, round trip checked byte for byte; untested in-game |
-| Farm systems: pick each team's Triple-A, Double-A and Single-A clubs (Farm systems tab; clubs swap name, logos, uniforms and park; each team keeps its prospects) | **Tested in-game** (club, league and prospects in a new franchise) |
-| All of the above from the app's Teams page (Relocation section) | Working; stock game files can be put back from Settings |
-| Change league and division | Built, not yet tested in-game |
-| Standings dashboard | Working |
-| More dashboards (rosters, stats, schedule) | Planned |
-| Packaged Windows app (.exe) | Planned |
+| Feature | Where | Status |
+|---|---|---|
+| Rename teams (city, name, abbreviation) | Teams | **Tested in-game** (scoreboard, graphics, menus) |
+| Home parks, including classic parks such as the Kingdome (only parks that passed testing are listed) | Teams | **Tested in-game** |
+| Home parks set automatically in each new franchise | Settings | **Tested in-game** |
+| Another team's logos (logos, badge, pins, chalk, cap picture) | Teams → Relocation | **Tested in-game** |
+| Another team's uniforms (swapped both ways) | Teams → Relocation | **Tested in-game** |
+| "Go, ___!" rally name on the matchup screen | Teams → Relocation | **Tested in-game** |
+| Announcers stop naming the old team | Teams → Relocation | **Tested in-game** (play-by-play goes generic; PA uses the new name where clips exist) |
+| Realign: swap two MLB teams between divisions and leagues; name, park, branding, videos, broadcast, players, coaches and the whole farm system move with each team | Realign | **Tested in-game** (standings, schedule, rosters, logos, uniforms, farm systems). The Franchise Home background colour stays with the slot |
+| Farm systems: each team's Triple-A, Double-A and Single-A clubs; clubs take their name, logos, uniforms and park, each team keeps its prospects | Farm systems | **Tested in-game** |
+| League files: export the whole setup and rebuild it on any install | Settings | Round trip checked byte for byte; not yet tested in-game |
+| Team logos throughout the app, read from your install | Everywhere | Working |
+| Themes: dark, light, colour-blind friendly | Settings | Working |
+| Put back the stock game files | Settings | Working |
+| Packaged Windows app (.exe) | | Planned |
 
 ## Requirements
 
@@ -131,39 +129,42 @@ under way, its save and its install have to stay matched.
 
 ## Using it
 
-Close the game first. A franchise save is a `FRAN...` folder holding `SAVE_000` and `SAVEINFO`.
+Double-click **`Run The Show Manager.bat`** (or run `python -m fmlib app`). The app opens in your browser at
+http://127.0.0.1:8765 and is only reachable from your own PC. Close the game before making changes; the app
+refuses to write while it's running.
 
-**The app:**
+In **Settings**, set the game folder (your league's copy of the game) and the game save folder (`…\profile\save`
+inside it). Then follow [Setting up a league](#setting-up-a-league-start-to-finish).
 
-```
-python -m fmlib app
-```
-
-It opens in your browser at http://127.0.0.1:8765 (only reachable from your own PC). In **Settings**, set your
-`FRAN...` save folder and your game folder. Edits not yet confirmed in-game are locked until you allow them.
-
-**Command line:**
+**Command line** (for testing and troubleshooting; changes made here aren't recorded in league files):
 
 ```
+python -m fmlib                                         # every command, with examples
 python -m fmlib parks                                   # every ballpark and its number
-python -m fmlib teams    "<path to FRAN folder>"        # teams and their home parks
-python -m fmlib set-park "<path to FRAN folder>" SEA 66 # Mariners back to the Kingdome
+python -m fmlib teams    "<path to FRAN folder>"        # a franchise's teams and home parks
+python -m fmlib restore-stock "<game folder>"           # put back every game file the app changed
 ```
 
-Every write first copies the save to `%APPDATA%\ShowFranchiseManager\backups\` (never inside the game's save folder). To undo, copy a backup's files back into your `FRAN...` folder.
+Every write is backed up first to `%APPDATA%\ShowFranchiseManager\backups\` (never inside the game's folders),
+and the app keeps a stock copy of each game file it has changed so Settings can put them all back.
 
 ## How it works
 
-The save is a zlib-compressed set of the game's own "LE90" databases plus a small info file holding a SHA-256 of
-the compressed data. All tables have fixed sizes, so edits are patched in place, recompressed, and the checksum is
-rewritten. A team's home park is a number stored in the franchise's team table; that number is the park's position
-in the game's built-in ballpark table. See [docs/FORMATS.md](docs/FORMATS.md).
+A new franchise copies its teams from the game's roster files (`FRONTEND/STATS/ROSTERS*.BIN`, the same "LE90"
+database format the saves use), so names, realignment and farm systems are written there before the franchise
+exists. Divisions and farm-system links belong to a team's slot, so realigning and choosing farm clubs move teams
+between slots. Logos, uniforms, rally names, broadcast and videos live in the game's shared files and are swapped
+or repointed in place. Home parks are the one thing the game resets when it creates a franchise, so the app
+writes them into the new save afterwards (recompressed, with its checksum rewritten). The details are in
+[docs/FORMATS.md](docs/FORMATS.md).
 
 ## Safety
 
-- Automatic backup before every write; a save is only rewritten if it recompresses and re-reads correctly.
-- Only fields confirmed in-game are offered for editing in releases.
-- Use it on a copy of your franchise until you are comfortable with it.
+- Automatic backup before every write, and a stock copy of every game file the app changes.
+- Saves are only rewritten if they recompress and read back correctly, and only franchises that haven't played
+  a game yet are changed automatically.
+- Nothing is written while the game is running.
+- See [SECURITY.md](SECURITY.md) for what the app can reach and how to report a problem.
 
 ## Credits
 

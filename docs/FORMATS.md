@@ -33,21 +33,37 @@ Tables have fixed sizes; edits are patched in place. Tables are located by scann
 | Field | Meaning | Status |
 |---|---|---|
 | `CITY_NAME` [20], `TEAM_NAME` [20], `SHORT_NAME` [5] | Names (NUL-terminated, Latin-1); shown on scoreboard, broadcast graphics and menus | **Confirmed** |
-| `LEAGUE_INX` | 0 AL, 1 NL | Mapped |
-| `DIVISION_INX` | 0 AL East … 5 NL West | Mapped |
+| `LEAGUE_INX`, `DIVISION_INX`, `TEAM_INX` | League, division and slot. **The game ignores them**: a team's division comes from its slot (0–4 AL East … 25–29 NL West), in saves and roster files alike, so realignment moves teams between slots | **Confirmed** |
 | `AUDIO_LOCATION` | City call: id from `FRONTEND/CUSTOMTEAMLOCATIONS.TDT` (1001–1339); 65535 = none | Mapped |
 | `AUDIO_NAME` | Nickname call: id from `FRONTEND/CUSTOMTEAMNAMES.TDT` (2001–2400) | Mapped |
-| `CUSTOM_TYPE`, `YEAR_EDITED` | 0 and 65535 on every stock team. Changing only the AUDIO fields of a stock team does not change the commentary; testing whether these flags enable them | Testing |
+| `CUSTOM_TYPE`, `YEAR_EDITED` | 0 and 65535 on every stock team. `CUSTOM_TYPE` 1 makes the game use the custom-team audio pieces but also blanks the logos, so it isn't used | **Confirmed** |
 | `STADIUM_LASTGEN`, `STADIUM_NEXTGEN` | Home park number (write both) | **Confirmed** |
 
 Rows: 0–29 MLB, 30–31 All-Stars, 32–34 classic eras, 35–64 Triple-A, 65–94 Double-A, 95–124 Single-A,
-125–134 other, 135–153 colleges. `ROSTERS.BIN` holds 65535 (default) for every park; a franchise fills in park
-numbers when it is created.
+125–134 other, 135–153 colleges. 65535 in a park field means "the slot's own park". A new franchise copies names
+and abbreviations from `ROSTERS.BIN` but **resets every park** to the slot's own, so parks are written into the
+save after creation (Confirmed).
+
+## Roster files `FRONTEND/STATS/ROSTERS.BIN`, `_INJ`, `_LIVE` (Confirmed)
+
+Three copies (the game picks one by roster option); the app keeps them in step. Per team row (154):
+`D_TEAM_PROF`, its child `D_TEAM_COLORS` (all zeros for MLB teams), `D_TEAM_STATS` (last season),
+`D_COACH_STAFF`, and `D_ROSTER_HLPR` (`PLAYER_NUMS`: 95 × u32 player numbers, 1-based) with child `D_LINEUP`
+(5 rows). Players are in `PLAYERS*.BIN` `PLR_PROFS`; byte 0 of `SIGNED_PACK` is the player's team slot.
+Minor leaguers belong to their club's slot, not to the parent team.
+
+## Farm systems (Confirmed)
+
+A franchise save's `D_AFFILIATIONS` (one row: `AAA_AFFILIATES`, `AA_AFFILIATES`, `A_AFFILIATES`, 30 bytes each)
+gives each MLB slot its minor-league slots. It isn't in any data file: the game program writes the same links
+into every new franchise (`farm.AFFILIATES`). So a club joins another organisation by moving its identity (name,
+park, colours, logos, uniforms) to that organisation's affiliate slot; the prospects stay in the slot.
+Realignment moves whole clubs, prospects included.
 
 ## Ballpark numbers (Confirmed)
 
 A park number is the entry's position in the game program's ballpark table (`exefs/main`, 80-byte entries: folder
-code, name, city, state, elevation in feet, capacity, owning team …). `tools/findparks3.py` dumps it.
+code, name, city, state, elevation in feet, capacity, owning team …). `tools/findparks3.py` dumps it. Parks that failed in-game testing (amateur and Little League parks, Alameda County Coliseum, MiLB expansion placeholders, Create-a-Stadium slots) and duplicates are hidden in the app.
 
 | Numbers | Parks |
 |---|---|
@@ -77,3 +93,35 @@ pieces are keyed by the ids in `CUSTOMTEAMLOCATIONS.TDT` / `CUSTOMTEAMNAMES.TDT`
 "It's Nashville", `PBP_DDStandAloneNickname_2211` "the Stars"). PA also has complete sets for some nicknames
 (`_119` is "the Stars"). The game only uses the custom pieces when `CUSTOM_TYPE` is 1, which also blanks the logos,
 so `fix-calls` instead points the old team's records at those clips, at generic lines, or at a short pause.
+
+Team audio numbers use an older team order than the slots. Slots 10–16 and 19–21 differ:
+
+| Slot | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 19 | 20 | 21 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Audio number | 21 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 19 | 20 |
+
+## Logos `NSW/UI/ART/TEXTURES/LOGO1–5.TEX` (Confirmed)
+
+TX12NSW packs, one 0x140-byte entry per image, named `logo<N><family>_<code>` (`logo2_sea`, `logo2aaa_dur`,
+`logo2ngl_ant`; families `aaa`, `aa`, `a`, `ngl`, `uni`, `wbc`, `hs`, `ms`). Bytes 0x60–0x13F describe the image:
+width and height at +0x64, raw size at +0xD0, data size at +0xD4, data offset at +0x134, format at +0x13C
+(0x16 = BC7). Giving a team another logo copies that description; images from another pack are appended and
+pointed to. Minor-league logos are named after their slot's stock abbreviation.
+
+The image data is an LZ4 block holding BC7 in the Switch's block-linear layout (16-byte blocks in 512-byte GOBs,
+block height from the image height). `fmlib/texdecode.py` decodes it for the app's pages.
+
+## Other team files (Confirmed)
+
+- **Rally names**: `COMMON.NSW_EN`, section hash `0x80657B75`, 30 strings in slot order (`^e^` is ™); edited in
+  place within each string's space.
+- **Uniforms**: `FRONTEND/UNIFORMS/MLBUNIS.JSON` (`gameid`) and `MLBUNIRULES.JSON` (`teamid`) are keyed by slot.
+- **Videos and bat weights**: `CROSS/MOVIES/{BACKGROUND,PRESENTATION,SCOREBAR}/…_<CODE>.BK2` and
+  `NSW/OBJECTS/BATWEIGHTS/BATWEIGHT_<CODE>.TEX` (codes as in the game, `WSH` for Washington).
+- **Franchise Home background colour** isn't in any data file; it stays with the slot.
+
+## League files (`.showleague`)
+
+JSON: `format` (1), `name`, `app`, `game`, `exported`, `complete`, and `steps`, the app's own changes in order
+(`teams`, `branding`, `realign`, `farm`), each with the slot numbers it touched and a readable `label`. Loading
+one restores stock files and replays the steps.
