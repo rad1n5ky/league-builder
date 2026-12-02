@@ -18,7 +18,7 @@
 
 <save folder> is a FRAN... folder holding SAVE_000 and SAVEINFO. Close the game first.
 Changes made here aren't recorded for league files; make them in the app if you want them exported.
-Every write backs the save up to %APPDATA%\\ShowFranchiseManager\\backups first.
+Every write backs the save up to %APPDATA%\\LeagueBuilder\\backups first.
 """
 from __future__ import annotations
 

@@ -120,7 +120,7 @@ block height from the image height). `fmlib/texdecode.py` decodes it for the app
   `NSW/OBJECTS/BATWEIGHTS/BATWEIGHT_<CODE>.TEX` (codes as in the game, `WSH` for Washington).
 - **Franchise Home background colour** isn't in any data file; it stays with the slot.
 
-## League files (`.showleague`)
+## League files (`.league`; `.showleague` before 1.0)
 
 JSON: `format` (1), `name`, `app`, `game`, `exported`, `complete`, and `steps`, the app's own changes in order
 (`teams`, `branding`, `realign`, `farm`), each with the slot numbers it touched and a readable `label`. Loading

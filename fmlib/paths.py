@@ -7,9 +7,25 @@ import subprocess
 GAME_PROCESSES = {"mlb.exe", "fastball.exe"}
 
 
+OLD_FOLDERS = ("ShowFranchiseManager",)
+
+
 def data_dir() -> str:
+    """The app's own folder. The first time, an earlier version's folder is moved here (settings, league records,
+    stock copies and backups all come along)."""
+    from . import DATA_FOLDER
     base = os.environ.get("APPDATA") or os.path.expanduser("~")
-    folder = os.path.join(base, "ShowFranchiseManager")
+    folder = os.path.join(base, DATA_FOLDER)
+    if not os.path.isdir(folder):
+        for old in OLD_FOLDERS:
+            src = os.path.join(base, old)
+            if os.path.isdir(src):
+                try:
+                    os.rename(src, folder)
+                except OSError:
+                    import shutil
+                    shutil.copytree(src, folder, dirs_exist_ok=True)
+                break
     os.makedirs(folder, exist_ok=True)
     return folder
 

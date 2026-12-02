@@ -603,7 +603,7 @@ def make_handler(state: State):
                         if not romfs:
                             return self._send(200, {"error": "Set your game folder in Settings first."})
                         files = gamefiles.adopt_as_stock(romfs)
-                        league.reset(romfs, league.load(romfs).get("name", ""))
+                        league.mark_current(romfs)          # the recorded league is kept
                         return self._send(200, {"ok": True, "files": files})
                     if self.path == "/api/league/export":
                         romfs = audio.find_romfs(state.settings.get("game_folder", ""))
@@ -638,7 +638,8 @@ def run(open_browser: bool = True) -> None:
     server = ThreadingHTTPServer((HOST, PORT), make_handler(state))
     url = f"http://{HOST}:{PORT}/"
     threading.Thread(target=_watch_loop, args=(state,), daemon=True).start()
-    print(f"The Show Manager {__version__} running at {url}  (Ctrl+C to stop)")
+    from . import APP_NAME
+    print(f"{APP_NAME} {__version__} running at {url}  (Ctrl+C to stop)")
     if open_browser:
         threading.Timer(0.5, webbrowser.open, args=(url,)).start()
     try:

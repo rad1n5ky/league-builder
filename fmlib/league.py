@@ -2,7 +2,7 @@
 
 Every change made in the app (team edits, logos, uniforms, rally names, broadcast fixes, realignment, farm
 systems) is recorded as a step in a journal (league.json in the app's data folder). Exporting writes the journal
-to a .showleague file; importing puts the install back to stock and replays the steps in order, so the result is
+to a .league file (.showleague before 1.0); importing puts the install back to stock and replays the steps in order, so the result is
 the same on every install. The file holds names and choices only, no game data, so it can be shared.
 
 Each game install (romfs folder) has its own journal, since each install is its own league.
@@ -19,7 +19,8 @@ import time
 from .paths import data_dir
 
 FORMAT = 1
-EXT = ".showleague"
+EXT = ".league"
+OLD_EXTS = (".showleague",)
 
 
 def _path(romfs: str) -> str:

@@ -1,4 +1,4 @@
-# The Show Manager
+# rad1n5ky's League Builder
 
 A free, fan-made league setup tool for **MLB The Show 26 franchise mode** on the PC port of the Nintendo Switch
 version. Set up the league before you start a new franchise: relocate teams (name, home park, logos, uniforms,
@@ -6,7 +6,8 @@ rally name, broadcast), realign them between divisions and choose their farm sys
 one shareable league file. It changes the game's own roster and presentation files (backed up first, with a
 one-click return to stock). The only save it writes to is a brand-new franchise, to give it its home parks.
 
-> **Early development (v0.9).** A local app that runs in your browser, plus a small command line. A packaged Windows app comes later.
+> **Version 1.0.** A local app that runs in your browser, plus a small command line. A packaged Windows app comes later.
+> Earlier versions were called The Show Manager; settings, league records and backups move over by themselves.
 
 ## Important: one game install per league setup
 
@@ -66,7 +67,7 @@ Changes made after step 7 only reach the next new franchise (see Established fra
 ## League files
 
 Settings → **League file** saves the whole league setup (team names, home parks, logos, uniforms, rally names,
-broadcast fixes, realignment and farm systems) to one small `.showleague` file. Every change you make in the app
+broadcast fixes, realignment and farm systems) to one small `.league` file (`.showleague` from earlier versions loads too). Every change you make in the app
 is recorded as you go; Export writes them out in order.
 
 **Loading** a league file puts that install's game files back to stock, then makes every change again in the
@@ -135,7 +136,7 @@ under way, its save and its install have to stay matched.
 | Team logos throughout the app, read from your install | Everywhere | Working |
 | Themes: dark, light, colour-blind friendly | Settings | Working |
 | Put back the stock game files | Settings | Working |
-| Works alongside Mod the Show Manager: spots when its Apply resets the files and rebuilds the league on top | Every tab (banner) | Checked with a simulated reset; not yet tested in-game |
+| Works alongside Mod the Show Manager: spots when its Apply resets the files and rebuilds the league on top | Every tab (banner), Settings | **Tested in-game** (MTSM menus, uniforms and stadium branding with a full league) |
 | Packaged Windows app (.exe) | | Planned |
 
 ## Requirements
@@ -146,7 +147,7 @@ under way, its save and its install have to stay matched.
 
 ## Using it
 
-Double-click **`Run The Show Manager.bat`** (or run `python -m fmlib app`). The app opens in your browser at
+Double-click **`Run League Builder.bat`** (or run `python -m fmlib app`). The app opens in your browser at
 http://127.0.0.1:8765 and is only reachable from your own PC. Close the game before making changes; the app
 refuses to write while it's running.
 
@@ -162,7 +163,7 @@ python -m fmlib teams    "<path to FRAN folder>"        # a franchise's teams an
 python -m fmlib restore-stock "<game folder>"           # put back every game file the app changed
 ```
 
-Every write is backed up first to `%APPDATA%\ShowFranchiseManager\backups\` (never inside the game's folders),
+Every write is backed up first to `%APPDATA%\LeagueBuilder\backups\` (never inside the game's folders),
 and the app keeps a stock copy of each game file it has changed so Settings can put them all back.
 
 ## How it works
