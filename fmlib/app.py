@@ -12,9 +12,9 @@ import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import __version__, audio
+from . import __version__, audio, league
 from .parks import HIDDEN, NOTES as PARK_NOTES, PARKS, status as park_status
-from .save import SaveError
+from .save import SaveError, franchise_slots, save_root
 from .paths import EXE_NAMES, GAME_PROCESSES, backup_root, data_dir, game_running, settings_path  # noqa: F401
 from .rosters import Rosters
 from .teams import DIVISIONS, LEAGUES
@@ -62,6 +62,7 @@ class State:
     def __init__(self):
         self.lock = threading.Lock()
         self.settings = load_settings()
+        self.notices: list[dict] = []
 
     def snapshot(self) -> dict:
         st = self.settings
@@ -82,6 +83,12 @@ class State:
             return out
         out["teams"] = [t.__dict__ | {"full": t.full, "level": t.level()} for t in r.teams.teams]
         out["branding"] = branding_info(romfs, r.teams.teams)
+        from . import farm
+        league.ensure(romfs)
+        j = league.load(romfs)
+        out["league"] = {"name": j.get("name", ""), "complete": j.get("complete", False),
+                         "steps": [x.get("label", x.get("op")) for x in j["steps"]]}
+        out["farm"] = {"levels": list(farm.LEVELS), "names": farm.LEVEL_NAMES, "affiliates": farm.AFFILIATES}
         return out
 
     def edit_team(self, index: int, changes: dict) -> dict:
@@ -105,11 +112,99 @@ class State:
         running = game_running()
         if running:
             return {"error": f"Close the game first ({running} is running)."}
-        Rosters(romfs).set_many(clean)
+        r = Rosters(romfs)
+        before = {i: r.teams.teams[i].full for i in clean}
+        r.set_many(clean)
+        parts = []
+        for i, c in clean.items():
+            t = r.teams.teams[i]
+            bits = [f"now {t.full}"] if t.full != before[i] else []
+            if "short" in c:
+                bits.append(t.short)
+            if "park" in c:
+                bits.append(f"park {_park_label(c['park'], i)}")
+            parts.append(f"{before[i]}: " + ", ".join(bits))
+        league.record(romfs, {"op": "teams", "edits": {str(i): c for i, c in clean.items()}}, "; ".join(parts))
         return {"ok": True, "saved": len(clean)}
 
+    def realign(self, a: int, b: int) -> dict:
+        from . import realign
+        romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+        if not romfs:
+            return {"error": "Set your game folder in Settings first."}
+        running = game_running()
+        if running:
+            return {"error": f"Close the game first ({running} is running)."}
+        r = realign.swap(romfs, a, b)
+        league.record(romfs, {"op": "realign", "a": a, "b": b}, f"Realign: {r['a']} and {r['b']} swap places")
+        return {"ok": True, **r}
 
-def _apply_parks(self, folder: str) -> dict:
+    def farm(self, wanted: dict) -> dict:
+        from . import farm
+        romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+        if not romfs:
+            return {"error": "Set your game folder in Settings first."}
+        running = game_running()
+        if running:
+            return {"error": f"Close the game first ({running} is running)."}
+        teams = Rosters(romfs).teams.teams
+        moves = [f"{teams[int(m)].full} {farm.LEVEL_NAMES[lv]}: {teams[int(c)].full}"
+                 for lv, picks in wanted.items() for m, c in picks.items()
+                 if farm.AFFILIATES[lv][int(m)] != int(c)]
+        r = farm.assign(romfs, wanted)
+        if r.get("moved"):
+            league.record(romfs, {"op": "farm", "wanted": wanted}, "Farm systems: " + "; ".join(moves))
+        return {"ok": True, **r}
+
+    def restore(self) -> dict:
+        from . import gamefiles
+        romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+        if not romfs:
+            return {"error": "Set your game folder in Settings first."}
+        running = game_running()
+        if running:
+            return {"error": f"Close the game first ({running} is running)."}
+        files = gamefiles.restore_stock(romfs)
+        league.reset(romfs, league.load(romfs).get("name", ""))
+        return {"ok": True, "files": files}
+
+    def run_step(self, step: dict) -> dict:
+        op = step.get("op")
+        if op == "teams":
+            return self.edit_teams(step["edits"])
+        if op == "branding":
+            return self.branding({k: step[k] for k in ("index", "action", "value")})
+        if op == "realign":
+            return self.realign(int(step["a"]), int(step["b"]))
+        if op == "farm":
+            return self.farm(step["wanted"])
+        return {"error": f"Unknown step {op!r}."}
+
+    def import_league(self, preset: dict) -> dict:
+        """Back to stock, then every step of the league file in order."""
+        steps = league.check(preset)
+        r = self.restore()
+        if r.get("error"):
+            return r
+        league.reset(audio.find_romfs(self.settings.get("game_folder", "")), str(preset.get("name", "")))
+        for n, step in enumerate(steps, 1):
+            try:
+                out = self.run_step(step)
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                out = {"error": str(e)}
+            if out.get("error"):
+                return {"error": f"Step {n} ({step.get('label', step.get('op'))}) failed: {out['error']}. "
+                                 f"The first {n - 1} steps were applied.", "applied": n - 1}
+        return {"ok": True, "applied": len(steps), "name": preset.get("name", "")}
+
+
+def _park_label(park: int, slot: int) -> str:
+    if park == 65535:
+        return "usual"
+    return next((p["name"] for p in PARKS if p["id"] == park), f"#{park}")
+
+
+def _apply_parks(self, folder: str, remember: bool = True) -> dict:
     """Copy the home parks set here into a franchise save (a new franchise doesn't take them from the roster
     files). Only the parks change; the save is backed up first."""
     from .save import FranchiseSave
@@ -127,28 +222,113 @@ def _apply_parks(self, folder: str) -> dict:
     teams = Teams(s.db)
     todo = [(i, roster[i].park) for i in range(30) if roster[i].park != 65535 and teams.teams[i].park != roster[i].park]
     if not todo:
-        return {"ok": True, "message": "That franchise already has these home parks."}
+        return {"ok": True, "changed": 0, "label": s.label, "message": "That franchise already has these home parks."}
     backup = s.backup(backup_root())
     for i, park in todo:
         teams.set(teams.teams[i], park=park)
     s.write()
-    self.settings["save_folder"] = folder
-    store_settings(self.settings)
+    if remember:
+        self.settings["save_folder"] = folder
+        if not self.settings.get("save_root"):
+            _set_save_root(self, save_root(folder))
+        store_settings(self.settings)
     names = ", ".join(f"{teams.teams[i].full} → {next((p['name'] for p in PARKS if p['id'] == park), park)}" for i, park in todo)
-    return {"ok": True, "message": f"Home parks set in {s.label}: {names}. Backup: {backup}"}
+    return {"ok": True, "changed": len(todo), "label": s.label,
+            "message": f"Home parks set in {s.label}: {names}. Backup: {backup}"}
+
+
+def _set_save_root(self, root: str) -> None:
+    self.settings["save_root"] = root
+    self.settings.pop("known_franchises", None)
+
+
+def _short_label(label: str) -> str:
+    """A franchise save's name is its teams then its date; the date is enough."""
+    import re
+    m = re.search(r"([A-Z][a-z]+ \d{1,2}, \d{4})\s*$", label)
+    return m.group(1) if m else label[:40]
+
+
+def _fresh(save) -> bool:
+    """No games played yet: every MLB team's current-season games are 0."""
+    t = save.db.table("D_TEAM_STATS")
+    return sum(r["GAMES"] for r in t.rows[:30]) == 0
+
+
+def _watch_once(self) -> None:
+    """Once the game is closed, give every franchise that hasn't played a game yet the home parks set here.
+    Franchises under way are never touched. Each save is only opened again after the game has written to it."""
+    from .save import FranchiseSave
+    root = self.settings.get("save_root")
+    if not root or not os.path.isdir(root) or not self.settings.get("auto_parks", True) or game_running():
+        return
+    seen = self.__dict__.setdefault("_seen", {})          # slot -> SAVEINFO time when last checked
+    for slot in franchise_slots(root):
+        try:
+            mtime = os.path.getmtime(os.path.join(slot, "SAVEINFO"))
+        except OSError:
+            continue
+        if seen.get(slot) == mtime:
+            continue
+        try:
+            fresh = _fresh(FranchiseSave(slot))
+            r = self.apply_parks(slot, remember=False) if fresh else {}
+        except SaveError as e:
+            if "checksum" in str(e):
+                continue                      # still being written; next time
+            r = {"error": str(e)}
+        except (OSError, ValueError, KeyError) as e:
+            r = {"error": str(e)}
+        try:
+            seen[slot] = os.path.getmtime(os.path.join(slot, "SAVEINFO"))
+        except OSError:
+            pass
+        if r.get("error"):
+            self.notices.append({"kind": "bad", "text": f"A new franchise's home parks couldn't be set: {r['error']}"})
+        elif r.get("changed"):
+            self.notices.append({"kind": "ok", "text": f"New franchise ({_short_label(r['label'])}): home parks set for "
+                                                       f"{r['changed']} team{'s' if r['changed'] != 1 else ''}. "
+                                                       "It's ready to play."})
+
+
+def _watch_loop(state) -> None:
+    import time
+    while True:
+        try:
+            with state.lock:
+                state.watch_once()
+        except Exception as e:                        # never let the watcher die
+            state.notices.append({"kind": "bad", "text": f"Franchise watcher: {e}"})
+        time.sleep(8)
 
 
 State.apply_parks = _apply_parks
+State.watch_once = _watch_once
 
 
 def _branding(self, body: dict) -> dict:
-    from . import branding
     romfs = audio.find_romfs(self.settings.get("game_folder", ""))
     if not romfs:
         return {"error": "Set your game folder in Settings first."}
     slot, action, value = int(body["index"]), body.get("action"), body.get("value")
     if not 0 <= slot < 30:
         return {"error": "These tools are for Major League slots."}
+    running = game_running()
+    if running:
+        return {"error": f"Close the game first ({running} is running)."}
+    out = _branding_do(romfs, slot, action, value)
+    if out.get("ok"):
+        teams = Rosters(romfs).teams.teams
+        other = teams[int(value)].full if action == "uniforms" else ""
+        what = {"logos": f"logos from {value}", "uniforms": f"uniforms swapped with {other}",
+                "rally": f'rally name "{value}"', "calls": "broadcast fixed"}.get(action, action)
+        team = teams[slot].full
+        league.record(romfs, {"op": "branding", "index": slot, "action": action, "value": value}, f"{team}: {what}")
+    return out
+
+
+def _branding_do(romfs: str, slot: int, action, value) -> dict:
+    from . import branding
     if action == "logos":
         done = branding.apply_logos(romfs, slot, str(value))
         return {"ok": True, "message": f"{len(done)} logo images now show the {value.upper()} logo."}
@@ -173,7 +353,9 @@ LEVEL_ORDER = ["MLB", "Triple-A", "Double-A", "Single-A", "Negro Leagues", "Coll
                "High school", "Other"]
 # Logos with no team row in the roster file, named by hand. Negro Leagues codes not listed are shown by code.
 NAMES = {
-    "ngl": {"bal": "Baltimore Elite Giants", "bbb": "Birmingham Black Barons", "cag": "Chicago American Giants",
+    "ngl": {"ant": "Kansas City All Nations", "bbs": "Baltimore Black Sox", "nwt": "NW (unknown)", "pbc": "C (unknown)",
+            "gen": "MLB logo",
+            "bal": "Baltimore Elite Giants", "bbb": "Birmingham Black Barons", "cag": "Chicago American Giants",
             "ds": "Detroit Stars", "hdc": "Hilldale Club", "hsg": "Homestead Grays", "inc": "Indianapolis Clowns",
             "kcm": "Kansas City Monarchs", "nwe": "Newark Eagles", "nyc": "New York Cubans", "sls": "St. Louis Stars"},
     "wbc": {"aus": "Australia", "bra": "Brazil", "can": "Canada", "cht": "Chinese Taipei", "col": "Colombia",
@@ -186,9 +368,12 @@ NAMES = {
 }
 
 
+HIDDEN_LOGOS: set[tuple[str, str]] = set()
+
+
 def branding_info(romfs: str, teams) -> dict:
     """What the relocation tools need: logo sources (named, in level order), uniforms, rally names, stock copies."""
-    from . import branding, gamefiles
+    from . import branding, farm, gamefiles
     from . import commentary as C
     rows = {"aaa": range(35, 65), "aa": range(65, 95), "a": range(95, 125), "uni": range(135, 154),
             "hs": range(131, 135), "": list(range(32, 35)) + list(range(125, 129))}
@@ -197,6 +382,8 @@ def branding_info(romfs: str, teams) -> dict:
         srcs = []
         for src in branding.logo_sources(romfs):
             fam, code = src["family"], src["code"]
+            if (fam, code) in HIDDEN_LOGOS:
+                continue
             level = src["level"]
             if fam == "" and code in branding.MLB_CODES:
                 cities, nicks = C.MLB[branding.MLB_CODES.index(code)]
@@ -205,6 +392,9 @@ def branding_info(romfs: str, teams) -> dict:
                 if fam == "":
                     level = "Other"
                 label = NAMES.get(fam, {}).get(code)
+                if not label and fam in farm.RANGES:      # the logo belongs to a slot; name the club there now
+                    slot = next((i for i in farm.RANGES[fam] if farm.CODES[i] == code), None)
+                    label = teams[slot].full if slot is not None and slot < len(teams) else None
                 if not label and fam in rows:
                     t = next((t for t in teams if t.index in rows[fam] and t.short.strip().lower() == code), None)
                     label = t.full if t else None
@@ -243,9 +433,15 @@ def make_handler(state: State):
         def _local(self):
             # Refuse requests from other sites in the browser (only this page may call the API).
             origin = self.headers.get("Origin")
-            return origin in (None, f"http://{HOST}:{PORT}", f"http://localhost:{PORT}")
+            return self._host_ok() and origin in (None, f"http://{HOST}:{PORT}", f"http://localhost:{PORT}")
+
+        def _host_ok(self):
+            # Only answer requests addressed to this PC by name (blocks DNS-rebinding tricks).
+            return self.headers.get("Host") in (f"{HOST}:{PORT}", f"localhost:{PORT}")
 
         def do_GET(self):
+            if not self._host_ok():
+                return self._send(403, {"error": "forbidden"})
             if self.path in ("/", "/index.html"):
                 with open(UI, "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
@@ -256,8 +452,24 @@ def make_handler(state: State):
                     path, ext = os.path.join(os.path.dirname(UI), "fonts", "Anton-Regular.ttf"), ".ttf"
                 with open(path, "rb") as f:
                     return self._send(200, f.read(), FONT_TYPES[ext])
+            if self.path.startswith("/logo/"):
+                from urllib.parse import parse_qs, urlparse
+                from . import logoview
+                u = urlparse(self.path)
+                key = u.path[len("/logo/"):].removesuffix(".png")
+                if key.startswith("slot/"):
+                    key = logoview.key_for_slot(int(key[5:])) if key[5:].isdigit() else None
+                romfs = audio.find_romfs(state.settings.get("game_folder", ""))
+                try:
+                    if not key or not romfs:
+                        raise KeyError(key)
+                    size = int(parse_qs(u.query).get("s", ["96"])[0])
+                    return self._send(200, logoview.png(romfs, key, size), "image/png")
+                except Exception:             # a missing logo is never worth an error
+                    return self._send(404, b"", "image/png")
             if self.path == "/api/status":
-                return self._send(200, {"game_running": game_running()})
+                notes, state.notices[:] = list(state.notices), []
+                return self._send(200, {"game_running": game_running(), "notices": notes})
             if self.path == "/api/state":
                 with state.lock:
                     return self._send(200, state.snapshot())
@@ -270,6 +482,15 @@ def make_handler(state: State):
                 body = self._body()
                 with state.lock:
                     if self.path == "/api/settings":
+                        if "save_root" in body:
+                            root = str(body["save_root"]).strip().strip('"')
+                            root = save_root(root) if root else ""
+                            if root != state.settings.get("save_root"):
+                                _set_save_root(state, root)
+                        if "auto_parks" in body:
+                            state.settings["auto_parks"] = bool(body["auto_parks"])
+                        if body.get("theme") in ("dark", "light", "cb"):
+                            state.settings["theme"] = body["theme"]
                         for k in ("game_folder", "game_exe", "team_font"):
                             if k in body:
                                 state.settings[k] = str(body[k]).strip().strip('"')
@@ -286,24 +507,27 @@ def make_handler(state: State):
                     if self.path == "/api/branding":
                         return self._send(200, state.branding(body))
                     if self.path == "/api/restore":
-                        from . import gamefiles
+                        return self._send(200, state.restore())
+                    if self.path == "/api/league/export":
                         romfs = audio.find_romfs(state.settings.get("game_folder", ""))
                         if not romfs:
                             return self._send(200, {"error": "Set your game folder in Settings first."})
-                        return self._send(200, {"ok": True, "files": gamefiles.restore_stock(romfs)})
+                        name = str(body.get("name", ""))
+                        league.rename(romfs, name)
+                        return self._send(200, {"ok": True, "league": league.export(romfs, name, __version__)})
+                    if self.path == "/api/league/import":
+                        return self._send(200, state.import_league(body.get("league")))
                     if self.path == "/api/apply-parks":
                         return self._send(200, state.apply_parks(str(body.get("save_folder", "")).strip().strip('"')))
                     if self.path == "/api/realign":
-                        from . import realign
-                        romfs = audio.find_romfs(state.settings.get("game_folder", ""))
-                        if not romfs:
-                            return self._send(200, {"error": "Set your game folder in Settings first."})
-                        return self._send(200, {"ok": True, **realign.swap(romfs, int(body["a"]), int(body["b"]))})
+                        return self._send(200, state.realign(int(body["a"]), int(body["b"])))
+                    if self.path == "/api/farm":
+                        return self._send(200, state.farm(body.get("wanted", {})))
                     if self.path == "/api/teams":
                         return self._send(200, state.edit_teams(body.get("edits", {})))
                     if self.path == "/api/team":
                         return self._send(200, state.edit_team(int(body["index"]), body.get("changes", {})))
-            except (OSError, SaveError, ValueError, KeyError, RuntimeError) as e:
+            except (OSError, SaveError, ValueError, KeyError, RuntimeError, TypeError) as e:
                 return self._send(200, {"error": str(e)})
             self._send(404, {"error": "not found"})
 
@@ -314,6 +538,7 @@ def run(open_browser: bool = True) -> None:
     state = State()
     server = ThreadingHTTPServer((HOST, PORT), make_handler(state))
     url = f"http://{HOST}:{PORT}/"
+    threading.Thread(target=_watch_loop, args=(state,), daemon=True).start()
     print(f"The Show Manager {__version__} running at {url}  (Ctrl+C to stop)")
     if open_browser:
         threading.Timer(0.5, webbrowser.open, args=(url,)).start()

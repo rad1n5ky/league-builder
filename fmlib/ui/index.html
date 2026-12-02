@@ -4,33 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Show Manager</title>
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark"; } catch (e) {}</script>
 <style>
   /* Colours: Cascadian blue, white and green with Douglas-fir dark (no Cascadia branding). */
   @font-face { font-family: "Team"; src: url("/font/team"); font-display: swap; }
   :root {
-    --blue: #009cde; --green: #009a44; --fir: #1c241e;
-    --bg: #0c1310; --panel: #121c17; --panel2: #18251e; --line: #253a30; --text: #f3f7f4; --dim: #8fa69a;
-    --accent: var(--green); --link: var(--blue); --warn: #e3b341; --bad: #f0605d; --sel: #10324a;
-    font-family: "Segoe UI", system-ui, sans-serif; font-size: 14px;
+    --blue: #009cde; --green: #009a44; --fir: #1c241e; --stripe: #fff;
+    --bg: #0c1310; --panel: #121c17; --panel2: #18251e; --line: #253a30; --rowline: #1d242e; --text: #f3f7f4; --dim: #8fa69a;
+    --accent: var(--green); --onaccent: #fff; --link: var(--blue); --warn: #e3b341; --bad: #f0605d; --sel: #10324a;
+    --pend: #1d3328; --pendmark: var(--green); --tagt-bg: #0f3a24; --tagt: #4cd18a; --tagu-bg: #3b3320;
+    font-family: "Segoe UI", system-ui, sans-serif; font-size: 14px; color-scheme: dark;
+  }
+  /* Light */
+  :root[data-theme="light"] {
+    --blue: #0072a8; --green: #00803a; --stripe: #c9d6cf;
+    --bg: #eef3f0; --panel: #ffffff; --panel2: #f1f6f3; --line: #cddad3; --rowline: #e3ebe6; --text: #13201a; --dim: #56695f;
+    --warn: #8a5d00; --bad: #c0302d; --sel: #d5ebf7; --pend: #e1f3e8; --tagt-bg: #d7f0e1; --tagt: #00692f; --tagu-bg: #f7ecd2;
+    color-scheme: light;
+  }
+  /* Colour-blind friendly (Okabe-Ito colours: blue/orange instead of green/red; changes also marked by shape) */
+  :root[data-theme="cb"] {
+    --blue: #56b4e9; --green: #0072b2; --stripe: #e69f00;
+    --bg: #0e1116; --panel: #151a21; --panel2: #1c232c; --line: #2c3642; --rowline: #222a33; --text: #f4f6f8; --dim: #9aa6b2;
+    --warn: #f0e442; --bad: #e69f00; --sel: #183a55; --pend: #2a2410; --pendmark: #e69f00;
+    --tagt-bg: #12324a; --tagt: #56b4e9; --tagu-bg: #3a3410;
   }
   h1, h2, h3, nav button, .card h2, th, #launch, button.primary, .big { font-family: "Team", "Segoe UI", sans-serif; letter-spacing: .03em; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); }
   header { display: flex; align-items: center; gap: 24px; padding: 14px 24px; background: var(--panel);
-           border-bottom: 3px solid; border-image: linear-gradient(90deg, var(--blue) 0 33%, #fff 33% 66%, var(--green) 66% 100%) 1; }
+           border-bottom: 3px solid; border-image: linear-gradient(90deg, var(--blue) 0 33%, var(--stripe) 33% 66%, var(--green) 66% 100%) 1; }
   header h1 { font-size: 22px; margin: 0; font-weight: 400; letter-spacing: .05em; text-transform: uppercase; }
   header .save { color: var(--dim); }
   nav { display: flex; gap: 4px; margin-left: auto; }
-  #launch { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 8px 16px; font-size: 16px; text-transform: uppercase; cursor: pointer; }
+  #launch { background: var(--accent); color: var(--onaccent); border: 0; border-radius: 6px; padding: 8px 16px; font-size: 16px; text-transform: uppercase; cursor: pointer; }
   #launch:disabled { background: var(--panel2); color: var(--dim); cursor: default; }
   nav button { background: none; border: 0; color: var(--dim); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 16px; text-transform: uppercase; }
   nav button.on { background: var(--sel); color: var(--text); box-shadow: inset 0 -2px var(--blue); }
-  main { padding: 20px 24px; max-width: 1400px; }
+  main { padding: 16px 24px; max-width: 2400px; }
   .msg { padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; background: var(--panel2); border-left: 3px solid var(--warn); }
   .msg.bad { border-color: var(--bad); } .msg.ok { border-color: var(--accent); }
   table { border-collapse: collapse; width: 100%; }
   th { text-align: left; color: var(--blue); font-weight: 400; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; padding: 6px 10px; border-bottom: 1px solid var(--line); }
-  td { padding: 7px 10px; border-bottom: 1px solid #1d242e; }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--rowline); }
   tr.click { cursor: pointer; } tr.click:hover td { background: var(--panel2); } tr.sel td { background: var(--sel); }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
   .layout { display: grid; grid-template-columns: 1fr 380px; gap: 24px; align-items: start; }
@@ -42,8 +58,8 @@
   input:disabled, select:disabled { opacity: .45; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .tag { font-size: 10px; padding: 1px 6px; border-radius: 9px; margin-left: 6px; vertical-align: 1px; }
-  .tag.t { background: #0f3a24; color: #4cd18a; } .tag.u { background: #3b3320; color: var(--warn); }
-  button.primary { margin-top: 18px; width: 100%; background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 9px; font-size: 16px; text-transform: uppercase; cursor: pointer; }
+  .tag.t { background: var(--tagt-bg); color: var(--tagt); } .tag.u { background: var(--tagu-bg); color: var(--warn); }
+  button.primary { margin-top: 18px; width: 100%; background: var(--accent); color: var(--onaccent); border: 0; border-radius: 6px; padding: 9px; font-size: 16px; text-transform: uppercase; cursor: pointer; }
   button.second { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; font: inherit; cursor: pointer; white-space: nowrap; }
   button.second:hover { border-color: var(--blue); }
   .stack { display: grid; gap: 6px; }
@@ -54,11 +70,13 @@
   .pickteam.picked { background: var(--sel); box-shadow: inset 3px 0 var(--blue); }
   select.rowpark { padding: 4px 6px; font-size: 13px; background: transparent; border-color: transparent; }
   tr:hover select.rowpark, select.rowpark:focus { border-color: var(--line); background: var(--panel2); }
-  tr.pend td { background: #1d3328; }
-  tr.pend select.rowpark { border-color: var(--green); }
+  tr.pend td { background: var(--pend); }
+  tr.pend td:first-child { box-shadow: inset 4px 0 var(--pendmark); }
+  tr.pend td:first-child::before { content: "● "; color: var(--pendmark); }
+  tr.pend select.rowpark { border-color: var(--pendmark); }
   .tabletools { display: flex; justify-content: flex-end; margin-bottom: 8px; }
   .savebar { position: sticky; top: 0; z-index: 3; display: flex; gap: 10px; align-items: center; justify-content: flex-end;
-             background: var(--panel2); border: 1px solid var(--green); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+             background: var(--panel2); border: 1px solid var(--pendmark); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
   .savebar span { margin-right: auto; }
   button.primary.slim { margin: 0; width: auto; padding: 7px 16px; }
   .inline { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
@@ -69,8 +87,64 @@
   .dim { color: var(--dim); } .changed { color: var(--warn); }
   .check { display: flex; gap: 8px; align-items: center; margin-top: 14px; color: var(--text); font-size: 13px; }
   .check input { width: auto; }
-  #ver { position: fixed; left: 12px; bottom: 10px; font-size: 12px; color: var(--dim); background: var(--panel);
+  #ver { position: fixed; right: 12px; bottom: 10px; font-size: 12px; color: var(--dim); background: var(--panel);
          border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; z-index: 5; }
+  details summary { cursor: pointer; color: var(--text); margin: 8px 0; }
+  ol.steps { margin: 4px 0 10px; padding-left: 22px; color: var(--dim); font-size: 13px; max-height: 240px; overflow: auto; }
+  [hidden] { display: none !important; }
+  tr.grp td { padding: 16px 10px 6px; border-bottom: 1px solid var(--line); color: var(--blue); font-family: "Team", "Segoe UI", sans-serif;
+              text-transform: uppercase; letter-spacing: .05em; font-size: 14px; background: none !important; cursor: default; }
+  tr.grp:first-child td { padding-top: 4px; }
+  td { white-space: nowrap; }
+  td.name { white-space: normal; }
+  select.rowpark { min-width: 200px; }
+  table.farm select.rowpark { min-width: 0; }
+  #editor { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+  .teamsgrid #editor { order: 3; }
+  .realign { display: grid; grid-template-columns: 1fr 300px; gap: 24px; align-items: start; }
+  .divgrid.league { grid-template-columns: repeat(3, 1fr); gap: 8px 24px; }
+  .divgrid.league > div > div { padding: 6px 8px; }
+  .pickhint { min-height: 22px; margin: 0 0 12px; }
+  @media (max-width: 1150px) {
+    header .save { display: none; }
+    .wide { display: none; }
+  }
+  @media (max-width: 1000px) {
+    .layout, .realign { grid-template-columns: 1fr; }
+    #editor { position: static; max-height: none; order: -1; }
+    .divgrid.league { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, auto); grid-auto-flow: column; }
+  }
+  header { flex-wrap: wrap; }
+  nav button, #launch { white-space: nowrap; }
+  img.logo { width: 26px; height: 26px; object-fit: contain; vertical-align: middle; flex: none; }
+  img.logo.big { width: 64px; height: 64px; }
+  img.logo.mid { width: 40px; height: 40px; }
+  img.logo.gone { visibility: hidden; }
+  td.lg { width: 34px; padding-right: 0; }
+  .teamsgrid { display: grid; grid-template-columns: 1fr 1fr 400px; gap: 20px; align-items: start; }
+  .teamsgrid > .card { padding: 14px 16px; }
+  .teamsgrid td { padding: 4px 8px; }
+  .teamsgrid tr.grp td { padding: 10px 8px 4px; }
+  .teamsgrid select.rowpark { min-width: 0; width: 100%; }
+  .topbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .topbar .savebar { flex: 1; margin: 0; }
+  .topbar .spacer { flex: 1; }
+  .edhead { display: flex; gap: 14px; align-items: center; margin-bottom: 6px; }
+  .edhead h2 { margin: 0 !important; }
+  .pickrow { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center; }
+  .farmgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  .farmgrid td { padding: 4px 6px; }
+  .farmgrid tr.grp td { padding: 10px 6px 4px; }
+  .club { display: flex; gap: 6px; align-items: center; }
+  .club select { min-width: 0; }
+  .pickteam { display: flex; gap: 8px; align-items: center; }
+  .setgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  .setgrid .card h3:first-child { margin-top: 0; }
+  @media (max-width: 1700px) { .teamsgrid { grid-template-columns: 1fr 1fr 360px; gap: 14px; } .teamsgrid td.ab { display: none; } }
+  @media (max-width: 1250px) { .teamsgrid { grid-template-columns: 1fr 360px; } .teamsgrid .nl { grid-column: 1; } .teamsgrid #editor { grid-column: 2; grid-row: 1 / span 2; } }
+  @media (max-width: 1600px) { .farmgrid { grid-template-columns: 1fr; } }
+  @media (max-width: 1100px) { .setgrid { grid-template-columns: 1fr; } }
+  @media (max-width: 1000px) { .teamsgrid { grid-template-columns: 1fr; } .teamsgrid #editor { grid-column: 1; grid-row: auto; order: -1; } }
   footer { color: var(--dim); font-size: 12px; padding: 24px; }
 </style>
 </head>
@@ -81,6 +155,7 @@
   <nav>
     <button data-tab="teams" class="on">Teams</button>
     <button data-tab="realign">Realign</button>
+    <button data-tab="farm">Farm systems</button>
     <button data-tab="settings">Settings</button>
   </nav>
   <button id="launch" disabled>Launch game</button>
@@ -89,6 +164,7 @@
   <div id="flash"></div>
   <section id="teams"></section>
   <section id="realign" hidden></section>
+  <section id="farm" hidden></section>
   <section id="settings" hidden></section>
 </main>
 <div id="ver"></div>
@@ -106,12 +182,17 @@ async function api(path, body) {
   const r = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {});
   return r.json();
 }
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("theme", t); } catch (e) {}
+}
 async function load() {
   S = await api("/api/state");
+  if (S.settings?.theme) setTheme(S.settings.theme);
   $("#ver").textContent = "v" + S.version;
   $("#saveLabel").textContent = S.teams ? "Sets up every new franchise · existing saves aren't changed" : "";
   if (S.error) flash(S.error, "bad"); else flash("");
-  renderTeams(); renderRealign(); renderSettings(); renderLaunch();
+  renderTeams(); renderRealign(); renderFarm(); renderSettings(); renderLaunch();
   if (S.error) show("settings");
 }
 function renderLaunch() {
@@ -130,6 +211,7 @@ setInterval(async () => {  // keep the launch button in step with the game
   if (!S) return;
   const st = await api("/api/status");
   if (!!st.game_running !== !!S.game_running) { S.game_running = st.game_running; renderLaunch(); }
+  for (const n of st.notices || []) flash(n.text, n.kind);
 }, 5000);
 function show(tab) {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
@@ -142,6 +224,8 @@ const parkName = t => { const id = parkOf(t); return id == null ? "Default" : (S
 
 let pending = {};          // team index -> new park, saved together with "Save all"
 let pick = null;           // first team clicked in the Realign grid
+const logo = (slot, cls = "") => `<img class="logo ${cls}" src="/logo/slot/${slot}.png?s=${cls === "big" ? 128 : 64}" alt="" onerror="this.classList.add('gone')">`;
+const logoKey = (key, cls = "") => `<img class="logo ${cls}" src="/logo/${key}.png?s=${cls === "big" ? 128 : 64}" alt="" onerror="this.classList.add('gone')">`;
 function parkSelect(t) {
   const cur = pending[t.index] ?? parkOf(t);
   return `<select class="rowpark" data-i="${t.index}">${parkKinds().map(k =>
@@ -150,23 +234,24 @@ function parkSelect(t) {
 function renderTeams() {
   const el = $("#teams");
   if (!S.teams) { el.innerHTML = ""; return; }
-  const mlb = S.teams.slice(0, 30);
   const n = Object.keys(pending).length;
-  const rows = mlb.map(t => `
-    <tr class="click ${selected === t.index ? "sel" : ""} ${t.index in pending ? "pend" : ""}" data-i="${t.index}">
-      <td>${esc(t.short)}</td><td>${esc(t.full)}</td><td class="dim">${esc(S.divisions[Math.floor(t.index / 5)])}</td>
-      <td>${parkSelect(t)}</td>
-      <td class="dim">${esc(S.branding?.uniforms?.[t.index] ?? "")}</td>
-    </tr>`).join("");
-  el.innerHTML = `<div class="layout">
-    <div class="card">
+  const table = (from, cls) => {
+    const rows = S.teams.slice(from, from + 15).map(t => `${t.index % 5 === 0 ? `<tr class="grp"><td colspan="4">${esc(S.divisions[t.index / 5])}</td></tr>` : ""}
+      <tr class="click ${selected === t.index ? "sel" : ""} ${t.index in pending ? "pend" : ""}" data-i="${t.index}">
+        <td class="lg">${logo(t.index)}</td><td class="ab">${esc(t.short)}</td><td class="name">${esc(t.full)}</td>
+        <td>${parkSelect(t)}</td>
+      </tr>`).join("");
+    return `<div class="card ${cls}"><table><tbody>${rows}</tbody></table></div>`;
+  };
+  el.innerHTML = `<div class="topbar">
       <div class="savebar" ${n ? "" : "hidden"}><span>${n} home park change${n === 1 ? "" : "s"} not saved</span>
         <button class="second" id="t_discard">Discard</button><button class="primary slim" id="t_saveall">Save all</button></div>
-      <div class="tabletools"><button class="second" id="t_reset">Put every team back in its usual park</button></div>
-      <table><thead><tr><th>Abbr</th><th>Team</th><th>Division</th><th>Home park</th><th>Uniforms</th></tr></thead>
-      <tbody>${rows}</tbody></table></div>
-    <div class="card" id="editor">${selected == null ? '<p class="dim">Pick a team to edit its name, branding and broadcast. Home parks can be changed right in the list.</p>' : editor(S.teams[selected])}</div>
-  </div>`;
+      <span class="spacer" ${n ? "hidden" : ""}></span>
+      <button class="second" id="t_reset">Put every team back in its usual park</button></div>
+    <div class="teamsgrid">
+      ${table(0, "al")}${table(15, "nl")}
+      <div class="card" id="editor">${selected == null ? '<h2>Edit a team</h2><p class="dim">Click a team to change its name, abbreviation, logos, uniforms, rally name and broadcast. Home parks can be changed right in the lists.</p>' : editor(S.teams[selected])}</div>
+    </div>`;
   el.querySelectorAll("tr.click").forEach(tr => tr.onclick = e => {
     if (e.target.closest("select")) return;
     selected = +tr.dataset.i; renderTeams();
@@ -199,7 +284,7 @@ function renderTeams() {
 function opts(pairs, value) {
   return pairs.map(([v, label]) => `<option value="${v}" ${+v === +value ? "selected" : ""}>${esc(label)}</option>`).join("");
 }
-const parkLabel = p => `${p.status === "works" ? "✓ " : p.status === "no" ? "✗ " : ""}${p.name}${p.city && p.city !== "N/A" ? " — " + p.city : ""}${p.note ? " (" + p.note + ")" : ""}`;
+const parkLabel = p => `${p.status === "no" ? "✗ " : ""}${p.name}${p.city && p.city !== "N/A" ? " — " + p.city : ""}${p.note ? " (" + p.note + ")" : ""}`;
 function parkKinds() {
   const kinds = [];
   S.parks.forEach(p => { if (!kinds.includes(p.kind)) kinds.push(p.kind); });
@@ -210,8 +295,8 @@ function parkOptions(kind, value) {
 }
 function kindOf(id) { return S.parks.find(p => p.id === id)?.kind ?? parkKinds()[0]; }
 function editor(t) {
-  return `<h2>${esc(t.full)}</h2>
-    <label>Home park <span class="dim">(✓ tested as a home park; others untested)</span></label>
+  return `<div class="edhead">${logo(t.index, "big")}<div><h2>${esc(t.full)}</h2><span class="dim">${esc(t.short)} · ${esc(S.divisions[Math.floor(t.index / 5)])}</span></div></div>
+    <label>Home park</label>
     <div class="stack">
       <select id="e_kind">${parkKinds().map(k => `<option ${k === kindOf(parkOf(t)) ? "selected" : ""}>${esc(k)}</option>`).join("")}</select>
       <select id="e_park">${parkOptions(kindOf(parkOf(t)), parkOf(t))}</select>
@@ -224,8 +309,7 @@ function editor(t) {
       <div><label>Abbreviation</label><input id="e_short" maxlength="4" value="${esc(t.short)}"></div>
       <div><label>Division</label><input value="${esc(S.divisions[Math.floor(t.index / 5)])}" disabled></div>
     </div>
-    <p class="note">Team details are copied into a franchise when you create it; existing franchises keep theirs.
-      The division comes with the team's slot. Moving a team to another division will be the realignment tool.</p>
+    <p class="note">New franchises start with these. To move the team to another division, use Realign.</p>
     <button class="primary" id="e_save">Save team</button>
     ${relocation(t)}`;
 }
@@ -242,11 +326,9 @@ function relocation(t) {
     .sort((a, b) => a[1].localeCompare(b[1])).map(([slot, n]) => `<option value="${slot}">${esc(n)}</option>`).join("");
   const rally = B.rally[t.index] || {text: "", max: 0};
   return `<h3>Relocation</h3>
-    <p class="msg">These change the game's shared files, so they show up <b>everywhere in this install</b> as soon as you
-      launch it: new and existing franchises, Play Now, every mode. Use a separate copy of the game for each league setup.
-      Each file is backed up first, and Settings can put the stock files back.</p>
+    <p class="note">These show up everywhere in this install (every mode and franchise) as soon as you launch the game.</p>
     <label>Logos from <span class="tag t">tested</span></label>
-    <div class="inline"><select id="b_logos"><option value="">Choose a team…</option>${logoOpts}</select><button class="second" data-act="logos">Apply</button></div>
+    <div class="pickrow"><img class="logo mid gone" id="b_logoprev" alt=""><select id="b_logos"><option value="">Choose a team…</option>${logoOpts}</select><button class="second" data-act="logos">Apply</button></div>
     <label>Uniforms (now: ${esc(wearing)}) <span class="tag t">tested</span></label>
     <div class="inline"><select id="b_uniforms"><option value="">Choose a team…</option>${uniOpts}</select><button class="second" data-act="uniforms">Swap</button></div>
     <p class="note">Swaps the two teams' uniforms both ways; swap again to undo.</p>
@@ -254,12 +336,18 @@ function relocation(t) {
     <div class="inline"><input id="b_rally" maxlength="${rally.max}" value="${esc(rally.text)}"><button class="second" data-act="rally">Save</button></div>
     <p class="note">Up to ${rally.max} characters; add ^e^ for ™.</p>
     <label>Broadcast <span class="tag u">in testing</span></label>
-    <div class="inline"><span class="dim">Announcers stop naming the team that was in this slot and use ${esc(t.name)} where the game has the clips.</span>
+    <div class="inline"><span class="dim">Calls that named the old team use ${esc(t.name)} or go generic.</span>
       <button class="second" data-act="calls">Update</button></div>
     ${B.error ? `<p class="msg bad">${esc(B.error)}</p>` : ""}`;
 }
 function wireEditor() {
   const t = S.teams[selected];
+  const lp = $("#b_logos");
+  if (lp) lp.onchange = () => {
+    const img = $("#b_logoprev");
+    img.classList.toggle("gone", !lp.value);
+    if (lp.value) img.src = `/logo/${lp.value}.png?s=128`;
+  };
   $("#e_kind").onchange = () => { $("#e_park").innerHTML = parkOptions($("#e_kind").value, parkOf(t)); };
   document.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => {
     const act = b.dataset.act, el = $("#b_" + act);
@@ -290,55 +378,111 @@ function renderRealign() {
   if (!S.teams) { el.innerHTML = ""; return; }
   const mlb = S.teams.slice(0, 30);
   const divs = [0, 1, 2, 3, 4, 5].map(d => ({d, teams: mlb.filter(t => Math.floor(t.index / 5) === d)}));
-  const teamOpts = sel => divs.map(({d, teams}) => `<optgroup label="${esc(S.divisions[d])}">${
-    teams.map(t => `<option value="${t.index}" ${t.index === sel ? "selected" : ""}>${esc(t.full)}</option>`).join("")}</optgroup>`).join("");
-  el.innerHTML = `<div class="layout">
+  const hint = pick == null ? "Click a team, then the team it should swap places with."
+    : `<b>${esc(S.teams[pick].full)}</b> picked. Click the team to swap with, or click it again to cancel.`;
+  el.innerHTML = `<div class="realign">
     <div class="card">
-      <h2>League now</h2>
-      <p class="dim">Click a team, then the team it should swap places with.</p>
-      <div class="divgrid">${divs.map(({d, teams}) => `<div><h3>${esc(S.divisions[d])}</h3>${
-        teams.map(t => `<div class="pickteam ${pick === t.index ? "picked" : ""}" data-i="${t.index}">${esc(t.full)}</div>`).join("")}</div>`).join("")}</div>
-    </div>
-    <div class="card">
-      <h2>Swap two teams</h2>
-      <p class="dim">A team's division and league come from its place in the league, so moving a team means swapping it with
-        a team in the other division. Everything goes with each team: name, home park, logos, uniforms, rally name,
-        broadcast calls, colours, menu backgrounds and videos, players, lineups and coaches.</p>
-      <label>Team</label><select id="r_a">${teamOpts(24)}</select>
-      <label>Swap places with</label><select id="r_b">${teamOpts(13)}</select>
-      <p class="msg">For new franchises; existing saves keep their league. Logos, uniforms and broadcast change across
-        this install. The minor-league affiliates stay where they are (they belong to the place, not the team).
-        Swapping the same two teams again puts them back.</p>
-      <button class="primary" id="r_go">Swap</button>
+      <h2>Realign</h2>
+      <p class="pickhint dim">${hint}</p>
+      <div class="divgrid league">${divs.map(({d, teams}) => `<div><h3>${esc(S.divisions[d])}</h3>${
+        teams.map(t => `<div class="pickteam ${pick === t.index ? "picked" : ""}" data-i="${t.index}">${logo(t.index)}${esc(t.full)}</div>`).join("")}</div>`).join("")}</div>
       <div id="r_out"></div>
     </div>
+    <div class="card">
+      <h3 style="margin-top:0">How it works</h3>
+      <p class="dim">Divisions belong to places in the league, so a team moves by swapping places with another team.
+        Everything goes with it: name, park, logos, uniforms, broadcast, players, coaches and its whole farm system.</p>
+      <p class="note">Swap the same two teams again to undo. The Franchise Home background colour stays with the place.</p>
+    </div>
   </div>`;
-  el.querySelectorAll(".pickteam").forEach(d => d.onclick = () => {
+  el.querySelectorAll(".pickteam").forEach(d => d.onclick = async () => {
     const i = +d.dataset.i;
     if (pick == null || pick === i) { pick = pick === i ? null : i; renderRealign(); return; }
-    $("#r_a").value = pick; $("#r_b").value = i;
+    const a = pick, b = i;
     pick = null;
-    $("#r_go").click();
-  });
-  $("#r_go").onclick = async () => {
-    const a = +$("#r_a").value, b = +$("#r_b").value;
-    if (a === b) return flash("Choose two different teams.");
     const ta = S.teams[a].full, tb = S.teams[b].full;
-    renderRealign(); $("#r_a").value = a; $("#r_b").value = b;
-    if (!confirm(`Swap ${ta} and ${tb}? ${ta} moves to the ${S.divisions[Math.floor(b / 5)]}, ${tb} to the ${S.divisions[Math.floor(a / 5)]}.`)) return;
-    $("#r_go").disabled = true; $("#r_go").textContent = "Swapping…";
+    const da = S.divisions[Math.floor(a / 5)], db = S.divisions[Math.floor(b / 5)];
+    if (!confirm(`Swap ${ta} and ${tb}?\n\n${ta} → ${db}\n${tb} → ${da}`)) { renderRealign(); return; }
+    $(".pickhint").textContent = `Swapping ${ta} and ${tb}…`;
+    el.querySelectorAll(".pickteam").forEach(x => x.style.pointerEvents = "none");
     const r = await api("/api/realign", {a, b});
     await load(); show("realign");
     if (r.error) return flash(r.error, "bad");
     flash(`${r.a} and ${r.b} swapped places.`, "ok");
-    $("#r_out").innerHTML = `<p class="dim">${r.players} players moved · ${r.logo_pairs ?? 0} logo images · ${r.uniforms ?? 0} uniform entries ·
-      ${r.commentary ?? 0} broadcast lines · ${r.team_files ?? 0} videos · rally names ${esc(r.rally ?? "n/a")}.</p>`;
+    $("#r_out").innerHTML = `<p class="note">${r.players} players and ${r.prospects ?? 0} prospects moved · ${r.logo_pairs ?? 0} logo images ·
+      ${r.uniforms ?? 0} uniform entries · ${r.commentary ?? 0} broadcast lines · ${r.team_files ?? 0} videos · rally names ${esc(r.rally ?? "n/a")}.</p>`;
+  });
+}
+
+let farmPend = null;       // {level: [club slot for each MLB slot]} while editing farm systems
+function renderFarm() {
+  const el = $("#farm");
+  if (!S.teams || !S.farm) { el.innerHTML = ""; return; }
+  const F = S.farm, levels = F.levels;
+  const cur = farmPend ?? Object.fromEntries(levels.map(lv => [lv, [...F.affiliates[lv]]]));
+  const changed = levels.flatMap(lv => cur[lv].map((c, m) => c !== F.affiliates[lv][m] ? `${lv}${m}` : null)).filter(Boolean);
+  const dirtyRow = m => levels.some(lv => cur[lv][m] !== F.affiliates[lv][m]);
+  const clubs = lv => F.affiliates[lv].map(i => S.teams[i]).sort((a, b) => a.full.localeCompare(b.full));
+  const sel = (lv, m) => `<div class="club">${logo(cur[lv][m])}<select class="rowpark" data-lv="${lv}" data-m="${m}">${clubs(lv).map(t =>
+    `<option value="${t.index}" ${t.index === cur[lv][m] ? "selected" : ""}>${esc(t.full)}</option>`).join("")}</select></div>`;
+  const half = from => S.teams.slice(from, from + 15).map(t => `${t.index % 5 === 0 ? `<tr class="grp"><td colspan="${levels.length + 2}">${esc(S.divisions[t.index / 5])}</td></tr>` : ""}
+    <tr class="${dirtyRow(t.index) ? "pend" : ""}">
+      <td class="lg">${logo(t.index)}</td><td class="name">${esc(t.full)}</td>
+      ${levels.map(lv => `<td>${sel(lv, t.index)}</td>`).join("")}</tr>`).join("");
+  const head = `<thead><tr><th></th><th>Team</th>${levels.map(lv => `<th>${esc(F.names[lv])}</th>`).join("")}</tr></thead>`;
+  el.innerHTML = `<div class="topbar">
+      <p class="dim" style="margin:0;flex:1" ${changed.length ? "hidden" : ""}>Pick each team's minor-league clubs. Choosing a club that belongs to another team swaps the two.
+        Each team keeps its own prospects; a club takes its name, logos, uniforms and park with it and plays in the league of the team it joins.</p>
+      <div class="savebar" ${changed.length ? "" : "hidden"}><span>Farm system changes not saved</span>
+        <button class="second" id="f_discard">Discard</button><button class="primary slim" id="f_save">Save all</button></div></div>
+    <div class="farmgrid">
+      <div class="card"><table class="farm">${head}<tbody>${half(0)}</tbody></table></div>
+      <div class="card"><table class="farm">${head}<tbody>${half(15)}</tbody></table></div>
+    </div>`;
+  el.querySelectorAll("select[data-lv]").forEach(s => s.onchange = () => {
+    const lv = s.dataset.lv, m = +s.dataset.m, club = +s.value;
+    const next = farmPend ?? Object.fromEntries(levels.map(l => [l, [...F.affiliates[l]]]));
+    const other = next[lv].indexOf(club);
+    next[lv][other] = next[lv][m];          // the team that had this club gets this team's old one
+    next[lv][m] = club;
+    farmPend = next; renderFarm();
+  });
+  if ($("#f_discard")) $("#f_discard").onclick = () => { farmPend = null; renderFarm(); };
+  if ($("#f_save")) $("#f_save").onclick = async () => {
+    const wanted = {};
+    for (const lv of levels) if (cur[lv].some((c, m) => c !== F.affiliates[lv][m]))
+      wanted[lv] = Object.fromEntries(cur[lv].map((c, m) => [m, c]));
+    $("#f_save").disabled = true; $("#f_save").textContent = "Saving…";
+    const r = await api("/api/farm", {wanted});
+    if (r.error) { $("#f_save").disabled = false; $("#f_save").textContent = "Save all"; return flash(r.error, "bad"); }
+    farmPend = null; await load(); show("farm");
+    flash(`Farm systems saved: ${r.moved} clubs moved, ${r.logos ?? 0} logo images, ${r.uniforms ?? 0} uniform entries.`, "ok");
   };
+}
+
+function leagueSection() {
+  const L = S.league;
+  if (!L) return '<p class="dim">Set your game folder to use league files.</p>';
+  const steps = L.steps.length
+    ? `<details><summary>${L.steps.length} change${L.steps.length === 1 ? "" : "s"} recorded</summary><ol class="steps">${
+        L.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></details>`
+    : '<p class="dim">No changes recorded yet.</p>';
+  return `<p class="dim">Saves this league setup (names, parks, logos, uniforms, rally names, broadcast fixes, realignment
+      and farm systems) to one small file you can keep or share. Loading one puts the game files back to stock, then
+      builds that league. Custom art from Mod the Show Manager isn't included.</p>
+    ${L.complete ? "" : `<p class="msg">Some changes on this install were made before changes were recorded (version 0.5 or
+      earlier), so an export would leave them out. Put back the stock game files below and make the changes again to
+      get a complete league file.</p>`}
+    ${steps}
+    <label>League name</label>
+    <div class="inline"><input id="l_name" value="${esc(L.name)}" placeholder="My league"><button class="second" id="l_export" ${L.steps.length ? "" : "disabled"}>Export</button></div>
+    <button class="second" id="l_import" style="margin-top:10px">Load a league file…</button>
+    <input type="file" id="l_file" accept=".showleague,.json" hidden>`;
 }
 
 function renderSettings() {
   const st = S.settings;
-  $("#settings").innerHTML = `<div class="card" style="max-width:720px">
+  $("#settings").innerHTML = `<div class="setgrid"><div class="card">
     <h2>Settings</h2>
     <p class="note">Use a copy of the game set aside for this league: relocation changes show up in every mode of the install you point this at.</p>
     <label>Game folder ${S.game_found ? '<span class="tag t">found</span>' : ""}</label>
@@ -347,26 +491,77 @@ function renderSettings() {
     <input id="s_exe" value="${esc(st.game_exe || "")}" placeholder="${esc(S.game_exe || "…\\Fastball.exe or mlb.exe")}">
     <label>Heading font file (optional): a .ttf/.otf/.woff on your PC, e.g. a team font you own. Blank uses Anton.</label>
     <input id="s_font" value="${esc(st.team_font || "")}" placeholder="C:\\Windows\\Fonts\\…">
+    <label>Theme</label>
+    <select id="s_theme">${[["dark", "Dark"], ["light", "Light"], ["cb", "Colour-blind friendly (blue/orange)"]].map(([v, n]) =>
+      `<option value="${v}" ${(st.theme || "dark") === v ? "selected" : ""}>${n}</option>`).join("")}</select>
     <button class="primary" id="s_go">Save settings</button>
-    <h3>Home parks in a franchise</h3>
-    <p class="dim">A new franchise starts every team in its usual park. After creating one, copy the home parks set here into it.
-      Only the parks change; the save is backed up first.</p>
-    <label>Franchise save folder (the FRAN… folder, or the save folder above it for the newest franchise)</label>
-    <div class="inline"><input id="s_fran" value="${esc(st.save_folder || "")}" placeholder="…\\profile\\save\\…"><button class="second" id="s_parks">Apply home parks</button></div>
     <h3>Game files</h3>
     <p class="dim">${S.branding ? `${S.branding.changed_files} game files have been changed by this app.` : "Set your game folder to see changed game files."}</p>
     <button class="second" id="s_restore" ${S.branding?.changed_files ? "" : "disabled"}>Put back the stock game files</button>
     <p class="dim">Version ${esc(S.version)}. Made for MLB The Show 26 Switch 1.0.20 on the PC port.</p>
-  </div>`;
+  </div><div class="card">
+    <h3>Home parks in new franchises</h3>
+    <p class="dim">A new franchise starts every team in its usual park, so the home parks set here are written into it
+      after it's created. With the save folder set, that happens by itself: create the franchise, close the game, and
+      the app sets the parks (if the app wasn't open, it does it the next time you start it). Only franchises that
+      haven't played a game yet are changed.</p>
+    <label>Game save folder (the folder your FRAN… franchise folders are in) ${st.save_root ? '<span class="tag t">watching</span>' : ""}</label>
+    <input id="s_root" value="${esc(st.save_root || "")}" placeholder="…\\profile\\save\\…">
+    <label class="check"><input type="checkbox" id="s_auto" ${st.auto_parks === false ? "" : "checked"}> Set home parks in new franchises automatically</label>
+    <div class="inline" style="margin-top:10px"><span class="dim">Or set them by hand in the newest franchise (or a FRAN… folder):</span><button class="second" id="s_parks">Apply home parks now</button></div>
+    <h3>League file</h3>
+    ${leagueSection()}
+  </div></div>`;
+  const saveWatch = async () => {
+    await api("/api/settings", {save_root: $("#s_root").value, auto_parks: $("#s_auto").checked});
+    await load(); show("settings");
+  };
+  $("#s_root").onchange = saveWatch;
+  $("#s_auto").onchange = saveWatch;
+  $("#s_theme").onchange = async () => {
+    setTheme($("#s_theme").value);
+    await api("/api/settings", {theme: $("#s_theme").value});
+    S.settings.theme = $("#s_theme").value;
+  };
   $("#s_go").onclick = async () => {
-    await api("/api/settings", {game_folder: $("#s_game").value, game_exe: $("#s_exe").value, team_font: $("#s_font").value});
+    await api("/api/settings", {game_folder: $("#s_game").value, game_exe: $("#s_exe").value, team_font: $("#s_font").value,
+                                save_root: $("#s_root").value, auto_parks: $("#s_auto").checked});
     await load();
     if (!S.error) { flash("Settings saved.", "ok"); show("teams"); }
     document.fonts && location.reload();
   };
   $("#s_parks").onclick = async () => {
-    const r = await api("/api/apply-parks", {save_folder: $("#s_fran").value});
+    const folder = $("#s_root").value.trim();
+    if (!folder) return flash("Enter the game save folder first.", "bad");
+    const r = await api("/api/apply-parks", {save_folder: folder});
     flash(r.error || r.message, r.error ? "bad" : "ok");
+  };
+  $("#l_export").onclick = async () => {
+    const name = $("#l_name").value.trim() || "My league";
+    const r = await api("/api/league/export", {name});
+    if (r.error) return flash(r.error, "bad");
+    const blob = new Blob([JSON.stringify(r.league, null, 2)], {type: "application/json"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name.replace(/[\\/:*?"<>|]+/g, "").trim() + ".showleague";
+    a.click(); URL.revokeObjectURL(a.href);
+    S.league.name = name;
+    flash(`Exported ${r.league.steps.length} changes to ${a.download}.`, "ok");
+  };
+  $("#l_import").onclick = () => $("#l_file").click();
+  $("#l_file").onchange = async () => {
+    const f = $("#l_file").files[0];
+    if (!f) return;
+    let league;
+    try { league = JSON.parse(await f.text()); } catch (e) { return flash("That file isn't a league file.", "bad"); }
+    const n = (league.steps || []).length;
+    if (!confirm(`Load "${league.name || f.name}" (${n} changes)? The game files go back to stock first, then the league is built. ` +
+                 "Existing franchise saves aren't touched.")) { $("#l_file").value = ""; return; }
+    $("#l_import").disabled = true; $("#l_import").textContent = "Building league…";
+    const r = await api("/api/league/import", {league});
+    $("#l_file").value = "";
+    await load(); show("settings");
+    flash(r.error || `Loaded "${r.name}": ${r.applied} changes applied. Start a new franchise to play it.`, r.error ? "bad" : "ok");
   };
   const rs = $("#s_restore");
   if (rs) rs.onclick = async () => {

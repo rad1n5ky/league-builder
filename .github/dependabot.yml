@@ -1,0 +1,12 @@
+# Keeps the GitHub Actions used by CI and code scanning up to date.
+# The app itself has no third-party Python packages, so there's nothing else to watch. If one is ever added,
+# add a "pip" entry here with the folder that holds requirements.txt or pyproject.toml.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions:
+        patterns: ["*"]

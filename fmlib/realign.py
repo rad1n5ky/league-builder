@@ -15,8 +15,11 @@ division means exchanging everything that makes it that team with the team in th
                                               fly-ins, home-run animations (CROSS/MOVIES/**/*_<TEAM>.BK2),
                                               NSW/OBJECTS/BATWEIGHTS/BATWEIGHT_<TEAM>.TEX
 
+  farm system                                 the two teams' Triple-A, Double-A and Single-A clubs, with their
+                                              players, logos and uniforms (farm.py)
+
 Because it is a pure exchange of slot-keyed data, earlier relocations travel with their team. What doesn't move:
-the minor-league affiliates (they follow the slot) and anything only the game program knows about a slot.
+anything only the game program knows about a slot, such as the Franchise Home background colour.
 Every file is backed up first and keeps a stock copy (gamefiles).
 """
 from __future__ import annotations
@@ -25,7 +28,7 @@ import os
 import re
 import struct
 
-from . import branding, gamefiles
+from . import branding, farm, gamefiles
 from . import commentary as C
 from . import uniforms as U
 from .le90 import LE90File
@@ -114,6 +117,8 @@ def swap_logos(folder: str, a: int, b: int) -> tuple[list[str], list[tuple[str, 
             continue
         mine = []
         for n in p.entries:
+            if FAMILY_LOGO.match(n):          # aaa_col, wbc_col...: another team that shares the code
+                continue
             if ra.search(n):
                 other = ra.sub(cb, n)
                 if other in p.entries:
@@ -127,6 +132,8 @@ def swap_logos(folder: str, a: int, b: int) -> tuple[list[str], list[tuple[str, 
             p.save()
     return changed, pairs
 
+
+FAMILY_LOGO = re.compile(r"^logo\d[a-z]+_")
 
 FILE_CODES = [c.upper() if c != "was" else "WSH" for c in MLB_CODES]     # codes used in file names
 TEAM_FILE_DIRS = (("CROSS", "MOVIES"), ("NSW", "OBJECTS", "BATWEIGHTS"))
@@ -214,6 +221,7 @@ def swap(romfs: str, a: int, b: int) -> dict:
     players = _files(romfs, ("PLAYERS.BIN", "PLAYERS_INJ.BIN", "PLAYERS_LIVE.BIN"))
     if not rosters or not players:
         raise FileNotFoundError("The game's roster and player files (FRONTEND/STATS) weren't found.")
+    org = farm.org_perm(a, b)
     dbs = {}
     for rel in rosters + players:                                   # read and change everything in memory first
         with open(os.path.join(romfs, *rel), "rb") as f:
@@ -224,9 +232,12 @@ def swap(romfs: str, a: int, b: int) -> dict:
         names.setdefault("a", f"{prof.rows[a]['CITY_NAME']} {prof.rows[a]['TEAM_NAME']}".strip())
         names.setdefault("b", f"{prof.rows[b]['CITY_NAME']} {prof.rows[b]['TEAM_NAME']}".strip())
         swap_rosters(dbs[rel], a, b)
-    moved = 0
+        farm.move_identities(dbs[rel], org)          # the farm system goes with its team, prospects and all
+        farm.move_rosters(dbs[rel], org)
+    moved = prospects = 0
     for rel in players:
         moved = swap_players(dbs[rel], a, b)
+        prospects = farm.move_players(dbs[rel], org)
 
     # everything else that will change, for the backup
     tex = os.path.join(romfs, *LOGO_DIR)
@@ -244,11 +255,13 @@ def swap(romfs: str, a: int, b: int) -> dict:
         with open(path + ".tmp", "wb") as f:
             f.write(db.raw)
         os.replace(path + ".tmp", path)
-    summary = {"a": names["a"], "b": names["b"], "players": moved, "backup": dest}
+    summary = {"a": names["a"], "b": names["b"], "players": moved, "prospects": prospects, "backup": dest}
     if tex_files:
         summary["logo_pairs"] = len(swap_logos(tex, a, b)[1])
+        summary["farm_logos"] = farm.move_logos(tex, org)
     if unis:
         summary["uniforms"] = sum(branding.swap_uniforms_nobackup(romfs, a, b))
+        summary["farm_uniforms"] = farm.move_uniforms(romfs, org)
     if rally:
         summary["rally"] = branding.swap_rally_nobackup(romfs, a, b)
     if tbls:

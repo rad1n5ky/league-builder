@@ -206,6 +206,8 @@ def cmd_restore(game_folder):
     from . import gamefiles
     romfs = find_romfs_or_exit(game_folder)
     done = _run(gamefiles.restore_stock, romfs)
+    from . import league
+    league.reset(romfs, league.load(romfs).get("name", ""))
     print("\n".join(done) if done else "Nothing to restore: no game files have been changed by this app.")
 
 

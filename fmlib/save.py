@@ -24,6 +24,28 @@ KINDS = {"CARR": "a Road to the Show save", "ROST": "a saved roster", "SETT": "y
          "PLYA": "your player/audio settings"}
 
 
+def franchise_slots(folder: str) -> list[str]:
+    """Every franchise slot folder (FRAN...) at or under this folder (a few levels deep)."""
+    folder = os.path.normpath(folder.strip().strip('"'))
+    slots = []
+    for dp, dn, fn in os.walk(folder):
+        dn[:] = [d for d in dn if not d.lower().endswith("_backups")]
+        base = os.path.basename(dp).upper()
+        if base.startswith("FRAN") and "_" not in base and "SAVEINFO" in fn:
+            slots.append(dp)
+        if dp.count(os.sep) - folder.count(os.sep) >= 3:
+            dn[:] = []
+    return slots
+
+
+def save_root(folder: str) -> str:
+    """The folder to watch for franchises: a FRAN... folder's parent, or the folder itself."""
+    folder = os.path.normpath(folder.strip().strip('"'))
+    if os.path.basename(folder).upper().startswith("FRAN") and os.path.exists(os.path.join(folder, "SAVEINFO")):
+        return os.path.dirname(folder)
+    return folder
+
+
 def resolve_folder(folder: str) -> str:
     """Accept a FRAN... slot folder, or a folder above it (picks the newest FRAN... slot)."""
     folder = os.path.normpath(folder.strip().strip('"'))
@@ -33,14 +55,7 @@ def resolve_folder(folder: str) -> str:
         if kind:
             raise SaveError(f"That folder is {kind}, not a franchise. Pick the FRAN... folder next to it.")
         return folder
-    slots = []
-    for dp, dn, fn in os.walk(folder):
-        dn[:] = [d for d in dn if not d.lower().endswith("_backups")]
-        base = os.path.basename(dp).upper()
-        if base.startswith("FRAN") and "_" not in base and "SAVEINFO" in fn:
-            slots.append(dp)
-        if dp.count(os.sep) - folder.count(os.sep) >= 3:
-            dn[:] = []
+    slots = franchise_slots(folder)
     if not slots:
         raise SaveError("No franchise save (FRAN... folder) found there.")
     return max(slots, key=lambda d: os.path.getmtime(os.path.join(d, "SAVEINFO")))
