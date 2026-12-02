@@ -24,12 +24,23 @@ ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 ICON_TYPES = {".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon"}
 
 
+def asset_dirs() -> list[str]:
+    """Where artwork is looked for: an assets folder next to the packaged exe first (so it can be changed without
+    rebuilding), then the one that ships with the app."""
+    dirs = []
+    if getattr(sys, "frozen", False):
+        dirs.append(os.path.join(os.path.dirname(sys.executable), "assets"))
+    dirs.append(ASSETS)
+    return dirs
+
+
 def asset_file(name: str) -> str | None:
     """assets/<name>.svg, .png or .ico if it has been added, else None."""
-    for ext in ICON_TYPES:
-        path = os.path.join(ASSETS, name + ext)
-        if os.path.isfile(path):
-            return path
+    for folder in asset_dirs():
+        for ext in ICON_TYPES:
+            path = os.path.join(folder, name + ext)
+            if os.path.isfile(path):
+                return path
     return None
 
 
@@ -232,6 +243,24 @@ class State:
         r = self._replay(steps)
         league.mark_current(romfs)
         return r | {"name": preset.get("name", ""), "on_top": on_top}
+
+    def remove_step(self, index: int) -> dict:
+        """Take one recorded change out: back to stock, then every other change again."""
+        romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+        if not romfs:
+            return {"error": "Set your game folder in Settings first."}
+        running = game_running()
+        if running:
+            return {"error": f"Close the game first ({running} is running)."}
+        name = league.load(romfs).get("name", "")
+        steps = league.without(romfs, index)
+        r = self.restore()
+        if r.get("error"):
+            return r
+        league.reset(romfs, name)
+        out = self._replay(steps)
+        league.mark_current(romfs)
+        return out
 
     def rebuild_league(self) -> dict:
         """After another tool reset the game files: make every recorded change again on top of them."""
@@ -633,6 +662,8 @@ def make_handler(state: State):
                         name = str(body.get("name", ""))
                         league.rename(romfs, name)
                         return self._send(200, {"ok": True, "league": league.export(romfs, name, __version__)})
+                    if self.path == "/api/league/remove":
+                        return self._send(200, state.remove_step(int(body["index"])))
                     if self.path == "/api/league/rebuild":
                         return self._send(200, state.rebuild_league())
                     if self.path == "/api/league/import":
@@ -655,12 +686,26 @@ def make_handler(state: State):
 
 
 def run(open_browser: bool = True) -> None:
-    state = State()
-    server = ThreadingHTTPServer((HOST, PORT), make_handler(state))
-    url = f"http://{HOST}:{PORT}/"
-    threading.Thread(target=_watch_loop, args=(state,), daemon=True).start()
     from . import APP_NAME
-    print(f"{APP_NAME} {__version__} running at {url}  (Ctrl+C to stop)")
+    url = f"http://{HOST}:{PORT}/"
+    if os.name == "nt":
+        try:
+            import ctypes
+            ctypes.windll.kernel32.SetConsoleTitleW(f"{APP_NAME} {__version__}")
+        except (AttributeError, OSError):
+            pass
+    try:
+        state = State()
+        server = ThreadingHTTPServer((HOST, PORT), make_handler(state))
+    except OSError:
+        # already running (or the port is taken): open the window that's there instead
+        print(f"{APP_NAME} is already running at {url}; opening it.")
+        if open_browser:
+            webbrowser.open(url)
+        return
+    threading.Thread(target=_watch_loop, args=(state,), daemon=True).start()
+    print(f"{APP_NAME} {__version__} running at {url}")
+    print("Keep this window open while you use the app; close it to stop the app.")
     if open_browser:
         threading.Timer(0.5, webbrowser.open, args=(url,)).start()
     try:

@@ -171,6 +171,7 @@
   :root[data-theme="light"] nav button.on { background: #10324a; }
   :root[data-theme="light"] #launch:disabled { background: #2A3830; color: #A9BCB1; }
   :root[data-theme="light"] img.logo { background: #1C241E; border-radius: 6px; padding: 2px; }
+  button.linkish { background: none; border: 0; color: var(--blue); cursor: pointer; font: inherit; font-size: 12px; padding: 0 4px; text-decoration: underline; }
   footer { color: var(--dim); font-size: 12px; padding: 24px; }
 </style>
 </head>
@@ -537,7 +538,7 @@ function leagueSection() {
   if (!L) return '<p class="dim">Set your game folder to use league files.</p>';
   const steps = L.steps.length
     ? `<details><summary>${L.steps.length} change${L.steps.length === 1 ? "" : "s"} recorded</summary><ol class="steps">${
-        L.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></details>`
+        L.steps.map((x, i) => `<li>${esc(x)} <button class="linkish" data-rm="${i}" title="Remove this change">remove</button></li>`).join("")}</ol></details>`
     : '<p class="dim">No changes recorded yet.</p>';
   return `<p class="dim">Saves this league setup (names, parks, logos, uniforms, rally names, broadcast fixes, realignment
       and farm systems) to one small file you can keep or share. Loading one builds that league on top of the game files
@@ -629,6 +630,14 @@ function renderSettings() {
     flash(`Exported ${r.league.steps.length} changes to ${a.download}.`, "ok");
   };
   $("#l_import").onclick = () => $("#l_file").click();
+  document.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => {
+    const i = +b.dataset.rm;
+    if (!confirm(`Remove "${S.league.steps[i]}"?\n\nThe game files go back to stock and every other change is made again. ` +
+                 "Mods from other tools (Mod the Show Manager) in the same files are reset too: apply them again afterwards, then Rebuild league.")) return;
+    const r = await api("/api/league/remove", {index: i});
+    await load(); show("settings");
+    flash(r.error || `Removed. ${r.applied} changes made again.`, r.error ? "bad" : "ok");
+  });
   const lr = $("#l_rebuild");
   if (lr) lr.onclick = async () => {
     if (!confirm(`Make your ${S.league.steps.length} recorded changes again on top of the current game files? ` +

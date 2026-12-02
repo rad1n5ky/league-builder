@@ -6,7 +6,7 @@ rally name, broadcast), realign them between divisions and choose their farm sys
 one shareable league file. It changes the game's own roster and presentation files (backed up first, with a
 one-click return to stock). The only save it writes to is a brand-new franchise, to give it its home parks.
 
-> **Version 1.0.** A local app that runs in your browser, plus a small command line. A packaged Windows app comes later.
+> **Version 1.1.** A local app that runs in your browser (as a Windows exe or from the source), plus a small command line.
 > Earlier versions were called The Show Manager; settings, league records and backups move over by themselves.
 
 ## Important: one game install per league setup
@@ -75,7 +75,9 @@ same order, so the result is identical on any install of the same game version. 
 choices only, no game data, so it's a few KB and fine to share. Custom art from Mod the Show Manager isn't
 included.
 
-Each game folder has its own record. Changes made before version 0.6, or with the command line, aren't recorded:
+Repeating a change (the same logos again, a team or rally name changed twice) replaces the earlier one in the
+record, and Settings lets you remove any recorded change: the game files go back to stock and the rest is made
+again. Each game folder has its own record. Changes made before version 0.6, or with the command line, aren't recorded:
 put back the stock game files and make the changes again in the app to get a complete league file (the app says
 when a record is incomplete).
 
@@ -135,6 +137,7 @@ under way, its save and its install have to stay matched.
 | League files: export the whole setup and rebuild it on any install | Settings | **Tested in-game** (export, back to stock, load, new franchise) |
 | Team logos throughout the app, read from your install | Everywhere | Working |
 | Themes: dark, light, colour-blind friendly | Settings | Working |
+| Packaged Windows app (`LeagueBuilder.exe`), built by GitHub for each release | Releases | New in 1.1.0 |
 | Put back the stock game files | Settings | Working |
 | Works alongside Mod the Show Manager: spots when its Apply resets the files and rebuilds the league on top | Every tab (banner), Settings | **Tested in-game** (MTSM menus, uniforms and stadium branding with a full league) |
 
@@ -145,8 +148,7 @@ under way, its save and its install have to stay matched.
   and the minor-league club, and each roster stays where it is. Branding the minors don't have (pins, badges,
   chalk logos, cap pictures, menu videos, rally names, broadcast calls) stays with the MLB team.
 - **Rename and rebrand minor-league clubs** on their own.
-- **Packaged Windows app** (.exe) with its own icon.
-- Tidier league files: repeated identical changes recorded once, and recorded changes you can remove.
+- **App icon** (the packaged app uses the default icon until one is added to `assets`).
 
 ## Requirements
 
@@ -156,12 +158,20 @@ under way, its save and its install have to stay matched.
 
 ## Using it
 
-Double-click **`Run League Builder.bat`** (or run `python -m fmlib app`). The app opens in your browser at
-http://127.0.0.1:8765 and is only reachable from your own PC. Close the game before making changes; the app
-refuses to write while it's running.
+**Windows app:** download `LeagueBuilder.exe` from the latest release and double-click it. No Python needed. A
+small window opens (keep it open while you use the app; close it to stop) and the app opens in your browser at
+http://127.0.0.1:8765, reachable only from your own PC. The exe isn't code-signed, so Windows may show "Windows
+protected your PC" the first time: choose **More info → Run anyway**. Starting it again while it's running just
+opens the app.
 
-In **Settings**, set the game folder (your league's copy of the game) and the game save folder (`…\profile\save`
-inside it). Then follow [Setting up a league](#setting-up-a-league-start-to-finish).
+**From the source:** double-click **`Run League Builder.bat`** (or run `python -m fmlib app`).
+
+Close the game before making changes; the app refuses to write while it's running. In **Settings**, set the game
+folder (your league's copy of the game) and the game save folder (`…\profile\save` inside it). Then follow
+[Setting up a league](#setting-up-a-league-start-to-finish).
+
+**Artwork:** `assets\banner.png` (wide, in the header) and `assets\icon.png` / `.ico` (square: browser tab and
+the exe's icon). With the exe, an `assets` folder next to `LeagueBuilder.exe` overrides the built-in artwork.
 
 **Command line** (for testing and troubleshooting; changes made here aren't recorded in league files):
 

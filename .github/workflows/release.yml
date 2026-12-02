@@ -1,0 +1,61 @@
+name: Windows app
+
+# Builds LeagueBuilder.exe on Windows. On a published release it's attached to that release;
+# run it by hand (Actions -> Windows app -> Run workflow) to get it as a download from the run.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write          # to attach the exe to the release
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build tools
+        run: python -m pip install -r packaging/requirements.txt
+      - name: Tests
+        run: python -m unittest discover -s tests
+      - name: Build LeagueBuilder.exe
+        shell: pwsh
+        run: |
+          $version = python tools/build_meta.py version-file
+          $icon = python tools/build_meta.py icon
+          $pyi = @("--onefile", "--name", "LeagueBuilder", "--noconfirm",
+                    "--add-data", "fmlib/ui;fmlib/ui", "--add-data", "assets;assets",
+                    "--version-file", $version)
+          if ($icon) { $pyi += @("--icon", $icon) }
+          python -m PyInstaller @pyi league_builder.py
+      - name: Check it starts and answers
+        shell: pwsh
+        run: |
+          $env:APPDATA = "$env:RUNNER_TEMP\appdata"
+          $p = Start-Process dist\LeagueBuilder.exe -ArgumentList "--no-browser" -PassThru
+          $ok = $false
+          foreach ($i in 1..30) {
+            Start-Sleep -Seconds 1
+            try { $r = Invoke-WebRequest http://127.0.0.1:8765/ -UseBasicParsing; if ($r.Content -match "League Builder") { $ok = $true; break } } catch {}
+          }
+          Stop-Process -Id $p.Id -Force
+          if (-not $ok) { throw "The exe didn't start" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LeagueBuilder
+          path: dist/LeagueBuilder.exe
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$env:TAG" dist/LeagueBuilder.exe --clobber --repo "${{ github.repository }}"

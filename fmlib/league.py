@@ -73,11 +73,71 @@ def _file_states(romfs: str) -> dict[str, list[int]]:
     return out
 
 
+STRUCTURAL = ("realign", "farm")              # steps that move teams between slots
+
+
+def _structural(step: dict) -> bool:
+    return step.get("op") in STRUCTURAL or (step.get("op") == "branding" and step.get("action") == "uniforms")
+
+
+def compact(steps: list[dict]) -> list[dict]:
+    """The same league with fewer steps: an identical logo change made again, or a team field or rally name set
+    again, replaces the earlier one. Only within a stretch with no realign, farm move or uniform swap in between,
+    since those change which team is in which slot."""
+    out: list[dict] = []
+    start = 0                                  # first step after the last structural one
+    for step in steps:
+        step = dict(step)
+        op = step.get("op")
+        if _structural(step):
+            out.append(step)
+            start = len(out)
+            continue
+        if op == "teams":
+            edits = {k: dict(v) for k, v in step.get("edits", {}).items()}
+            for earlier in out[start:]:
+                if earlier.get("op") != "teams":
+                    continue
+                for slot, fields in edits.items():
+                    old = earlier["edits"].get(slot)
+                    if not old:
+                        continue
+                    for f in fields:
+                        if f in old:
+                            del old[f]
+                            earlier["label"] = earlier.get("label", "").split(" (")[0] + " (partly changed later)"
+                    if not old:
+                        del earlier["edits"][slot]
+            out = out[:start] + [x for x in out[start:] if x.get("op") != "teams" or x["edits"]]
+            step["edits"] = edits
+            out.append(step)
+            continue
+        if op == "branding":
+            act, idx = step.get("action"), step.get("index")
+            region = out[start:]
+            if act == "logos" and any(x.get("op") == "branding" and x.get("action") == "logos" and x.get("index") == idx
+                                      and x.get("value") == step.get("value") for x in region):
+                continue                       # the same logos again: nothing changes
+            if act == "rally":
+                out = out[:start] + [x for x in region if not (x.get("op") == "branding" and x.get("action") == "rally"
+                                                                and x.get("index") == idx)]
+        out.append(step)
+    return out
+
+
 def record(romfs: str, step: dict, label: str) -> None:
     j = load(romfs)
-    j["steps"].append(step | {"label": label})
+    j["steps"] = compact(j["steps"] + [step | {"label": label}])
     j["files"] = _file_states(romfs)          # what the game files look like after our change
     _store(romfs, j)
+
+
+def without(romfs: str, index: int) -> list[dict]:
+    """The recorded steps with one removed (for rebuilding without it)."""
+    steps = load(romfs)["steps"]
+    if not 0 <= index < len(steps):
+        raise ValueError("That change isn't in the list any more.")
+    return compact(steps[:index] + steps[index + 1:])
 
 
 def outside_changes(romfs: str) -> list[str]:
@@ -127,7 +187,7 @@ def export(romfs: str, name: str, app_version: str) -> dict:
     j = load(romfs)
     return {"format": FORMAT, "name": name.strip() or j.get("name") or "My league", "app": app_version,
             "game": "MLB The Show 26 (Switch 1.0.20, PC port)", "exported": time.strftime("%Y-%m-%d"),
-            "complete": j.get("complete", False), "steps": j["steps"]}
+            "complete": j.get("complete", False), "steps": compact(j["steps"])}
 
 
 OPS = ("teams", "branding", "realign", "farm")

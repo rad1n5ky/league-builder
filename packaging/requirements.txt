@@ -1,0 +1,3 @@
+# Only for building LeagueBuilder.exe on GitHub (release workflow). The app itself needs no packages.
+pyinstaller>=6.10,<7
+pillow>=11,<13
