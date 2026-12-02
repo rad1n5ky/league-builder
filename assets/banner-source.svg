@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="400" viewBox="0 0 2000 400">
+  <!-- Wordmark only, transparent background. Font: Anton. Blue #009CDE, white #FFFFFF, green #009A44 -->
+  <text x="0" y="300" font-family="Anton, Impact, sans-serif" font-size="300" letter-spacing="12">
+    <tspan fill="#FFFFFF">LEAGUE</tspan><tspan fill="#009CDE" dx="40">BUILDER</tspan></text>
+  <rect x="4" y="340" width="420" height="30" fill="#009CDE"/>
+  <rect x="434" y="340" width="420" height="30" fill="#FFFFFF"/>
+  <rect x="864" y="340" width="420" height="30" fill="#009A44"/>
+</svg>

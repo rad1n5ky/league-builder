@@ -5,3 +5,6 @@ App artwork (all optional):
                                      "League Builder" title; it's shown up to 40 px tall
 
 Without a banner the header shows the icon (if any) and the title.
+
+banner.png is the League Builder wordmark (Anton, SIL Open Font License). banner-source.svg is its editable
+source; install fmlib/ui/fonts/Anton-Regular.ttf before editing it, then export a new banner.png.
