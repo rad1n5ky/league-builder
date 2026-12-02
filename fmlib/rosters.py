@@ -34,9 +34,15 @@ class Rosters:
 
     def set(self, index: int, **changes) -> Team:
         """Apply the same changes to the team in every roster file and write them (after a backup)."""
+        self.set_many({index: changes})
+        return self.teams.teams[index]
+
+    def set_many(self, edits: dict[int, dict]) -> None:
+        """Several teams' changes in one go: one backup, one write per file."""
         all_teams = [self.teams] + [Teams(db) for db in self.dbs[1:]]
-        for t in all_teams:                          # validate everywhere before writing anything
-            t.set(t.teams[index], **changes)
+        for index, changes in edits.items():          # validate everywhere before writing anything
+            for t in all_teams:
+                t.set(t.teams[index], **changes)
         gamefiles.backup(self.romfs, self.rels)
         for rel, db in zip(self.rels, self.dbs):
             path = os.path.join(self.romfs, *rel)
@@ -44,4 +50,3 @@ class Rosters:
             with open(tmp, "wb") as f:
                 f.write(db.raw)
             os.replace(tmp, path)
-        return self.teams.teams[index]

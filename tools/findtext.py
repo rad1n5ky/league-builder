@@ -5,6 +5,8 @@ Searches every romfs file except large audio/video/texture/model files, plus the
 the text around each hit.
 
 Usage:  python tools/findtext.py "<your game folder>" Redbirds
+        python tools/findtext.py "<your game folder>" hex:DF4601     (a colour or other bytes: RGB and BGR order,
+                                                                     raw bytes and as text)
 """
 import os
 import re
@@ -13,11 +15,28 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 from findparks2 import load_nso  # noqa: E402
 
-SKIP = {".SKX", ".BK2", ".TEX", ".MOD", ".AT9", ".WEBP", ".FBN", ".CB", ".PS4", ".XBN"}
+SKIP = {".SKX", ".BK2", ".TEX", ".MOD", ".AT9", ".WEBP", ".FBN", ".CB"}
 LIMIT = 64 * 1024 * 1024
 
 
+def show_hex(name, data, hexstr):
+    hits = 0
+    raw = bytes.fromhex(hexstr)
+    for needle, label in ((raw, "bytes"), (raw[::-1], "bytes reversed"), (hexstr.encode(), "text"),
+                          (hexstr.lower().encode(), "text")):
+        for m in re.finditer(re.escape(needle), data if label != "text" else data, re.I if label == "text" else 0):
+            ctx = data[max(0, m.start() - 24):m.end() + 24]
+            print(f"{name} @0x{m.start():X} ({label}): {ctx.hex(' ') if label != 'text' else ctx.decode('latin-1')}")
+            hits += 1
+            if hits >= 20:
+                print(f"{name}: more hits not shown")
+                return hits
+    return hits
+
+
 def show(name, data, word):
+    if word.lower().startswith("hex:"):
+        return show_hex(name, data, word[4:])
     hits = 0
     for enc in ("utf-8", "utf-16-le"):
         w = word.encode(enc)

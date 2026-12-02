@@ -1788,3 +1788,31 @@ def park_name(pid):
         return "default"
     p = BY_ID.get(pid)
     return p["name"] if p else f"Park #{pid}"
+
+
+# What's known from Quick Play tests of a park as an MLB team's home park (rounds 1-3, Dec 1, 2026).
+# "works": loads that park. "no": the game loads another park instead.
+WORKS, NO = "works", "no"
+STATUS = {
+    **{i: WORKS for i in range(30)},                  # MLB parks
+    30: WORKS, 37: WORKS,                             # the two real spring training parks
+    53: WORKS,                                        # Citizens Bank Park dressed for the All-Star Game
+    **{i: WORKS for i in range(54, 62)},              # Shibe, Crosley, Forbes, Sportsman's, Polo Grounds, Griffith, old Yankee, Shea
+    **{i: WORKS for i in range(62, 66)},              # Metrodome, Old Miami, Old Atlanta, Old Texas
+    66: WORKS, 68: WORKS, 69: WORKS, 70: WORKS, 71: WORKS,  # Kingdome, Field of Dreams, Bristol, Tokyo Dome, Hiram Bithorn
+    67: NO,                                           # Alameda County Coliseum: loads Field of Dreams
+    **{i: WORKS for i in range(72, 83)},              # all 11 Negro Leagues parks
+    **{i: WORKS for i in range(83, 111)},             # all 28 real minor-league parks
+    **{i: NO for i in range(111, 119)},               # "MiLB Exp" placeholders: fall back to a minor-league park
+    **{i: NO for i in range(155, 185)},               # Create-a-Stadium: selected but the field is empty, unplayable
+    **{i: NO for i in range(40, 52)},                 # Little League & amateur venues: load Baseball City
+}
+# Spring training names that are the same ballpark as another (the game has only two spring parks).
+SAME_AS = {31: 37, 32: 37, 33: 37, 34: 37, 35: 37, 36: 37, 38: 30, 39: 30}
+NOTES = {53: "All-Star Game dress"}
+# Hidden from the home-park list: tested and not usable, or a duplicate of another park. Nothing untested is hidden.
+HIDDEN = {i for i, st in STATUS.items() if st == NO} | set(SAME_AS)
+
+
+def status(park_id: int) -> str:
+    return STATUS.get(park_id, "untested")

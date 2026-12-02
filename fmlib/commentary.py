@@ -105,6 +105,30 @@ def _words(names):
 ALL_TEAM_WORDS = _words([w for c, n in MLB for w in c + n] + OTHER)
 
 
+def audio_ids(bank: "Bank") -> dict[int, int]:
+    """Team slot -> the number the commentary files use for that team. The audio keeps an older team order
+    (e.g. Houston is 21, Washington 16), so it's worked out from the lines that name each team."""
+    if getattr(bank, "_aids", None) is not None:
+        return bank._aids
+    rxs = [_words(n) for _, n in MLB]
+    votes: dict[int, dict[int, int]] = {}
+    for _, _, f, sc in bank.samples:
+        if not sc:
+            continue
+        hit = [i for i, rx in enumerate(rxs) if rx.search(sc)]
+        if len(hit) != 1:
+            continue
+        for m in re.finditer(r"(?<=_)0*(\d{1,2})(?=[a-d]?[_.])", f):
+            n = int(m.group(1))
+            if n < 30:
+                votes.setdefault(hit[0], {}).setdefault(n, 0)
+                votes[hit[0]][n] += 1
+    bank._aids = {slot: max(v, key=v.get) for slot, v in votes.items()}
+    for slot in range(30):
+        bank._aids.setdefault(slot, slot)
+    return bank._aids
+
+
 class Bank:
     def __init__(self, folder: str, name: str):
         self.name = name
@@ -182,13 +206,14 @@ def _voice(folder: str) -> str:
 def plan(bank: Bank, slot: int, new_city: str, new_name: str, loc_id: int | None, name_id: int | None):
     """[(sample, replacement sample or None for a pause, how)] for the lines naming MLB team `slot`."""
     cities, nicks = MLB[slot]
+    aid = audio_ids(bank)[slot]                 # the number this team's lines are filed under
     ours, city_rx, nick_rx = _words(cities + nicks), _words(cities), _words(nicks)
     full = re.compile(r"(?:the )?(?:" + "|".join(re.escape(c) for c in cities) + r")\s+(?:"
                       + "|".join(re.escape(n) for n in nicks) + r")", re.I)
-    our_file = re.compile(rf"(?:^|[_\-\s])(?:0*{slot}|{MLB_CODES[slot]})(?=$|[_.\-]|[a-d]?[_.])", re.I)
+    our_file = re.compile(rf"(?:^|[_\-\s])(?:0*{aid}|{MLB_CODES[slot]})(?=$|[_.\-]|[a-d]?[_.])", re.I)
     nick_in_file = re.compile(r"_(?:" + "|".join(re.escape(n.replace(" ", "")) for n in nicks if len(n) > 4)
                               + r")(?=[_.])", re.I)
-    other_team_file = re.compile(rf"_(?!0*{slot}(?=[_.a-d]))\d{{2,3}}[a-d]?(?=[_.])|_[A-Z]{{2,3}}(?=[_.])")
+    other_team_file = re.compile(rf"_(?!0*{aid}(?=[_.a-d]))\d{{2,3}}[a-d]?(?=[_.])|_[A-Z]{{2,3}}(?=[_.])")
     other_city = re.compile(r"\b([A-Z][a-z]+(?: [A-Z][a-z]+)?) (?:" + "|".join(re.escape(n) for n in nicks) + r")\b")
     own_city_tail = {c.split()[-1] for c in cities} | {"The", "the", "And", "These", "Now", "For"}
 
@@ -267,9 +292,9 @@ def plan(bank: Bank, slot: int, new_city: str, new_name: str, loc_id: int | None
                 rep, how = vis_name or vis_loc, "intro"
             elif fl.endswith("game intros\\team 2"):
                 rep, how = home_name or home_loc, "intro"
-            elif (mm := re.search(rf"TSLeadScore_{slot:02d}_(\d+)", file_, re.I)):
+            elif (mm := re.search(rf"TSLeadScore_{aid:02d}_(\d+)", file_, re.I)):
                 rep, how = bank.find(rf"PBP_LeadingScore_0*{int(mm.group(1))}\.wav$"), "score"
-            elif (mm := re.search(rf"TSTrailScore_{slot:02d}_(\d+)", file_, re.I)):
+            elif (mm := re.search(rf"TSTrailScore_{aid:02d}_(\d+)", file_, re.I)):
                 rep, how = bank.find(rf"PBP_TrailingScore_0*{int(mm.group(1))}\.wav$"), "score"
             if rep is None:
                 how = "pause"

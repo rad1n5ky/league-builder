@@ -53,6 +53,10 @@ def uniform_sets(romfs: str) -> dict[int, str]:
 
 def swap_uniforms(romfs: str, a: int, b: int) -> tuple[int, int]:
     gamefiles.backup(romfs, [U.UNIS, U.RULES])
+    return swap_uniforms_nobackup(romfs, a, b)
+
+
+def swap_uniforms_nobackup(romfs: str, a: int, b: int) -> tuple[int, int]:
     up, rp = U.paths(romfs)
     unis, rules = U.load(up), U.load(rp)
     counts = U.swap_slots(unis, rules, a, b)
@@ -90,6 +94,33 @@ def rally_names(romfs: str) -> list[dict]:
         text = d[start:d.index(b"\0", start)].decode("utf-8", "replace")
         out.append({"text": text, "max": end - start - 1})
     return out
+
+
+def _write_rally(romfs: str, values: dict[int, str]) -> None:
+    path = os.path.join(romfs, *RALLY_FILE)
+    with open(path, "rb") as f:
+        d = bytearray(f.read())
+    s, base, n = _rally_section(bytes(d))
+    names = rally_names(romfs)
+    for slot, text in values.items():
+        raw = text.encode("utf-8")
+        start = base + struct.unpack_from("<Q", d, base + 0x28 + 8 * slot)[0]
+        d[start:start + names[slot]["max"]] = raw + b"\0" * (names[slot]["max"] - len(raw))
+    with open(path, "wb") as f:
+        f.write(d)
+
+
+def swap_rally_nobackup(romfs: str, a: int, b: int) -> str:
+    """Exchange two teams' rally names where each fits the other's space. Returns what happened."""
+    names = rally_names(romfs)
+    ta, tb = names[a]["text"], names[b]["text"]
+    fit_a = len(tb.encode("utf-8")) <= names[a]["max"]
+    fit_b = len(ta.encode("utf-8")) <= names[b]["max"]
+    if fit_a and fit_b:
+        _write_rally(romfs, {a: tb, b: ta})
+        return "swapped"
+    return (f"not swapped: \"{tb if not fit_a else ta}\" doesn't fit; set the rally names in each team's "
+            "Relocation section")
 
 
 def set_rally(romfs: str, slot: int, text: str) -> str:

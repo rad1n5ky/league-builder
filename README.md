@@ -33,6 +33,7 @@ relocations needs its own install. Keep your everyday copy of the game untouched
 | Use another team's logos (`give-logos`) | **Tested in-game** (2D logos; 3D cap, badge and videos unchanged) |
 | Announcers stop naming the old team (`fix-calls`) | **Tested in-game** (play-by-play goes generic; PA uses the new name where clips exist) |
 | "Go, ___!" rally name on the matchup screen | **Tested in-game** |
+| Realign: swap two MLB teams between divisions/leagues (Realign tab; players, lineups, coaches, branding, videos and broadcast move with each team) | **Tested in-game** (standings, schedule, rosters, logos, uniforms) |
 | All of the above from the app's Teams page (Relocation section) | Working; stock game files can be put back from Settings |
 | Change league and division | Built, not yet tested in-game |
 | Standings dashboard | Working |

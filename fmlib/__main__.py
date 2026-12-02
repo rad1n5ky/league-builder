@@ -7,6 +7,7 @@
     python -m fmlib give-logos <game folder> <from code> <to code>    e.g. give-logos "C:\\Games\\..." nas stl
     python -m fmlib swap-uniforms <game folder> <slot A> <slot B>   e.g. swap-uniforms "C:\\Games\\..." 24 51
     python -m fmlib roster-division <game folder> <slot> <0-5>      (experiment: division in the game's roster files)
+    python -m fmlib swap-team-files <game folder> <slot A> <slot B>   (videos and bat weights only)
     python -m fmlib restore-stock <game folder>                     (puts back every game file this app changed)
     python -m fmlib list-logos <game folder> <code> [<code>...]     e.g. list-logos "C:\\Games\\..." stl nas
         (every image in the game's UI texture packs whose name mentions those team codes)
@@ -189,6 +190,18 @@ def cmd_roster_division(game_folder, slot, division):
         print(f"{'/'.join(rel)}: {t.rows[slot]['SHORT_NAME']} -> {DIVISIONS[division]}")
 
 
+def cmd_swap_team_files(game_folder, a, b):
+    """Swap only the team videos and bat weights of two slots (catch-up for swaps made before v0.4.2)."""
+    from . import realign
+    romfs = find_romfs_or_exit(game_folder)
+    pairs = realign.team_file_pairs(romfs, int(a), int(b))
+    if not pairs:
+        sys.exit("No team videos found for those slots.")
+    _game_files(game_folder, [p for pair in pairs for p in pair])
+    realign.swap_files(romfs, pairs)
+    print(f"Swapped {len(pairs)} team files between slots {a} and {b}.")
+
+
 def cmd_restore(game_folder):
     from . import gamefiles
     romfs = find_romfs_or_exit(game_folder)
@@ -221,6 +234,8 @@ def main(argv):
         cmd_replace_text(*argv[1:])
     elif len(argv) == 4 and argv[0] == "roster-division":
         cmd_roster_division(*argv[1:])
+    elif len(argv) == 4 and argv[0] == "swap-team-files":
+        cmd_swap_team_files(*argv[1:])
     elif len(argv) == 2 and argv[0] == "restore-stock":
         cmd_restore(argv[1])
     elif len(argv) == 4 and argv[0] == "fix-calls":
