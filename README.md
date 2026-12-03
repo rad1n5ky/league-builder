@@ -136,6 +136,7 @@ under way, its save and its install have to stay matched.
 | Farm systems: each team's Triple-A, Double-A and Single-A clubs; clubs take their name, logos, uniforms and park, each team keeps its prospects | Farm systems | **Tested in-game** |
 | League files: export the whole setup and rebuild it on any install | Settings | **Tested in-game** (export, back to stock, load, new franchise) |
 | Team logos throughout the app, read from your install | Everywhere | Working |
+| Relocation swap with a minor-league club (e.g. the Cardinals become the Nashville Sounds and the Sounds' Triple-A slot becomes St. Louis): names, logos (the MLB slot gets the club's logo everywhere the majors have one), uniforms, park and rally name swap; rosters, broadcast ids, videos and the club's parent stay put | Teams → editor | **Tested in-game** |
 | Themes: dark, light, colour-blind friendly | Settings | Working |
 | Packaged Windows app (`LeagueBuilder.exe`), built by GitHub for each release | Releases | New in 1.1.0 |
 | Put back the stock game files | Settings | Working |
@@ -143,10 +144,6 @@ under way, its save and its install have to stay matched.
 
 ## Planned
 
-- **Relocation swaps with minor-league clubs.** For example, the Cardinals move to Nashville while the Nashville
-  Sounds become a St. Louis club: city, name, abbreviation, home park, logos and uniforms swap between the MLB team
-  and the minor-league club, and each roster stays where it is. Branding the minors don't have (pins, badges,
-  chalk logos, cap pictures, menu videos, rally names, broadcast calls) stays with the MLB team.
 - **Rename and rebrand minor-league clubs** on their own.
 - **App icon** (the packaged app uses the default icon until one is added to `assets`).
 

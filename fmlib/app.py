@@ -199,8 +199,23 @@ class State:
         league.mark_current(romfs)
         return {"ok": True, "files": files}
 
+    def club_swap(self, mlb: int, club: int) -> dict:
+        from . import clubswap
+        romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+        if not romfs:
+            return {"error": "Set your game folder in Settings first."}
+        running = game_running()
+        if running:
+            return {"error": f"Close the game first ({running} is running)."}
+        r = clubswap.swap(romfs, mlb, club)
+        league.record(romfs, {"op": "clubswap", "mlb": mlb, "club": club},
+                      f"Relocation swap: {r['mlb']} and {r['club']} ({r['level']})")
+        return {"ok": True, **r}
+
     def run_step(self, step: dict) -> dict:
         op = step.get("op")
+        if op == "clubswap":
+            return self.club_swap(int(step["mlb"]), int(step["club"]))
         if op == "teams":
             return self.edit_teams(step["edits"])
         if op == "branding":
@@ -670,6 +685,8 @@ def make_handler(state: State):
                         return self._send(200, state.import_league(body.get("league")))
                     if self.path == "/api/apply-parks":
                         return self._send(200, state.apply_parks(str(body.get("save_folder", "")).strip().strip('"')))
+                    if self.path == "/api/clubswap":
+                        return self._send(200, state.club_swap(int(body["mlb"]), int(body["club"])))
                     if self.path == "/api/realign":
                         return self._send(200, state.realign(int(body["a"]), int(body["b"])))
                     if self.path == "/api/farm":

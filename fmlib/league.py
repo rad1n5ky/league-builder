@@ -73,7 +73,7 @@ def _file_states(romfs: str) -> dict[str, list[int]]:
     return out
 
 
-STRUCTURAL = ("realign", "farm")              # steps that move teams between slots
+STRUCTURAL = ("realign", "farm", "clubswap")              # steps that move teams between slots
 
 
 def _structural(step: dict) -> bool:
@@ -190,7 +190,7 @@ def export(romfs: str, name: str, app_version: str) -> dict:
             "complete": j.get("complete", False), "steps": compact(j["steps"])}
 
 
-OPS = ("teams", "branding", "realign", "farm")
+OPS = ("teams", "branding", "realign", "farm", "clubswap")
 
 
 def check(preset: dict) -> list[dict]:

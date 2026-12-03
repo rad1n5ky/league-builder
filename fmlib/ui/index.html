@@ -386,6 +386,13 @@ function editor(t) {
     <button class="primary" id="e_save">Save team</button>
     ${relocation(t)}`;
 }
+function clubOptions() {
+  const F = S.farm;
+  if (!F) return "";
+  return F.levels.map(lv => `<optgroup label="${esc(F.names[lv])}">${
+    [...F.affiliates[lv]].sort((a, b) => S.teams[a].full.localeCompare(S.teams[b].full))
+      .map(i => `<option value="${i}">${esc(S.teams[i].full)}</option>`).join("")}</optgroup>`).join("");
+}
 function relocation(t) {
   const B = S.branding;
   if (t.index >= 30) return "";
@@ -411,6 +418,10 @@ function relocation(t) {
     <label>Broadcast <span class="tag u">in testing</span></label>
     <div class="inline"><span class="dim">Calls that named the old team use ${esc(t.name)} or go generic.</span>
       <button class="second" data-act="calls">Update</button></div>
+    <h3>Swap with a minor-league club</h3>
+    <p class="note">Trade identities with a minor-league club: this team takes the club's name, logos, uniforms and park,
+      and the club becomes ${esc(t.full)}. Rosters stay put. Pick a park for the team afterwards if the club had none.</p>
+    <div class="inline"><select id="b_club"><option value="">Choose a club…</option>${clubOptions()}</select><button class="second" id="b_clubswap">Swap</button></div>
     ${B.error ? `<p class="msg bad">${esc(B.error)}</p>` : ""}`;
 }
 function wireEditor() {
@@ -420,6 +431,17 @@ function wireEditor() {
     const img = $("#b_logoprev");
     img.classList.toggle("gone", !lp.value);
     if (lp.value) img.src = `/logo/${lp.value}.png?s=128&v=${S.logo_version ?? ""}`;
+  };
+  const cs = $("#b_clubswap");
+  if (cs) cs.onclick = async () => {
+    const club = +$("#b_club").value;
+    if (!$("#b_club").value) return flash("Choose a club first.");
+    const c = S.teams[club];
+    if (!confirm(`Swap ${t.full} and ${c.full}?\n\n${t.full} becomes ${c.full} (name, logos, uniforms, park); ` +
+                 `${c.full} becomes ${t.full}. Rosters stay where they are.`)) return;
+    const r = await api("/api/clubswap", {mlb: t.index, club});
+    await load();
+    flash(r.error || `${r.mlb} and ${r.club} swapped identities.` + (r.rally ? ` Rally name: "Go, ${r.rally}!"` : " Set the rally name below; the nickname didn't fit."), r.error ? "bad" : "ok");
   };
   $("#e_kind").onchange = () => { $("#e_park").innerHTML = parkOptions($("#e_kind").value, parkOf(t)); };
   document.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => {
