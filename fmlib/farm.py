@@ -19,6 +19,7 @@ import re
 from . import gamefiles
 from . import uniforms as U
 from .le90 import LE90File
+from .parks import DEFAULT_PARKS
 from .logos import DESC, LOGO_DIR, Pack
 
 STATS = ("FRONTEND", "STATS")
@@ -94,6 +95,10 @@ def move_identities(db: LE90File, perm: dict[int, int]) -> None:
     """Club names, parks, colours and team stats move; slot league/division, rosters and coaches stay."""
     prof = db.table("D_TEAM_PROF")
     keep = {i: {f: prof.rows[i][f] for f in SLOT_FIELDS} for i in perm}
+    for i in perm.values():                  # an unset park means "this slot's park": pin it so the club keeps it
+        for f in ("STADIUM_LASTGEN", "STADIUM_NEXTGEN"):
+            if prof.rows[i][f] == 65535 and DEFAULT_PARKS[i] != 65535:
+                db.patch(prof, i, f, DEFAULT_PARKS[i])
     _move_rows(db, "D_TEAM_PROF", perm)
     prof = db.table("D_TEAM_PROF")
     for i, fields in keep.items():

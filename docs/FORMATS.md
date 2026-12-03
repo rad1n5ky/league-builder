@@ -59,6 +59,44 @@ gives each MLB slot its minor-league slots. It isn't in any data file: the game 
 into every new franchise (`farm.AFFILIATES`). So a club joins another organisation by moving its identity (name,
 park, colours, logos, uniforms) to that organisation's affiliate slot; the prospects stay in the slot.
 Realignment moves whole clubs, prospects included.
+A club that moves keeps its park: an unset park (65535) is pinned to the slot's default first (since 1.3).
+
+## Franchise season cycle (Mapped from saves)
+
+`D_GAME_OPTIONS.MODESTATE` 2 = spring training (also a brand-new franchise), 4 = regular season, 7 = postseason,
+9 = offseason. At spring training the season tables (`D_TEAM_STATS`, `D_SEASON_INFO` and its children) are empty
+and last season is in `D_PREV_TEAM_STAT`, `D_TEAM_RECORD` and the career tables. `D_SCHEDULE_DATA` is the same
+slot-keyed template every season (identical in a new franchise and at the next spring training); the game clears
+the results rather than building a new schedule. `D_AFFILIATIONS` and `D_TEAM_PROF` are never changed by the game
+during the offseason. Team colours (`D_TEAM_COLORS`) are filled in by the game at creation, by slot; the roster
+files leave them blank. A new franchise resolves an unset park (65535) to the slot's default park
+(`parks.DEFAULT_PARKS`: MLB slot n → park n, minor-league slots → the game's minor-league parks 83–105).
+
+## Franchise tables tied to team slots (Mapped from saves)
+
+Moving a team between slots inside a franchise (realign between seasons) means moving all of these; a player's
+number in the roster lists is his row in the 3,335-row `D_PLR_PROFILE` plus one.
+
+| Kind | Tables |
+|---|---|
+| One row per slot (154), with child tables | `D_TEAM_PROF` (+`D_TEAM_COLORS`; LEAGUE/DIVISION/TEAM_INX stay), `D_TEAM_STATS`, `D_ROSTER_HLPR` (+`D_LINEUP`; `PLAYER_NUMS` = 190 u16 player numbers), `D_COACH_STAFF` |
+| One row per slot 0–94 | `D_SEASON_INFO` (+`D_SEASON_RECORD`, `D_SEASON_SCORES`, `D_SEAS_PIT_INFO`) |
+| One row per MLB team (30) | `D_PREV_TEAM_STAT`, `D_DRAFTPICKLIST`, `D_TEAM_NEEDS`, `D_SCOUT_INFO` |
+| 20 rows per MLB team, team-major | `D_TEAM_RECORD` (row 0 = current season, 1 = last season, …) |
+| One block of 150 per MLB team | `D_FREE_AGENTS` (under a 30-row container of the same name) |
+| Arrays of 30, one value per team | `D_STRATEGIES` (budget, bank, cash flow, …; `PENALTIES` 10 and `BGT_TRANSACTIONS` 7 per team), `D_TEAM_ACHIEV` (`NUM_ACHIEVMENTS` 11 per team), `D_FRANCHISERANKS`, `D_ROSTERCHANGES` (15 per team), `D_AMATUER_PLAYER` (per prospect, each team's view) |
+| Team number stored as a value | `D_PLR_PROFILE.SIGNED_PACK` byte 0 (255 = free agent), `D_SCOUT.TEAM`, `D_SCOUT_INFO.TEAM`, `D_POM_STRUCT.TEAM`, `D_COACH_PROF.TEAM`, `D_COACH_DATA.LAST_TEAM`, `D_COACH_CT_OFFER.TEAM`, `D_CONTRACT_OFFER.TEAM`, `D_OFFSEASON_PD.PREV_ORG`, `D_CAREER_STATS.ORG`, `D_PLAYER_TRANS.TEAM`, `D_TRADE_TRANS.TEAM1/2`, `D_PLAYOFF_ROUND.TEAM1/TEAM2/WINNER`, `D_ALL_STAR_INFO.HOST`, `D_DRAFT_DATA.DRAFT_ORDER/COMP_PICKS/PPI_PICKS`, `D_SEASON_NEWS.*_WINNER/LOSER` |
+| Your team | `D_GAME_OPTIONS.CURRENTTEAM`, `VIEWEDORG`, `HOMETEAM`, `AWAYTEAM`; `USER_TEAM_FLAGS` bit n = slot n |
+
+Not moved (team-independent or not decoded): `D_PLYR_CONTRACT`, `D_DRAFT_PICKS`, `D_CAREER_AWARDS`,
+`D_MATCHUP_STATS`, `D_TRANSACTION`. The save's name (`SAVEINFO` label) starts with your team's nickname.
+
+## Profile settings `SETT…` (Mapped)
+
+`profile\save\<id>\SETT…\SAVE_000` + `SAVEINFO` (label "Settings"), 17 KB unpacked, magic `LE56` with the LE90
+layout. `D_CSTM_SETTINGS`: 30 presets (rows 0–2 Casual, Simulation, Competitive), each with child
+`D_USER_SETTINGS` (222 fields: difficulty per mode, game balance, interfaces, views, audio…) and `D_FRANOPTIONS`
+(franchise control). Franchises don't keep their own settings. The pair copies between installs unchanged.
 
 ## Ballpark numbers (Confirmed)
 

@@ -366,7 +366,11 @@ def _short_label(label: str) -> str:
 
 
 def _fresh(save) -> bool:
-    """No games played yet: every MLB team's current-season games are 0."""
+    """A new franchise: first season (SEASONYEAR 0) and no games played. A franchise at spring training of a later
+    season also has no games, but it's only changed when asked (Franchise tab)."""
+    g = save.db.table("D_GAME_OPTIONS").rows[0]
+    if g.get("SEASONYEAR", 0) != 0:
+        return False
     t = save.db.table("D_TEAM_STATS")
     return sum(r["GAMES"] for r in t.rows[:30]) == 0
 
@@ -445,6 +449,90 @@ def _watch_loop(state) -> None:
 
 
 State.apply_parks = _apply_parks
+
+MODES = {2: "Spring training", 4: "Regular season", 7: "Postseason", 9: "Offseason"}
+
+
+def _franchises(self) -> dict:
+    """Every franchise in the save folder, newest first, with where it is in its season."""
+    from . import franchise as FR
+    from .save import FranchiseSave
+    root = self.settings.get("save_root", "")
+    if not root or not os.path.isdir(root):
+        return {"error": "Set the game save folder in Settings first."}
+    out = []
+    for slot in sorted(franchise_slots(root), key=lambda x: _mtime(x) or 0, reverse=True):
+        try:
+            s = FranchiseSave(slot)
+            p = FR.phase(s)
+            names = FR.teams(s)
+            out.append({"folder": slot, "label": s.label, "phase": MODES.get(p["mode"], f"Phase {p['mode']}"),
+                        "games": p["games"], "ready": p["ready"], "teams": names[:30],
+                        "user": names[p["user"]] if p["user"] is not None and p["user"] < len(names) else ""})
+        except (SaveError, OSError, ValueError, KeyError) as e:
+            out.append({"folder": slot, "label": os.path.basename(slot), "error": str(e)})
+    return {"ok": True, "franchises": out}
+
+
+def _open_franchise(self, folder: str):
+    from . import franchise as FR
+    from .save import FranchiseSave
+    romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+    if not romfs:
+        raise SaveError("Set your game folder in Settings first.")
+    running = game_running()
+    if running:
+        raise SaveError(f"Close the game first ({running} is running).")
+    if not folder:
+        raise SaveError("Pick a franchise first.")
+    s = FranchiseSave(folder)
+    FR.struct_check(s)
+    FR.require_between_seasons(s)
+    return romfs, s
+
+
+def _franchise_update(self, folder: str, apply: bool) -> dict:
+    """Bring a franchise's teams in line with the league: names, cities, abbreviations, parks."""
+    from . import franchise as FR
+    romfs, s = self._open_franchise(folder)
+    before = FR.nicknames(s)
+    changes = FR.relocate(s, Rosters(romfs).dbs[0])
+    for c in changes:
+        if c["park"]:
+            c["park"] = [_park_label(x, c["slot"]) for x in c["park"]]
+    if not apply or not changes:
+        return {"ok": True, "changes": changes, "applied": False, "label": s.label}
+    backup = s.backup(backup_root())
+    FR.relabel(s, before)
+    s.write()
+    return {"ok": True, "changes": changes, "applied": True, "label": s.label, "backup": backup}
+
+
+def _franchise_realign(self, folder: str, a: int, b: int) -> dict:
+    """Swap two teams (with their farm systems) in a franchise and in the game files together."""
+    from . import franchise as FR
+    romfs, s = self._open_franchise(folder)
+    pending = FR.relocate(s, Rosters(romfs).dbs[0])
+    if pending:
+        return {"error": "This franchise doesn't match the league yet (" + ", ".join(
+            f"{c['before']} → {c['after']}" for c in pending[:3]) + "). Update the franchise first, then realign."}
+    from .save import FranchiseSave
+    s = FranchiseSave(s.folder)                       # the check above changed it in memory
+    before = FR.nicknames(s)
+    r = FR.realign(s, a, b)
+    files = self.realign(a, b)
+    if files.get("error"):
+        return files
+    backup = s.backup(backup_root())
+    FR.relabel(s, before)
+    s.write()
+    return {"ok": True, **r, "label": s.label, "backup": backup, "files": files}
+
+
+State.franchises = _franchises
+State._open_franchise = _open_franchise
+State.franchise_update = _franchise_update
+State.franchise_realign = _franchise_realign
 State.watch_once = _watch_once
 
 
@@ -687,6 +775,12 @@ def make_handler(state: State):
                         return self._send(200, state.apply_parks(str(body.get("save_folder", "")).strip().strip('"')))
                     if self.path == "/api/clubswap":
                         return self._send(200, state.club_swap(int(body["mlb"]), int(body["club"])))
+                    if self.path == "/api/franchise/list":
+                        return self._send(200, state.franchises())
+                    if self.path == "/api/franchise/update":
+                        return self._send(200, state.franchise_update(str(body.get("folder", "")), bool(body.get("apply"))))
+                    if self.path == "/api/franchise/realign":
+                        return self._send(200, state.franchise_realign(str(body.get("folder", "")), int(body["a"]), int(body["b"])))
                     if self.path == "/api/realign":
                         return self._send(200, state.realign(int(body["a"]), int(body["b"])))
                     if self.path == "/api/farm":

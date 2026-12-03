@@ -186,6 +186,7 @@
     <button data-tab="teams" class="on">Teams</button>
     <button data-tab="realign">Realign</button>
     <button data-tab="farm">Farm systems</button>
+    <button data-tab="franchise">Franchise</button>
     <button data-tab="settings">Settings</button>
   </nav>
   <span id="watch" class="watch off" title="">●</span>
@@ -197,6 +198,7 @@
   <section id="teams"></section>
   <section id="realign" hidden></section>
   <section id="farm" hidden></section>
+  <section id="franchise" hidden></section>
   <section id="settings" hidden></section>
 </main>
 <div id="ver"></div>
@@ -243,10 +245,10 @@ async function load() {
   S = await api("/api/state");
   if (S.settings?.theme) setTheme(S.settings.theme);
   $("#ver").textContent = "v" + S.version;
-  $("#saveLabel").textContent = S.teams ? "Sets up your league before you start a franchise" : "";
+  $("#saveLabel").textContent = S.teams ? "Sets up your league for new franchises and between seasons" : "";
   if (S.error) flash(S.error, "bad"); else flash("");
   renderOutside();
-  renderTeams(); renderRealign(); renderFarm(); renderSettings(); renderLaunch();
+  renderTeams(); renderRealign(); renderFarm(); renderFranchise(); renderSettings(); renderLaunch();
   api("/api/status").then(st => { S.watch = st.watch; renderWatch(st.watch); });
   if (S.error) show("settings");
 }
@@ -290,7 +292,10 @@ function show(tab) {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== tab);
 }
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.tab));
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  show(b.dataset.tab);
+  if (b.dataset.tab === "franchise" && FR.list == null) loadFranchises();
+});
 
 const parkOf = t => t.park === 65535 ? (t.index < 30 ? t.index : null) : t.park;
 const parkName = t => { const id = parkOf(t); return id == null ? "Default" : (S.parks.find(p => p.id === id)?.name ?? `Park #${id}`); };
@@ -488,6 +493,7 @@ function renderRealign() {
       <p class="dim">Divisions belong to places in the league, so a team moves by swapping places with another team.
         Everything goes with it: name, park, logos, uniforms, broadcast, players, coaches and its whole farm system.</p>
       <p class="note">Swap the same two teams again to undo. The Franchise Home background colour stays with the place.</p>
+      <p class="note">This sets up new franchises. For a franchise already under way, realign on the Franchise tab between seasons, which moves the players in the save too.</p>
     </div>
   </div>`;
   el.querySelectorAll(".pickteam").forEach(d => d.onclick = async () => {
@@ -555,6 +561,86 @@ function renderFarm() {
   };
 }
 
+let FR = {list: null, folder: null, preview: null};    // Franchise tab
+async function loadFranchises() {
+  const r = await api("/api/franchise/list", {});
+  FR.list = r.error ? {error: r.error} : r.franchises;
+  if (!r.error && !r.franchises.some(f => f.folder === FR.folder)) FR.folder = r.franchises[0]?.folder ?? null;
+  FR.preview = null;
+  renderFranchise();
+}
+function renderFranchise() {
+  const el = $("#franchise");
+  if (!S.teams) { el.innerHTML = ""; return; }
+  const list = FR.list;
+  const f = Array.isArray(list) ? list.find(x => x.folder === FR.folder) : null;
+  const status = !f ? "" : f.error ? `<p class="msg bad">${esc(f.error)}</p>`
+    : f.ready ? `<p class="msg ok">${esc(f.phase)}, no games played: ready for changes.</p>`
+    : `<p class="msg">${esc(f.phase)}${f.games ? `, ${f.games} games played` : ""}. Changes can be made at spring training of the
+        next season, before any games: sim there, save, close the game, then press Refresh.</p>`;
+  const teams = f?.teams || [];
+  const teamSel = id => `<select id="${id}">${teams.map((t, i) => `<option value="${i}">${esc(t)} (${esc(S.divisions[Math.floor(i / 5)])})</option>`).join("")}</select>`;
+  const prev = FR.preview;
+  const prevHtml = !prev ? "" : prev.error ? `<p class="msg bad">${esc(prev.error)}</p>`
+    : !prev.changes.length ? `<p class="dim">This franchise already matches the league.</p>`
+    : `<ol class="steps">${prev.changes.map(c => `<li>${esc(c.before)}${c.after !== c.before ? ` → <b>${esc(c.after)}</b>` : ""}${
+        c.park ? ` · park ${esc(c.park[0])} → ${esc(c.park[1])}` : ""}</li>`).join("")}</ol>
+       ${prev.applied ? `<p class="note">Done. Backup: ${esc(prev.backup)}</p>` : `<button class="primary" id="fr_apply">Update franchise</button>`}`;
+  el.innerHTML = `<div class="setgrid"><div class="card">
+      <h2>Franchise</h2>
+      <p class="dim">Change a franchise that's already under way, between seasons. The game's schedule and divisions belong
+        to places in the league, and last season is kept in each team's history.</p>
+      ${list?.error ? `<p class="msg bad">${esc(list.error)}</p>` : ""}
+      <label>Franchise</label>
+      <div class="inline"><select id="fr_pick" ${Array.isArray(list) && list.length ? "" : "disabled"}>${Array.isArray(list) ? list.map(x =>
+        `<option value="${esc(x.folder)}" ${x.folder === FR.folder ? "selected" : ""}>${esc(x.label)}</option>`).join("") : ""}</select>
+        <button class="second" id="fr_refresh">${list ? "Refresh" : "Find franchises"}</button></div>
+      ${Array.isArray(list) && !list.length ? `<p class="dim">No franchises in the save folder yet.</p>` : ""}
+      ${status}
+      <h3>Relocate, rename, club swaps and farm systems</h3>
+      <p class="dim">Make the changes on the Teams and Farm systems tabs as usual, then bring the franchise in line with
+        them: names, cities, abbreviations and home parks. Players, records and history stay put.</p>
+      <button class="second" id="fr_check" ${f?.ready ? "" : "disabled"}>Check what changes</button>
+      <div id="fr_prev">${prevHtml}</div>
+    </div><div class="card">
+      <h3 style="margin-top:0">Realign</h3>
+      <p class="dim">Swap two teams' places in the league, inside the franchise and in the game files together. Each team takes
+        its players and contracts, farm system, coaches, scouts, finances, draft position and history with it, and plays its new
+        place's schedule. If you control one of them, you keep controlling it.</p>
+      <div class="row2"><div><label>Team</label>${teamSel("fr_a")}</div><div><label>Swaps places with</label>${teamSel("fr_b")}</div></div>
+      <button class="primary" id="fr_swap" ${f?.ready ? "" : "disabled"}>Swap in franchise</button>
+      <p class="note">Do this here rather than on the Realign tab once a franchise is under way: the Realign tab only changes the
+        game files, so the franchise's players wouldn't move. The save is backed up first. Swap the same two again to undo.</p>
+    </div></div>`;
+  $("#fr_refresh").onclick = loadFranchises;
+  const pk = $("#fr_pick");
+  if (pk) pk.onchange = () => { FR.folder = pk.value; FR.preview = null; renderFranchise(); };
+  if ($("#fr_b")) $("#fr_b").value = teams.length > 1 ? "1" : "0";
+  $("#fr_check").onclick = async () => {
+    FR.preview = await api("/api/franchise/update", {folder: FR.folder, apply: false});
+    renderFranchise();
+  };
+  const ap = $("#fr_apply");
+  if (ap) ap.onclick = async () => {
+    if (!confirm(`Update ${f.label} with these ${FR.preview.changes.length} changes? The save is backed up first.`)) return;
+    ap.disabled = true; ap.textContent = "Updating…";
+    const r = await api("/api/franchise/update", {folder: FR.folder, apply: true});
+    FR.preview = r; renderFranchise();
+    flash(r.error || `Franchise updated: ${r.changes.length} team${r.changes.length === 1 ? "" : "s"}. Load it in the game to play on.`, r.error ? "bad" : "ok");
+  };
+  $("#fr_swap").onclick = async () => {
+    const a = +$("#fr_a").value, b = +$("#fr_b").value;
+    if (a === b) return flash("Pick two different teams.", "bad");
+    const da = S.divisions[Math.floor(a / 5)], db = S.divisions[Math.floor(b / 5)];
+    if (!confirm(`Swap ${teams[a]} and ${teams[b]} in ${f.label}?\n\n${teams[a]} → ${db}\n${teams[b]} → ${da}\n\n` +
+                 "Their farm systems move too. The game files are realigned as well, and the save is backed up first.")) return;
+    $("#fr_swap").disabled = true; $("#fr_swap").textContent = "Swapping…";
+    const r = await api("/api/franchise/realign", {folder: FR.folder, a, b});
+    await load(); await loadFranchises(); show("franchise");
+    flash(r.error || `${r.a} and ${r.b} swapped places in ${r.label} (${r.players} players moved). Load it in the game to play on.`, r.error ? "bad" : "ok");
+  };
+}
+
 function leagueSection() {
   const L = S.league;
   if (!L) return '<p class="dim">Set your game folder to use league files.</p>';
@@ -605,7 +691,7 @@ function renderSettings() {
     <p class="dim">A new franchise starts every team in its usual park, so the home parks set here are written into it
       after it's created. With the save folder set, that happens by itself: create the franchise, close the game, and
       the app sets the parks (if the app wasn't open, it does it the next time you start it). Only franchises that
-      haven't played a game yet are changed.</p>
+      haven't played a game yet are changed; later seasons only from the Franchise tab.</p>
     <label>Game save folder (the folder your FRAN… franchise folders are in) ${st.save_root ? '<span class="tag t">watching</span>' : ""}</label>
     <input id="s_root" value="${esc(st.save_root || "")}" placeholder="…\\profile\\save\\…">
     <label class="check"><input type="checkbox" id="s_auto" ${st.auto_parks === false ? "" : "checked"}> Set home parks in new franchises automatically</label>
