@@ -55,29 +55,29 @@ new name; the PA uses the new name where clips exist.
 **After a club swap, the MLB team plays in the old team's park.**
 Minor-league clubs don't have a Major League park, so the slot's usual park stays until you pick one in the editor.
 
-**After a club swap with a Single-A club, the team wears the old MLB team's uniforms.**
-The game has no uniforms for Single-A clubs (Vancouver, Eugene, Everett and so on), so the MLB team keeps the ones
-it had. Add the **Single-A uniform pack** on Farm systems to give every Single-A club its own home and road
+**After a club swap with a High-A club, the team wears the old MLB team's uniforms.**
+The game has no uniforms for High-A clubs (Vancouver, Eugene, Everett and so on), so the MLB team keeps the ones
+it had. Add the **High-A uniform pack** on the League tab to give every High-A club its own home and road
 uniforms, or pick another team's with **Uniforms** in the editor. Some clubs come with finished uniforms (the
 [user guide](GUIDE.md) lists them); the rest start as a copy of the Double-A ones for your own art.
 
 **Can I rename or rebrand a minor-league club on its own?**
-Not in League Builder; Mod the Show Manager covers custom rebrands. Clubs can change organisation (Farm systems)
+Not in League Builder; Mod the Show Manager covers custom rebrands. Clubs can change organisation (League tab)
 or trade identities with an MLB team (club swap).
 
 ## Realign and farm systems
 
 **When I realigned, a minor-league club moved to another organisation. Is that right?**
-Yes. A team's farm system goes with it, so its Triple-A, Double-A and Single-A clubs follow it to its new place.
+Yes. A team's farm system goes with it, so its Triple-A, Double-A and High-A clubs follow it to its new place.
 
 **Do prospects move when I change a farm system?**
 No. Each organisation keeps its own prospects; the club's name, logos, uniforms and park move. Realigning moves
 whole clubs, prospects included.
 
 **Can I move a minor-league club up or down a level?**
-Yes. On Farm systems, pick a club from another level in a team's list (they're listed after its own level's
-clubs): the two clubs trade levels, say Double-A Frisco up to Triple-A and Triple-A Round Rock down. To bring a club up to the majors, use the club swap in an MLB
-team's editor.
+Yes. On the League tab, pick a club from another level in a team's list (they're listed after its own level's
+clubs): the two clubs trade levels, say Double-A Frisco up to Triple-A and Triple-A Round Rock down. To bring a
+club up to the majors, pick it in the MLB team's own dropdown on the same page (club swap).
 
 **Can I add teams or change the number of divisions or the playoff format?**
 No. 30 teams, six divisions and the playoff format are built into the game program.
@@ -95,7 +95,8 @@ games are still played in its own park. Neither can be changed.
 
 **Can I change a franchise that's already under way?**
 Yes, between seasons: at spring training, before any games. Make the changes as usual, then press **Update
-franchise** in the franchise bar at the top. To realign, pick the franchise in the bar and swap on the Realign tab. See the [guide](GUIDE.md#workflow-between-seasons).
+franchise** in the franchise bar at the top. To realign, pick the franchise in the bar, then pick the
+other team in a team's dropdown on the League tab. See the [guide](GUIDE.md#workflow-between-seasons).
 
 **Why only at spring training?**
 That's when the new season is empty and last season is in the history tables. Changing teams mid-season would

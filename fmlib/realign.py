@@ -16,7 +16,7 @@ division means exchanging everything that makes it that team with the team in th
                                               fly-ins, home-run animations (CROSS/MOVIES/**/*_<TEAM>.BK2),
                                               NSW/OBJECTS/BATWEIGHTS/BATWEIGHT_<TEAM>.TEX
 
-  farm system                                 the two teams' Triple-A, Double-A and Single-A clubs, with their
+  farm system                                 the two teams' Triple-A, Double-A and High-A clubs, with their
                                               players, logos and uniforms (farm.py)
 
 Because it is a pure exchange of slot-keyed data, earlier relocations travel with their team. What doesn't move:

@@ -11,6 +11,7 @@ from .logos import LOGO_DIR, MLB_CODES, Pack
 from .paths import data_dir
 
 PACK = "LOGO2.TEX"
+LEAGUE_PACK = "LEAGUELOGOS.TEX"
 _lock = threading.Lock()
 _pack: tuple[str, float, Pack] | None = None
 
@@ -54,8 +55,12 @@ def png(romfs: str, key: str, size: int = 96) -> bytes:
     with _lock:
         pack, stamp = _load(romfs)
         name = entry(key)
-        if name not in pack.entries:
-            raise KeyError(key)
+        if name not in pack.entries:          # league logos (AL, NL, International League, Eastern League...)
+            path = os.path.join(romfs, *LOGO_DIR, LEAGUE_PACK)
+            league = Pack(path) if os.path.exists(path) else None
+            if not league or name not in league.entries:
+                raise KeyError(key)
+            pack, stamp = league, "league-" + stamp
         folder = os.path.join(data_dir(), "logocache", stamp)
         path = os.path.join(folder, f"{key}_{size}.png")
         if os.path.exists(path):

@@ -98,7 +98,7 @@ def code_names(code: str) -> tuple[str, ...]:
     return (code,) + ALIASES.get(code, ())
 
 
-LEVELS = {"": "MLB", "aaa": "Triple-A", "aa": "Double-A", "a": "Single-A", "ngl": "Negro Leagues",
+LEVELS = {"": "MLB", "aaa": "Triple-A", "aa": "Double-A", "a": "High-A", "ngl": "Negro Leagues",
           "uni": "College", "wbc": "World Baseball Classic", "hs": "High school", "ms": "Other"}
 
 

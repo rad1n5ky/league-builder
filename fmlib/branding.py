@@ -26,14 +26,20 @@ def apply_logos(romfs: str, slot: int, src_key: str) -> list[tuple[str, str]]:
     folder = os.path.join(romfs, *LOGO_DIR)
     names = [n for n in PACKS if os.path.exists(os.path.join(folder, n))]
     packs = [Pack(os.path.join(folder, n)) for n in names]
-    dst = MLB_CODES[slot]
+    if slot < 30:
+        dst = MLB_CODES[slot]
+    else:                                   # a minor-league club: its images are named after the slot's stock code
+        from . import farm
+        dst = f"{farm.level_of(slot)}_{farm.CODES[slot]}"
     done = give_logos(packs, src_key, dst)
     if not done:
         raise ValueError(f"No logos found for '{src_key}'.")
-    extra = sorted({i[0] for i in IMPORTS} - set(names))
+    extra = sorted({i[0] for i in IMPORTS} - set(names)) if slot < 30 else []
     gamefiles.backup(romfs, [(*LOGO_DIR, n) for n in names + extra if os.path.exists(os.path.join(folder, n))])
     for p in packs:
         p.save()
+    if slot >= 30:                          # pins, patches, chalk and cap pictures exist for MLB teams only
+        return done
     imported, _ = import_logos(folder, src_key, dst)
     return done + imported
 

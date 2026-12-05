@@ -39,7 +39,7 @@ Tables have fixed sizes; edits are patched in place. Tables are located by scann
 | `CUSTOM_TYPE`, `YEAR_EDITED` | 0 and 65535 on every stock team. `CUSTOM_TYPE` 1 makes the game use the custom-team audio pieces but also blanks the logos, so it isn't used | **Confirmed** |
 | `STADIUM_LASTGEN`, `STADIUM_NEXTGEN` | Home park number (write both) | **Confirmed** |
 
-Rows: 0–29 MLB, 30–31 All-Stars, 32–34 classic eras, 35–64 Triple-A, 65–94 Double-A, 95–124 Single-A,
+Rows: 0–29 MLB, 30–31 All-Stars, 32–34 classic eras, 35–64 Triple-A, 65–94 Double-A, 95–124 High-A,
 125–134 other, 135–153 colleges. 65535 in a park field means "the slot's own park". A new franchise copies names
 and abbreviations from `ROSTERS.BIN` but **resets every park** to the slot's own, so parks are written into the
 save after creation (Confirmed).
@@ -165,7 +165,7 @@ block height from the image height). `fmlib/texdecode.py` decodes it for the app
   letters and numbers), `PANTS.TEX` (pants, socks) and `UNIFORM.TEX` (jersey, sleeves, t-shirt, long sleeves,
   letters, numbers, jacket; colour and normal maps). `uniform_path` and `assetname` (home, away, alt1, copa…) come
   from each `MLBUNIS.JSON` entry. Triple-A paths are `AAA/<CODE>`, Double-A `AA/<CODE>`; the game has none for
-  Single-A. The Single-A pack adds `A/<CODE>` home and away entries (new ids after the highest) and folders,
+  High-A. The High-A pack adds `A/<CODE>` home and away entries (new ids after the highest) and folders,
   recorded as added files so restoring stock removes them.
 - **Shipped uniform art** (`fmlib/data/singlea/<CODE>/<FOLDER>/<FILE>.unipatch`, made by `tools/make_unipatch.py`):
   per changed entry, its description (0x60-0x13F) and all its image data; applied by appending the data and

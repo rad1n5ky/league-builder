@@ -1,6 +1,6 @@
 """Make League Builder's shipped uniform patches: python tools/make_unipatch.py <finished folder> <start folder> <out folder>
 Each of CAPHELMET/PANTS/UNIFORM.TEX in <finished folder> is diffed against the same file in <start folder> (the
-parent's textures the Single-A pack copies) and written as <out folder>/<FILE>.unipatch."""
+parent's textures the High-A pack copies) and written as <out folder>/<FILE>.unipatch."""
 import os
 import sys
 

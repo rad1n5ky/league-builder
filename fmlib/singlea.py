@@ -1,7 +1,7 @@
-"""Single-A uniform pack: uniforms for the 30 Single-A clubs, which the game ships without.
+"""High-A uniform pack: uniforms for the 30 High-A clubs, which the game ships without.
 
-The game only simulates Single-A games, so none of its Single-A clubs has a uniform; one moved up a level or to
-the majors has nothing to wear. The pack gives each Single-A slot a home and a road uniform:
+The game only simulates High-A games, so none of its High-A clubs has a uniform; one moved up a level or to
+the majors has nothing to wear. The pack gives each High-A slot a home and a road uniform:
 
 - entries in FRONTEND/UNIFORMS/MLBUNIS.JSON (gameid = the club's slot, uniform_path "A/<CODE>", new ids), and
 - texture folders NSW/UNIFORMS/A/<CODE>/HOME and AWAY (CAPHELMET.TEX, PANTS.TEX, UNIFORM.TEX), started as a
@@ -113,7 +113,7 @@ def install(romfs: str) -> dict:
             for f in FILES:
                 copies.append((os.path.join(src, f), (*UNI_DIR, "A", code, folder, f)))
     if not new_entries:
-        raise ValueError("Couldn't find Double-A uniforms to start the Single-A pack from.")
+        raise ValueError("Couldn't find Double-A uniforms to start the High-A pack from.")
     gamefiles.backup(romfs, [U.UNIS])
     added, painted = [], 0
     for src, rel in copies:

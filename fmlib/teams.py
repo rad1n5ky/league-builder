@@ -31,7 +31,7 @@ class Team:
     def level(self) -> str:
         i = self.index
         return ("MLB" if i < 30 else "All-Star & Classic" if i < 35 else "Triple-A" if i < 65 else
-                "Double-A" if i < 95 else "Single-A" if i < 125 else "College" if 135 <= i <= 153 else "Other")
+                "Double-A" if i < 95 else "High-A" if i < 125 else "College" if 135 <= i <= 153 else "Other")
 
 
 class Teams:

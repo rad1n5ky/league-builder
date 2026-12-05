@@ -1,6 +1,6 @@
 """Farm systems: which minor-league clubs belong to each Major League team.
 
-A new franchise links each MLB slot to three minor-league slots (Triple-A, Double-A, Single-A). The links come
+A new franchise links each MLB slot to three minor-league slots (Triple-A, Double-A, High-A). The links come
 from the game program, not from a data file, and every franchise starts with the same ones (AFFILIATES below,
 read from franchise saves). A minor league club's players sit on its own slot (ROSTERS*.BIN D_ROSTER_HLPR and
 PLAYERS*.BIN team byte), so the prospects in slot 37 are always the Rays' prospects.
@@ -27,7 +27,7 @@ ROSTER_FILES = ("ROSTERS.BIN", "ROSTERS_INJ.BIN", "ROSTERS_LIVE.BIN")
 SLOT_FIELDS = ("LEAGUE_INX", "DIVISION_INX", "TEAM_INX")
 
 LEVELS = ("aaa", "aa", "a")
-LEVEL_NAMES = {"aaa": "Triple-A", "aa": "Double-A", "a": "Single-A"}
+LEVEL_NAMES = {"aaa": "Triple-A", "aa": "Double-A", "a": "High-A"}
 RANGES = {"aaa": range(35, 65), "aa": range(65, 95), "a": range(95, 125)}
 
 # MLB slot -> minor-league slot, per level (D_AFFILIATIONS in a new franchise save)
@@ -248,8 +248,8 @@ LEVEL_ORDER = ("aaa", "aa", "a")
 
 def level_swap(romfs: str, a: int, b: int) -> dict:
     """Two minor-league clubs at different levels trade places: name, logos, colours, park and (where both have
-    them) uniforms move; each slot keeps its players, parent and league. Single-A clubs have no uniforms in the
-    game (their games are only simulated), so when one side is Single-A the uniforms stay where they are."""
+    them) uniforms move; each slot keeps its players, parent and league. High-A clubs have no uniforms in the
+    game (their games are only simulated), so when one side is High-A the uniforms stay where they are."""
     la, lb = level_of(a), level_of(b)
     if not la or not lb:
         raise ValueError("Pick two minor-league clubs.")

@@ -21,6 +21,7 @@ from .teams import DIVISIONS, LEAGUES
 
 UI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui", "index.html")
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
+LEAGUE_LOGOS = {f"/league/{k}" for k in ("il", "pcl", "el", "sl", "tl", "mwl", "nwl", "sal")}
 ICON_TYPES = {".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon"}
 
 
@@ -252,12 +253,14 @@ class State:
             if step.get("name") != "singlea":
                 return {"error": f"Unknown pack {step.get('name')!r}."}
             r = singlea.install(romfs)
-            league.record(romfs, {"op": "pack", "name": "singlea"}, "Single-A uniform pack")
+            league.record(romfs, {"op": "pack", "name": "singlea"}, "High-A uniform pack")
             return {"ok": True, **r}
         if op == "levelswap":
             return self.level_swap(int(step["a"]), int(step["b"]))
         if op == "clubswap":
             return self.club_swap(int(step["mlb"]), int(step["club"]))
+        if op == "uniimport":
+            return self.import_uniform({k: step[k] for k in ("index", "uid", "name", "kind")})
         if op == "teams":
             return self.edit_teams(step["edits"])
         if op == "branding":
@@ -326,7 +329,7 @@ class State:
         return out
 
     def set_pack(self, on: bool) -> dict:
-        """Add or take out the Single-A uniform pack: back to stock, the pack first, then every change again."""
+        """Add or take out the High-A uniform pack: back to stock, the pack first, then every change again."""
         romfs = audio.find_romfs(self.settings.get("game_folder", ""))
         if not romfs:
             return {"error": "Set your game folder in Settings first."}
@@ -336,7 +339,7 @@ class State:
         j = league.load(romfs)
         steps = [x for x in j["steps"] if x.get("op") != "pack"]
         if on:
-            steps = [{"op": "pack", "name": "singlea", "label": "Single-A uniform pack"}] + steps
+            steps = [{"op": "pack", "name": "singlea", "label": "High-A uniform pack"}] + steps
         r = self.restore(keep_added=on)
         if r.get("error"):
             return r
@@ -351,7 +354,7 @@ class State:
     def rebuild_league(self) -> dict:
         """After another tool rewrote some game files (Mod the Show Manager's Apply writes whole packs: stock plus
         its mods): those files become the new base, every other file goes back to stock, and every recorded change
-        is made again on top. Files this app added (the Single-A pack) stay."""
+        is made again on top. Files this app added (the High-A pack) stay."""
         from . import gamefiles
         romfs = audio.find_romfs(self.settings.get("game_folder", ""))
         if not romfs:
@@ -619,7 +622,7 @@ def _franchise_realign(self, folder: str, a: int, b: int) -> dict:
 
 
 def _under_way(self) -> list[str]:
-    """Franchises past their first season in the save folder (the Realign tab wouldn't move their players)."""
+    """Franchises past their first season in the save folder (a realign in the game files only wouldn't move their players)."""
     from .save import FranchiseSave
     root = self.settings.get("save_root", "")
     out = []
@@ -646,8 +649,8 @@ def _branding(self, body: dict) -> dict:
     if not romfs:
         return {"error": "Set your game folder in Settings first."}
     slot, action, value = int(body["index"]), body.get("action"), body.get("value")
-    if not 0 <= slot < 30:
-        return {"error": "These tools are for Major League slots."}
+    if not (0 <= slot < 30 or (35 <= slot < 125 and action in ("logos", "uniforms", "uniset"))):
+        return {"error": "That's only for Major League teams."}
     running = game_running()
     if running:
         return {"error": f"Close the game first ({running} is running)."}
@@ -697,7 +700,35 @@ def _branding_do(romfs: str, slot: int, action, value) -> dict:
 State.branding = _branding
 
 
-LEVEL_ORDER = ["MLB", "Triple-A", "Double-A", "Single-A", "Negro Leagues", "College", "World Baseball Classic",
+def _import_uniform(self, body: dict) -> dict:
+    """{index, name, kind, files: {NAME: base64}} for a new upload, or {index, uid, name, kind} when replaying."""
+    import base64
+    from . import uniimport
+    romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+    if not romfs:
+        return {"error": "Set your game folder in Settings first."}
+    running = game_running()
+    if running:
+        return {"error": f"Close the game first ({running} is running)."}
+    slot = int(body["index"])
+    if not (0 <= slot < 30 or 35 <= slot < 125):
+        return {"error": "Pick an MLB team or a minor-league club."}
+    try:
+        uid = body.get("uid") or uniimport.save_upload(
+            {n: base64.b64decode(d) for n, d in (body.get("files") or {}).items()})
+        r = uniimport.install(romfs, slot, uid, str(body.get("name", "")).strip()[:40], str(body.get("kind", "")))
+    except ValueError as e:
+        return {"error": str(e)}
+    team = Rosters(romfs).teams.teams[slot].full
+    league.record(romfs, {"op": "uniimport", "index": slot, "uid": uid, "name": r["name"], "kind": body.get("kind")},
+                  f"{team}: imported uniform \"{r['name']}\" ({r['kind'].lower()})")
+    return {"ok": True, **r}
+
+
+State.import_uniform = _import_uniform
+
+
+LEVEL_ORDER = ["MLB", "Triple-A", "Double-A", "High-A", "Negro Leagues", "College", "World Baseball Classic",
                "High school", "Other"]
 # Logos with no team row in the roster file, named by hand. Negro Leagues codes not listed are shown by code.
 NAMES = {
@@ -798,8 +829,8 @@ def make_handler(state: State):
             if self.path in ("/", "/index.html"):
                 with open(UI, "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
-            if self.path.split("?")[0] in ("/icon", "/banner", "/cats"):
-                path = asset_file(self.path.split("?")[0][1:])
+            if self.path.split("?")[0] in ("/icon", "/banner", "/cats") or self.path.split("?")[0] in LEAGUE_LOGOS:
+                path = asset_file(self.path.split("?")[0][1:].replace("/", "_"))
                 if not path:
                     return self._send(404, b"", "image/png")
                 with open(path, "rb") as f:
@@ -896,6 +927,8 @@ def make_handler(state: State):
                         return self._send(200, state.apply_parks(str(body.get("save_folder", "")).strip().strip('"')))
                     if self.path == "/api/clubswap":
                         return self._send(200, state.club_swap(int(body["mlb"]), int(body["club"])))
+                    if self.path == "/api/uniimport":
+                        return self._send(200, state.import_uniform(body))
                     if self.path == "/api/franchise/list":
                         return self._send(200, state.franchises())
                     if self.path == "/api/franchise/update":
