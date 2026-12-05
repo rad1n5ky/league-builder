@@ -33,7 +33,7 @@ jobs:
           $version = python tools/build_meta.py version-file
           $icon = python tools/build_meta.py icon
           $pyi = @("--onefile", "--name", "LeagueBuilder", "--noconfirm",
-                    "--add-data", "fmlib/ui;fmlib/ui", "--add-data", "assets;assets",
+                    "--add-data", "fmlib/ui;fmlib/ui", "--add-data", "fmlib/data;fmlib/data", "--add-data", "assets;assets",
                     "--version-file", $version)
           if ($icon) { $pyi += @("--icon", $icon) } else { $pyi += @("--icon", "NONE") }   # no Python logo
           python -m PyInstaller @pyi league_builder.py

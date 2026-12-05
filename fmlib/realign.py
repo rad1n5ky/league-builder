@@ -6,7 +6,8 @@ division means exchanging everything that makes it that team with the team in th
   roster files (FRONTEND/STATS/ROSTERS*.BIN)  name, city, abbreviation, home park, broadcast ids, team colours,
                                               last season's team stats, the 26-man roster and lineups, coaches
   player files (PLAYERS*.BIN)                 each player's team (byte 0 of PLR_PROFS.SIGNED_PACK)
-  logos (NSW/UI/ART/TEXTURES/*.TEX)           every image named after the two teams' codes is exchanged
+  logos (NSW/UI/ART/TEXTURES/*.TEX)           every image named after the two teams' codes is exchanged, except
+                                              ballpark pictures (STADIUMSELECT, STADIUMLOGOS), which stay with the park
   uniforms (MLBUNIS/MLBUNIRULES.JSON)         the two slots' uniforms and wear rules
   rally names (COMMON.NSW_EN)                 "Go, ___!" (exchanged when each fits the other's space)
   commentary (NSW/AUDIO/*.TBL)                team lines filed under each slot are exchanged, so each team keeps
@@ -32,7 +33,7 @@ from . import branding, farm, gamefiles
 from . import commentary as C
 from . import uniforms as U
 from .le90 import LE90File
-from .logos import DESC, LOGO_DIR, MLB_CODES, Pack
+from .logos import DESC, LOGO_DIR, MLB_CODES, PARK_PACKS, Pack
 
 STATS = ("FRONTEND", "STATS")
 SLOT_FIELDS = ("LEAGUE_INX", "DIVISION_INX", "TEAM_INX")      # belong to the slot, not the team
@@ -103,26 +104,32 @@ def _code_rx(code: str) -> re.Pattern:
 
 
 def swap_logos(folder: str, a: int, b: int) -> tuple[list[str], list[tuple[str, str]]]:
-    """Exchange every image named after the two teams' codes, pack by pack. Returns (packs changed, pairs)."""
-    ca, cb = MLB_CODES[a], MLB_CODES[b]
-    ra = _code_rx(ca)
+    """Exchange every image named after the two teams' codes, pack by pack. Returns (packs changed, pairs).
+    Some files use another name for a team (logos.ALIASES); each team's names are tried in turn."""
+    from .logos import code_names
+    na, nb = code_names(MLB_CODES[a]), code_names(MLB_CODES[b])
     changed, pairs = [], []
     for name in sorted(os.listdir(folder)):
-        if not name.upper().endswith(".TEX"):
+        if not name.upper().endswith(".TEX") or name.upper() in PARK_PACKS:
             continue
         path = os.path.join(folder, name)
         try:
             p = Pack(path)
         except (ValueError, OSError):
             continue
-        mine = []
-        for n in p.entries:
-            if FAMILY_LOGO.match(n):          # aaa_col, wbc_col...: another team that shares the code
-                continue
-            if ra.search(n):
-                other = ra.sub(cb, n)
-                if other in p.entries:
-                    mine.append((n, other))
+        mine, used = [], set()
+        for ca in na:
+            ra = _code_rx(ca)
+            for n in p.entries:
+                if n in used or FAMILY_LOGO.match(n):   # aaa_col, wbc_col...: another team that shares the code
+                    continue
+                if ra.search(n):
+                    for cb in nb:
+                        other = ra.sub(cb, n)
+                        if other in p.entries and other not in used:
+                            mine.append((n, other))
+                            used.update((n, other))
+                            break
         for x, y in mine:
             ox, oy = p.entries[x], p.entries[y]
             _swap_bytes(p.d, ox + DESC.start, oy + DESC.start, DESC.stop - DESC.start)

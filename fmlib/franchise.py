@@ -82,8 +82,8 @@ def relocate(save: FranchiseSave, roster_db: LE90File) -> list[dict]:
     if moved:
         i, j = moved[0]
         raise SaveError(f"The {mine.rows[j]['CITY_NAME']} {mine.rows[j]['TEAM_NAME']} are in another division in the "
-                        "game files than in this franchise. Realign teams in a franchise from the Franchise tab, "
-                        "which moves their players too.")
+                        "game files than in this franchise. Realign a franchise with it picked in the franchise bar, "
+                        "which moves the players too.")
     changes = []
     for i in range(min(len(mine.rows), len(theirs.rows))):
         want = {f: theirs.rows[i][f] for f in IDENTITY if f in theirs.rows[i]}

@@ -38,10 +38,11 @@ for.
 2. Download `LeagueBuilder.exe` from the latest release and run it (Windows may say "Windows protected your PC":
    **More info → Run anyway**). From the source, run `Run League Builder.bat`.
 3. In **Settings**, set the **game folder** (your copy) and the **game save folder** (`…\profile\save` inside it).
-4. Set up the league on **Teams**, **Realign** and **Farm systems**, then **Settings → League file → Export**.
+4. Set up the league on **MLB**, **Realign** and **Farm systems**, then **Settings → League file → Export**.
 5. Launch the game, **Franchise → New**, create the franchise, then **quit the game**.
    The app writes the home parks into the new franchise as soon as the game closes.
-6. Launch again and play. Between seasons, use the **Franchise** tab to carry changes into it.
+6. Launch again and play. Between seasons, pick it in the **franchise bar** at the top: it shows what's changed
+   and carries it in with **Update franchise**, and Realign swaps teams inside it.
 
 Full walkthroughs are in the [user guide](docs/GUIDE.md).
 
@@ -49,23 +50,26 @@ Full walkthroughs are in the [user guide](docs/GUIDE.md).
 
 | Feature | Where | Status |
 |---|---|---|
-| Rename teams (city, name, abbreviation) | Teams | **Tested in-game** (scoreboard, graphics, menus) |
-| Home parks, including classic parks such as the Kingdome (only parks that passed testing are listed) | Teams | **Tested in-game** |
+| Rename teams (city, name, abbreviation) | MLB | **Tested in-game** (scoreboard, graphics, menus) |
+| Home parks, including classic parks such as the Kingdome (only parks that passed testing are listed) | MLB | **Tested in-game** |
 | Home parks set automatically in each new franchise | Settings | **Tested in-game** |
-| Another team's logos (logos, badge, pins, chalk, cap picture) | Teams → Relocation | **Tested in-game** |
-| Another team's uniforms (swapped both ways) | Teams → Relocation | **Tested in-game** |
-| "Go, ___!" rally name on the matchup screen | Teams → Relocation | **Tested in-game** |
-| Announcers stop naming the old team | Teams → Relocation | **Tested in-game** (play-by-play goes generic; PA uses the new name where clips exist) |
-| Realign: swap two MLB teams between divisions and leagues; name, park, branding, videos, broadcast, players, coaches and the whole farm system move with each team | Realign | **Tested in-game** (standings, schedule, rosters, logos, uniforms, farm systems). The Franchise Home background colour stays with the slot |
+| Another team's logos (logos, badge, pins, chalk, cap picture) | MLB → Relocation | **Tested in-game** |
+| Another team's uniforms (swapped both ways) | MLB → Relocation | **Tested in-game** |
+| Uniforms from a World Baseball Classic, mini battles, Negro Leagues or college set, as a team's home and road or as alternates | MLB → Relocation | New in 1.3.0; not yet tested in-game |
+| "Go, ___!" rally name on the matchup screen | MLB → Relocation | **Tested in-game**; any length up to 24 characters and following teams through realigns is new in 1.3.0, not yet tested in-game |
+| Announcers stop naming the old team | MLB → Relocation | **Tested in-game** (play-by-play goes generic; PA uses the new name where clips exist) |
+| Realign: swap two MLB teams between divisions and leagues; name, park, branding, videos, broadcast, players, coaches and the whole farm system move with each team | Realign | **Tested in-game** (standings, schedule, rosters, logos, uniforms, farm systems). The Franchise Home background colour, stadium select tiles and crowd colours stay with the slot |
 | Farm systems: each team's Triple-A, Double-A and Single-A clubs; clubs take their name, logos, uniforms and park, each team keeps its prospects | Farm systems | **Tested in-game** |
+| Move a minor-league club to another level (pick a club from another level in a team's farm system; the two trade places) | Farm systems | New in 1.3.0. **Tested in-game** (Albuquerque ↔ Reading: both clubs at their new levels with the right parent teams) |
+| Single-A uniform pack: home and road uniforms for all 30 Single-A clubs (the game has none), ready for your own art; finished uniforms shipped for some clubs, the rest in progress | Farm systems | New in 1.3.0. **Tested in-game** (Eugene and Vancouver, including alternates and extra caps) |
 | League files: export the whole setup and rebuild it on any install | Settings | **Tested in-game** (export, back to stock, load, new franchise) |
 | Team logos throughout the app, read from your install | Everywhere | Working |
-| Relocation swap with a minor-league club (e.g. the Cardinals become the Nashville Sounds and the Sounds' Triple-A slot becomes St. Louis): names, logos (the MLB slot gets the club's logo everywhere the majors have one), uniforms, park and rally name swap; rosters, broadcast ids, videos and the club's parent stay put | Teams → editor | **Tested in-game** |
-| Between seasons: relocate, rename, club swaps and farm-system changes carried into a franchise under way | Franchise | New in 1.3.0, checked on real saves; not yet tested in-game |
-| Between seasons: realign two teams in a franchise under way (players, contracts, farm systems, staff, finances, draft, history) | Franchise | New in 1.3.0, checked on real saves (swapping twice gives back the identical save); not yet tested in-game |
+| Relocation swap with a minor-league club (e.g. the Cardinals become the Nashville Sounds and the Sounds' Triple-A slot becomes St. Louis): names, logos (the MLB slot gets the club's logo everywhere the majors have one), uniforms, park and rally name swap; rosters, broadcast ids, videos and the club's parent stay put | MLB → editor | **Tested in-game** |
+| Between seasons: relocate, rename, club swaps and farm-system changes carried into a franchise under way | Franchise bar | **Tested in-game** (rename and park in a franchise at spring training) |
+| Between seasons: realign two teams in a franchise under way (players, contracts, farm systems, staff, finances, draft, history) | Realign | **Tested in-game** (Mariners ↔ Diamondbacks: standings, logos, farm systems, budget and contracts, control of your team, save and reload). The Franchise Home background colour, stadium select tiles and crowd colours stay with the slot |
 | Themes: dark, light, colour-blind friendly | Settings | Working |
 | Packaged Windows app (`LeagueBuilder.exe`), built by GitHub for each release | Releases | Working (built and checked by GitHub for each release) |
-| Put back the stock game files | Settings | Working |
+| Restore stock files | Franchise bar | Working |
 | Works alongside Mod the Show Manager: spots when its Apply resets the files and rebuilds the league on top | Every tab (banner), Settings | **Tested in-game** (MTSM menus, uniforms and stadium branding with a full league) |
 
 ## How it works
@@ -97,7 +101,8 @@ See [CREDITS.md](CREDITS.md).
 This is an unofficial, non-commercial fan project. It is not affiliated with, endorsed or sponsored by Sony
 Interactive Entertainment, San Diego Studio, Major League Baseball, the MLB Players Association or any team.
 MLB The Show and all team, ballpark and league names belong to their owners and are used here only to identify
-what the tool works with. **No game files, saves or game code are included or distributed.** You must own the game
+what the tool works with. **No game files, saves or game code are included or distributed.** The Single-A uniform pack ships fan-made
+uniform art for some clubs. You must own the game
 and use files dumped from your own copy.
 
 Licensed under the [GNU GPL v3](LICENSE).

@@ -10,10 +10,10 @@ Everything the app does, tab by tab, and the workflows that tie it together. For
 - [Workflow: between seasons](#workflow-between-seasons)
 - [Workflow: custom art with Mod the Show Manager](#workflow-custom-art-with-mod-the-show-manager)
 - [Workflow: keeping a franchise safe](#workflow-keeping-a-franchise-safe)
-- [Teams tab](#teams-tab)
+- [MLB tab](#mlb-tab)
 - [Realign tab](#realign-tab)
 - [Farm systems tab](#farm-systems-tab)
-- [Franchise tab](#franchise-tab)
+- [Franchise bar](#franchise-bar)
 - [Settings tab](#settings-tab)
 - [League files](#league-files)
 - [Header: launch button and save watcher](#header-launch-button-and-save-watcher)
@@ -73,7 +73,7 @@ Three things are worth knowing, because every feature follows from them.
 ## Workflow: a new league
 
 1. **Copy the game** to its own folder and point the app at it (Settings).
-2. **Teams:** rename teams, pick home parks, apply logos and uniforms, set rally names, fix the broadcast, or
+2. **MLB:** rename teams, pick home parks, apply logos and uniforms, set rally names, fix the broadcast, or
    swap a team with a minor-league club.
 3. **Realign:** swap teams between divisions and leagues.
 4. **Farm systems:** pick each team's Triple-A, Double-A and Single-A clubs.
@@ -98,13 +98,13 @@ slots, as do the divisions, so nothing needs rebuilding.
 
 1. In the game, sim through the offseason to **spring training**, save and quit.
 2. Back up the franchise's `FRAN…` folder and export the league file (Settings).
-3. **Relocate, rename, club swaps, farm systems:** make the changes on the Teams and Farm systems tabs as usual,
-   including logos, uniforms, rally name and broadcast. Then on the **Franchise** tab press **Check what
-   changes**, review the list, and press **Update franchise**.
-4. **Realign:** on the **Franchise** tab, pick two teams and press **Swap in franchise**.
+3. **Relocate, rename, club swaps, farm systems:** make the changes on the MLB and Farm systems tabs as usual,
+   including logos, uniforms, rally name and broadcast. Pick the franchise in the **franchise bar** at the top;
+   it lists what would change. Press **Update franchise**.
+4. **Realign:** with the franchise picked in the bar, click the two teams on the **Realign** tab.
 5. Export the league file again, launch the game and play the new season.
 
-The Franchise tab refuses to change a franchise that isn't at spring training with no games played.
+Changes are refused unless the franchise is at spring training with no games played.
 
 ## Workflow: custom art with Mod the Show Manager
 
@@ -115,8 +115,8 @@ rebuilds the files it manages from stock, which wipes League Builder's changes i
 1. **MTSM first:** switch on your mods and Apply. Leave roster mods off; the league lives in the roster files.
    MTSM keeps mods in `<game folder>\mods`, so a new install needs that folder copied over.
 2. **Then League Builder.** It notices the reset (a banner: "N game files were changed by another tool") and
-   offers **Rebuild league**, which makes your recorded changes again on top of the files as they are, keeping
-   the mods. Loading a league file at that point also builds on top.
+   offers **Rebuild league**. The files the other tool rewrote become the new base (so its mods stay), every other
+   file goes back to stock, and your recorded changes are made again on top, so nothing is applied twice. Loading a league file at that point also builds on top.
 3. **Whenever you Apply in MTSM again,** press **Rebuild league** afterwards.
 
 Tips: put custom art on teams' **original** codes and parks, so it follows them through relocations and
@@ -138,7 +138,7 @@ logos, uniforms and broadcast.
 6. **Game updates:** wait for an app update before changing anything; the app's stock copies would be from the
    old version.
 
-## Teams tab
+## MLB tab
 
 The 30 Major League teams in two lists (AL and NL, grouped by division) with their logos, plus an editor.
 
@@ -154,16 +154,23 @@ The 30 Major League teams in two lists (AL and NL, grouped by division) with the
     - **Logos from:** give the team another team's logos everywhere the majors show one: main logos, City
       Connect, stats-page badge, pins, chalk logo and cap picture. Sources include every MLB team, minor-league
       club, Negro Leagues team, World Baseball Classic nation and the game's other teams. A preview shows the logo.
-    - **Uniforms:** swap this team's uniforms (and the rules for when each is worn) with another team's, both
-      ways. Swap again to undo.
-    - **Rally name:** the "Go, ___!" line on the matchup screen, up to the length the game allows for that team
-      (add `^e^` for ™).
+    - **Uniforms:** swap this team's uniforms (and the rules for when each is worn) with another MLB team's or
+      minor-league club's, both ways. Swap again to undo.
+    - **Uniforms from another set:** give the team a World Baseball Classic, mini battles, Negro Leagues or
+      college team's uniforms (in testing). **As its home and road**: the set becomes what the team wears; its
+      own uniforms stay in the menu as alternates, and its special-day uniforms (spring training, holidays) stop.
+      **As alternates**: the set is added to the team's uniform menu. The team gets copies that use the set's own
+      textures, so the set's team keeps its uniforms. To undo, remove the change from the list of recorded changes in Settings.
+    - **Rally name:** the "Go, ___!" line on the matchup screen, up to 24 characters
+      (add `^e^` for ™). Rally names follow their teams through realigns and club swaps.
     - **Broadcast → Update:** announcers stop naming the team that used to be in the slot. Play-by-play goes
       generic where there's no recording of the new name; the PA uses the new name where clips exist.
   - **Swap with a minor-league club:** trade identities with a Triple-A, Double-A or Single-A club. The MLB
     team takes the club's name, logos (everywhere the majors have one), uniforms and rally name; the club
     becomes the MLB team in the minors with its logo, uniforms and park. **Rosters stay put**, as do the
-    divisions, coaches, broadcast ids, menu videos and the club's parent organisation. Afterwards, pick a home
+    divisions, coaches, broadcast ids, menu videos and the club's parent organisation. The game has no
+    uniforms for Single-A clubs, so swapping with one leaves the MLB team its old uniforms (pick others with
+    **Uniforms**, or make some in Mod the Show Manager). Afterwards, pick a home
     park for the MLB team, press Broadcast → Update, and move the club on Farm systems if you like.
 
 ## Realign tab
@@ -172,8 +179,16 @@ A grid of the six divisions. Click a team, then the team it should swap places w
 with each team: name, park, logos, uniforms, broadcast, videos, players, coaches and its whole farm system
 (prospects included). Swap the same two again to undo.
 
-This sets up **new franchises**. For a franchise already under way, realign on the **Franchise** tab between
-seasons instead; the Realign tab only changes the game files, so the franchise's players wouldn't move.
+The **franchise bar** decides where the swap happens:
+
+- **NEW FRANCHISE:** the game files change, so franchises created afterwards start with it. If
+  the install has a franchise under way, the app warns you first, because its players wouldn't move.
+- **A franchise at spring training, before any games:** the two teams swap places in that save and in the game
+  files together. Each takes its players and contracts, farm
+  system and prospects, lineups, coaches, scouts, finances, draft position, free-agent lists, records and
+  history, and plays its new place's schedule. If you control one of them, you keep controlling it. The save is
+  backed up first, and checked afterwards. Changes still waiting in the franchise bar (say you renamed a
+  team) are carried in at the same time.
 
 ## Farm systems tab
 
@@ -181,27 +196,55 @@ Every team's Triple-A, Double-A and Single-A club, with logos, in two lists. Pic
 organisation and the two teams trade clubs; press **Save all** (or **Discard**).
 
 - A club takes its name, logos, uniforms and park with it and plays in the league of the organisation it joins.
+- **Red** marks uniforms that go unused (a team moved down to Single-A, whose games are only simulated), or a
+  club moved up from Single-A that's still wearing the uniforms it was left with. Ordinary Single-A clubs have no
+  uniforms and aren't marked. On the MLB tab the team's name and its editor's Uniforms section are red until you
+  pick uniforms for it. Hover for details.
 - **Each team keeps its own prospects.** Players belong to the affiliate slot, so the club's new parent's
   prospects now play for it.
-- A new franchise uses these links from the start. A franchise under way takes them between seasons (Franchise
-  tab → Update franchise).
+- **Single-A uniform pack** (below the lists): the game has no uniforms for Single-A clubs, because their games
+  are only simulated. The pack gives all 30 a home and a road uniform (entries in the uniform list and texture
+  folders `romfs\NSW\UNIFORMS\A\<club code>\HOME` and `AWAY`, each with `CAPHELMET.TEX`, `PANTS.TEX` and
+  `UNIFORM.TEX`). They start as a copy of the parent team's Double-A uniforms; replace those files with your own
+  art, for example made in Mod the Show Manager. Clubs League Builder ships finished uniforms for get them
+  installed instead, including extra uniforms such as alternates and batting practice caps. So far:
+  - Eugene Emeralds: home, road, green alternate, batting practice
+  - Vancouver Canadians: home, road, red alternate, black alternate
+  - Everett AquaSox: home, road, blue alternate, navy alternate
+  - Hillsboro Hops: home, navy road, sky blue alternate
+  - Tri-City Dust Devils: home, navy pinstripe road
 
-## Franchise tab
+  The other clubs are in progress and get the Double-A copy until then. A folder that's already there is left
+  alone, so to get the shipped art for a club, delete its folder under `A` and rebuild. Adding or removing the
+  pack rebuilds the league from stock with the pack first; your art in its folders is kept through rebuilds,
+  and moved to the backups folder when the pack is removed or the stock files are restored. With the pack in, a Single-A club moved up wears its own uniforms.
+- **Move a club to another level**: pick a club from another level in a team's list (those clubs are listed
+  after its own level's, with their parent team) and confirm: two minor-league clubs at different levels trade places,
+  e.g. a Double-A club moves up to Triple-A and the Triple-A club drops to Double-A. Name, logos, colours and
+  park move, and uniforms where both clubs have them. Each place keeps its players, parent team and league.
+  Single-A clubs have no uniforms or park in the game, so with a Single-A club the uniforms stay where they are
+  and the club moving up plays in that place's park until you change it. To move a club up to the majors, use
+  the club swap in a team's editor on the MLB tab.
+- A new franchise uses these links from the start. A franchise under way takes them between seasons (franchise bar →
+  Update franchise).
 
-For franchises already under way. Press **Find franchises** (then **Refresh** after playing), and pick one from
-the list (your team and date, newest first). A status line says whether it's ready: **spring training, no games
-played**. Anything else is refused, with a note on what to do.
+## Franchise bar
 
-- **Relocate, rename, club swaps and farm systems → Check what changes:** compares the franchise with the league
-  in the game files and lists each team whose name, city, abbreviation or park would change. **Update
+Across the top of every tab, once the game folder is set. Pick the franchise you're changing between seasons (your team and date, newest
+first), or **NEW FRANCHISE** while setting up new franchises; the choice is remembered. **Refresh** looks again after you've
+played or saved in the game.
+
+- A chip says where the franchise is: **spring training, no games played: ready**, or the phase it's in (changes
+  wait for spring training of the next season).
+- When it's ready, the bar checks it against the league after every change you make and shows how many changes (✓ when it matches)
+  there are to carry in, with **What changes** listing them (names, cities, abbreviations, parks). **Update
   franchise** writes them into the save. Players, records and history stay with their places, as in a real
   relocation.
-- **Realign → Swap in franchise:** pick two Major League teams. They swap places in the save and in the game files
-  together. Each team takes its players and contracts, farm system and prospects, lineups, coaches, scouts,
-  finances, draft position, free-agent lists, records and history, and plays its new place's schedule. If you
-  control one of them, you keep controlling it. Swap the same two again to undo.
-  - If the franchise doesn't match the league yet (say you renamed a team), it asks you to update it first.
-  - If teams were realigned on the Realign tab instead (game files only), Check what changes spots it and says so.
+- **Restore stock files:** every game file the app has changed goes back to stock, and the league record is
+  cleared (export the league file first to keep it). Franchise saves aren't touched. Other tools' edits to the
+  same files are reset too. Hover it to see how many files differ.
+- With a franchise picked, **Realign** swaps the teams inside it too. If teams were realigned in the game files
+  only, the bar spots it and says so.
 
 Each change backs the save up to `%APPDATA%\LeagueBuilder\backups` first and keeps the save's name in step with
 your team.
@@ -215,8 +258,6 @@ your team.
 - **Game files:** how many game files differ from stock in this install, with the list.
   - **These are stock: use this install's copies:** for when the app's stock copies came from another install
     that had mods (the list shows files you never changed here). The old copies are kept in the backups folder.
-  - **Put back the stock game files:** every file the app has changed goes back to stock, and the league record
-    is cleared. Franchise saves aren't touched. Other tools' edits to the same files are reset too.
 - **Home parks in new franchises:** the **game save folder**, the **automatic** switch, the watcher's status
   line, and **Apply home parks now** (writes the parks into the newest franchise, or a `FRAN…` folder you enter).
 - **League file:** see below.
@@ -231,7 +272,8 @@ Every change you make in the app is recorded as you go, per game folder. **Setti
 - **Load a league file…** builds that league on any install of the same game version. If this install already has
   league changes, they're removed first (back to stock); otherwise it builds on top of the files as they are,
   keeping other tools' mods. Existing franchise saves aren't touched.
-- **Rebuild league** makes the recorded changes again on top of the current files, after another tool reset them.
+- **Rebuild league** keeps the files another tool rewrote as the new base, puts the rest back to stock and makes the
+  recorded changes again on top. Files League Builder added (the Single-A pack and your art in it) stay.
 - **Remove** (next to each recorded change): the files go back to stock and every other change is made again.
 - Repeating a change (the same team renamed twice, say) replaces the earlier one in the record.
 - `.showleague` files from versions before 1.0 load too. Changes made with the command line, or before version
@@ -252,8 +294,8 @@ Every change you make in the app is recorded as you go, per game folder. **Setti
 - **Saves:** backed up to `%APPDATA%\LeagueBuilder\backups\FRAN…_<date-time>` before every write, never inside the
   game's folders. To restore one, close the game and copy the backup's `SAVE_000` and `SAVEINFO` back into the
   franchise's `FRAN…` folder.
-- **Undo:** swaps undo by swapping again; anything else by removing the step from the league record, or Put back
-  the stock game files.
+- **Undo:** swaps undo by swapping again; anything else by removing the step from the league record, or **Restore
+  stock files** in the franchise bar.
 
 ## Your game settings (difficulty, sliders)
 
@@ -282,6 +324,13 @@ python -m fmlib restore-stock "<game folder>"           # put back every game fi
 
 - 30 Major League teams, the game's divisions and playoff format: these are built into the game program.
 - Changes to a franchise only at spring training, before any games.
-- The Franchise Home background colour belongs to the slot.
+- The team colour behind the logo (team select, Franchise Home) belongs to the league position: a team that moves
+  shows the colour of the team that was there before.
+- Each MLB ballpark is tied to its original team's position. On Play Now's stadium select a park's tile shows the
+  logo and colour of the team now in that position (the Rockies moved to the Angels' place, so Angel Stadium's tile
+  shows the Rockies on red); go by the park picture that appears once a tile is picked. The home crowd at a park
+  also wears its original team's colours. Which park a team plays in isn't affected.
+- The state outline next to a team's name is also tied to the position, and most minor-league clubs' states have
+  none, so once teams move League Builder hides the state outlines.
 - Custom images (your own logos and uniforms) are Mod the Show Manager's job.
 - Made for Switch version 1.0.20 on the PC port only.

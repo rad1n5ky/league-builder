@@ -1,0 +1,10 @@
+{
+  "club": "Hillsboro Hops",
+  "base": {
+    "home": {"frontnumplace": 1},
+    "away": {"frontnumplace": 1}
+  },
+  "extra": [
+    {"asset": "alth", "from": "home", "unitype": 1, "dpy_name": "Alt Sky Blue", "set": {"frontnumplace": 1}}
+  ]
+}

@@ -110,9 +110,12 @@ def swap(romfs: str, mlb: int, club: int) -> dict:
     if unis:
         up, rp = U.paths(romfs)
         u, r = U.load(up), U.load(rp)
-        moved = U.swap_slots(u, r, mlb, club)[0]
-        U.dump(u, up)
-        U.dump(r, rp)
+        if any(x.get("gameid") == club for x in u.get("uniforms", [])):
+            moved = U.swap_slots(u, r, mlb, club)[0]
+            U.dump(u, up)
+            U.dump(r, rp)
+        else:
+            moved = -1          # the game has no uniforms for this club: the MLB slot keeps the ones it has
 
     # rally name
     rally = ""

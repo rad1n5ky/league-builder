@@ -88,21 +88,76 @@ def changed_files(romfs: str) -> list[tuple[str, ...]]:
     return [r for r in stock_files() if _differs(romfs, r)]
 
 
-def restore_stock(romfs: str) -> list[str]:
-    """Put back the stock copy of every changed file (after backing up the current files). Returns the files restored."""
+# Files this app added to an install (the game has no stock copy); restoring stock removes them.
+def _added_path() -> str:
+    return os.path.join(data_dir(), "added-files.json")
+
+
+def _added_all() -> dict:
+    import json
+    try:
+        with open(_added_path(), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def added_files(romfs: str) -> list[tuple[str, ...]]:
+    key = os.path.normcase(os.path.abspath(romfs))
+    return [tuple(r.split("/")) for r in _added_all().get(key, [])
+            if os.path.isfile(os.path.join(romfs, *r.split("/")))]
+
+
+def record_added(romfs: str, rels: list[tuple[str, ...]]) -> None:
+    import json
+    allf = _added_all()
+    key = os.path.normcase(os.path.abspath(romfs))
+    cur = set(allf.get(key, [])) | {"/".join(r) for r in rels}
+    allf[key] = sorted(cur)
+    with open(_added_path() + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(allf, f, indent=1)
+    os.replace(_added_path() + ".tmp", _added_path())
+
+
+def _remove_added(romfs: str) -> list[str]:
+    import json
+    rels = added_files(romfs)
+    if rels:
+        dest = os.path.join(backup_root(), "game-files", time.strftime("%Y%m%d-%H%M%S") + "_added")
+        for rel in rels:
+            src = os.path.join(romfs, *rel)
+            os.makedirs(os.path.join(dest, *rel[:-1]), exist_ok=True)
+            shutil.move(src, os.path.join(dest, *rel))
+            d = os.path.dirname(src)
+            while os.path.normcase(d) != os.path.normcase(romfs) and os.path.isdir(d) and not os.listdir(d):
+                os.rmdir(d)
+                d = os.path.dirname(d)
+    allf = _added_all()
+    allf.pop(os.path.normcase(os.path.abspath(romfs)), None)
+    if os.path.exists(_added_path()):
+        with open(_added_path(), "w", encoding="utf-8") as f:
+            json.dump(allf, f, indent=1)
+    return ["/".join(r) + " (removed)" for r in rels]
+
+
+def restore_stock(romfs: str, keep_added: bool = False) -> list[str]:
+    """Put back the stock copy of every changed file (after backing up the current files), and take out files this
+    app added. Returns the files restored or removed."""
     rels = changed_files(romfs)
-    if not rels:
-        return []
-    backup(romfs, rels)
-    for rel in rels:
-        shutil.copy2(os.path.join(originals_root(), *rel), os.path.join(romfs, *rel))
-    return ["/".join(r) for r in rels]
+    out = []
+    if rels:
+        backup(romfs, rels)
+        for rel in rels:
+            shutil.copy2(os.path.join(originals_root(), *rel), os.path.join(romfs, *rel))
+        out = ["/".join(r) for r in rels]
+    return out if keep_added else out + _remove_added(romfs)
 
 
-def adopt_as_stock(romfs: str) -> list[str]:
+def adopt_as_stock(romfs: str, rels: list[tuple[str, ...]] | None = None) -> list[str]:
     """This install's copies become the stock copies, for every file that differs (when the stock copies were
-    taken from an install that already had other mods). The replaced copies are kept in backups."""
-    rels = changed_files(romfs)
+    taken from an install that already had other mods), or just for `rels`. The replaced copies are kept in
+    backups."""
+    rels = changed_files(romfs) if rels is None else [r for r in rels if _differs(romfs, r)]
     if not rels:
         return []
     keep = os.path.join(backup_root(), "replaced-stock-copies", time.strftime("%Y%m%d-%H%M%S"))

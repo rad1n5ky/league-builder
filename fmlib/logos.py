@@ -17,6 +17,9 @@ import struct
 ENTRY = 0x140
 DESC = slice(0x60, ENTRY)       # the part of an entry that describes and locates the image
 PACKS = [f"LOGO{n}.TEX" for n in range(1, 6)] + ["LOGONORMALMAP3.TEX", "LOGONORMALMAP5.TEX"]
+# Ballpark pictures and logos (stadium select, loading screens), named after the park code, which for MLB parks is
+# the team code. They belong to the park, so they never move with a team.
+PARK_PACKS = ("STADIUMLOGOS.TEX", "STADIUMSELECT.TEX")
 LOGO_DIR = ("NSW", "UI", "ART", "TEXTURES")
 
 
@@ -87,6 +90,14 @@ class Pack:
 
 MLB_CODES = ["bal", "bos", "nyy", "tb", "tor", "cws", "cle", "det", "kc", "min", "hou", "laa", "ath", "sea", "tex",
              "atl", "mia", "nym", "phi", "was", "chc", "cin", "mil", "pit", "stl", "az", "col", "lad", "sd", "sf"]
+# Other names some image files use for a team (the cap insignia files call the White Sox "chw").
+ALIASES = {"cws": ("chw",)}
+
+
+def code_names(code: str) -> tuple[str, ...]:
+    return (code,) + ALIASES.get(code, ())
+
+
 LEVELS = {"": "MLB", "aaa": "Triple-A", "aa": "Double-A", "a": "Single-A", "ngl": "Negro Leagues",
           "uni": "College", "wbc": "World Baseball Classic", "hs": "High school", "ms": "Other"}
 
@@ -179,7 +190,8 @@ def import_logos(folder: str, src: str, dst_code: str) -> tuple[list[tuple[str, 
         src_ = [n for n in logos_for(lp, sc, sf) if "_cc" not in n and not n.endswith("_n")]
         if not src_:
             continue
-        rx = re.compile("^" + pattern.format(re.escape(dst_code.lower())) + "$")
+        codes = "(?:" + "|".join(re.escape(c) for c in code_names(dst_code.lower())) + ")"
+        rx = re.compile("^" + pattern.format(codes) + "$")
         for dst in sorted(n for n in p.entries if rx.match(n)):
             try:
                 if p.import_image(lp, src_[0], dst):

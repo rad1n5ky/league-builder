@@ -73,7 +73,7 @@ def _file_states(romfs: str) -> dict[str, list[int]]:
     return out
 
 
-STRUCTURAL = ("realign", "farm", "clubswap")              # steps that move teams between slots
+STRUCTURAL = ("realign", "farm", "clubswap", "levelswap")              # steps that move teams between slots
 
 
 def _structural(step: dict) -> bool:
@@ -128,6 +128,12 @@ def compact(steps: list[dict]) -> list[dict]:
 def record(romfs: str, step: dict, label: str) -> None:
     j = load(romfs)
     j["steps"] = compact(j["steps"] + [step | {"label": label}])
+    if step.get("op") in STRUCTURAL:               # state icons follow where the teams are now
+        from . import stateicons
+        try:
+            stateicons.update(romfs, j["steps"])
+        except Exception:                      # never let the icons stop a league change
+            pass
     j["files"] = _file_states(romfs)          # what the game files look like after our change
     _store(romfs, j)
 
@@ -145,6 +151,8 @@ def outside_changes(romfs: str) -> list[str]:
     j = load(romfs)
     if not j["steps"]:
         return []
+    if j.get("unfinished"):                    # our own rebuild stopped part-way: not another tool's change
+        return ["(the last rebuild stopped part-way: rebuild again)"]
     if "files" not in j:                       # recorded before 0.9.1: check whether the changes are visibly missing
         return _missing(romfs, j["steps"])
     now = _file_states(romfs)
@@ -169,12 +177,57 @@ def mark_current(romfs: str) -> None:
     """Accept the files as they are now (after a rebuild or a restore)."""
     j = load(romfs)
     j["files"] = _file_states(romfs)
+    j.pop("unfinished", None)
     _store(romfs, j)
 
 
 def reset(romfs: str, name: str = "") -> None:
-    """After the game files are back to stock: an empty, complete journal."""
+    """After the game files are back to stock: an empty, complete journal. The journal it replaces is kept
+    (leagues/<key>-<time>.json), so a rebuild that fails part-way never loses the league."""
+    old = load(romfs)
+    if old.get("steps"):
+        import time
+        keep = _path(romfs)[:-5] + "-" + time.strftime("%Y%m%d-%H%M%S") + ".json"
+        with open(keep, "w", encoding="utf-8") as f:
+            json.dump(old, f, indent=2)
     _store(romfs, {"name": name, "game_folder": romfs, "steps": [], "complete": True})
+
+
+def is_unfinished(romfs: str) -> bool:
+    return bool(load(romfs).get("unfinished"))
+
+
+def keep_unfinished(romfs: str, steps: list[dict], name: str) -> None:
+    """A rebuild or load stopped part-way: record the whole league again (the files are only partly there, so the
+    app shows the files as changed and offers Rebuild league once the problem is fixed)."""
+    j = load(romfs)
+    j.update({"name": name, "steps": steps, "unfinished": True, "files": _file_states(romfs)})
+    _store(romfs, j)
+
+
+def kept_versions(romfs: str) -> list[str]:
+    """Journals kept by reset(), newest first."""
+    base = os.path.basename(_path(romfs))[:-5]
+    folder = os.path.dirname(_path(romfs))
+    return sorted((os.path.join(folder, f) for f in os.listdir(folder) if f.startswith(base + "-")), reverse=True)
+
+
+def borrowed(romfs: str) -> list[int]:
+    """Slots wearing uniforms they were left with (a club with none of its own moved there), until a choice is made."""
+    return sorted(load(romfs).get("borrowed", []))
+
+
+def flag_uniforms(romfs: str, add=(), remove=(), perm: dict[int, int] | None = None) -> None:
+    """Update the borrowed-uniform marks: perm (new slot -> old slot) moves them with teams, then add/remove."""
+    j = load(romfs)
+    marks = set(j.get("borrowed", []))
+    if perm:
+        to = {s: t for t, s in perm.items()}
+        marks = {to.get(m, m) for m in marks}
+    marks |= set(add)
+    marks -= set(remove)
+    j["borrowed"] = sorted(marks)
+    _store(romfs, j)
 
 
 def rename(romfs: str, name: str) -> None:
@@ -190,7 +243,7 @@ def export(romfs: str, name: str, app_version: str) -> dict:
             "complete": j.get("complete", False), "steps": compact(j["steps"])}
 
 
-OPS = ("teams", "branding", "realign", "farm", "clubswap")
+OPS = ("pack", "teams", "branding", "realign", "farm", "clubswap", "levelswap")
 
 
 def check(preset: dict) -> list[dict]:

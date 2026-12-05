@@ -243,6 +243,52 @@ def assign(romfs: str, wanted: dict) -> dict:
     return out
 
 
+LEVEL_ORDER = ("aaa", "aa", "a")
+
+
+def level_swap(romfs: str, a: int, b: int) -> dict:
+    """Two minor-league clubs at different levels trade places: name, logos, colours, park and (where both have
+    them) uniforms move; each slot keeps its players, parent and league. Single-A clubs have no uniforms in the
+    game (their games are only simulated), so when one side is Single-A the uniforms stay where they are."""
+    la, lb = level_of(a), level_of(b)
+    if not la or not lb:
+        raise ValueError("Pick two minor-league clubs.")
+    if la == lb:
+        raise ValueError("Those clubs are at the same level: choose the club in that team's farm system instead.")
+    perm = {a: b, b: a}
+    rosters = _rel(romfs, ROSTER_FILES)
+    if not rosters:
+        raise FileNotFoundError("The game's roster files (FRONTEND/STATS) weren't found.")
+    art = _art_files(romfs)
+    unis = [r for r in (U.UNIS, U.RULES) if os.path.exists(os.path.join(romfs, *r))]
+    dbs = {}
+    for rel in rosters:
+        with open(os.path.join(romfs, *rel), "rb") as f:
+            dbs[rel] = LE90File(f.read())
+    prof = dbs[rosters[0]].table("D_TEAM_PROF")
+    names = {i: f"{prof.rows[i]['CITY_NAME']} {prof.rows[i]['TEAM_NAME']}".strip() for i in (a, b)}
+    for db in dbs.values():
+        move_identities(db, perm)
+    dest = gamefiles.backup(romfs, rosters + art + unis)
+    for rel, db in dbs.items():
+        path = os.path.join(romfs, *rel)
+        with open(path + ".tmp", "wb") as f:
+            f.write(db.raw)
+        os.replace(path + ".tmp", path)
+    out = {"a": names[a], "b": names[b], "levels": (LEVEL_NAMES[la], LEVEL_NAMES[lb]), "backup": dest}
+    if art:
+        out["logos"] = move_logos(os.path.join(romfs, *LOGO_DIR), perm)
+    out["uniforms"] = 0
+    if unis:
+        up, _ = U.paths(romfs)
+        have = {int(u.get("gameid", -1)) for u in U.load(up).get("uniforms", [])}
+        if a in have and b in have:
+            out["uniforms"] = move_uniforms(romfs, perm)
+        else:
+            out["uniforms"] = -1
+    return out
+
+
 def org_perm(a: int, b: int) -> dict[int, int]:
     """Affiliate slots of MLB teams a and b, exchanged (for realignment)."""
     perm = {}

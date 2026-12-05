@@ -151,12 +151,38 @@ block height from the image height). `fmlib/texdecode.py` decodes it for the app
 
 ## Other team files (Confirmed)
 
-- **Rally names**: `COMMON.NSW_EN`, section hash `0x80657B75`, 30 strings in slot order (`^e^` is ™); edited in
-  place within each string's space.
+- **Team codes in image names**: the logo packs use `cws` for the White Sox, but the cap insignia files
+  (`TEAMBRANDING_3/4.TEX`, `cap_left_chw`, `cap_right_chw`) use `chw`; `logos.ALIASES` lists such names so
+  club swaps, "Logos from" and realigns reach them.
+- **Rally names**: `COMMON.NSW_EN`, section hash `0x80657B75`, 30 strings in slot order (`^e^` is ™). The file is
+  `IFF0ASSH`: file size at 0x0C, section count at 0x20, a table of 16-byte entries from 0x30 (hash, then the
+  section's file offset as u64 at +8), then the sections back to back: `VOIDASS0`, hash, payload size, payload.
+  The rally payload is a 0x28-byte header (count at +0), 8-byte string offsets from the payload start, and the
+  zero-ended strings, padded to 16 bytes. Since 1.3 the section is rebuilt for any name length (up to 24 bytes)
+  and the later sections' offsets and the file size are updated; rebuilding with the same names gives back the
+  identical file.
+- **Uniform textures**: `NSW/UNIFORMS/<uniform_path>/<ASSET>/` with `CAPHELMET.TEX` (cap, helmet, helmet
+  letters and numbers), `PANTS.TEX` (pants, socks) and `UNIFORM.TEX` (jersey, sleeves, t-shirt, long sleeves,
+  letters, numbers, jacket; colour and normal maps). `uniform_path` and `assetname` (home, away, alt1, copa…) come
+  from each `MLBUNIS.JSON` entry. Triple-A paths are `AAA/<CODE>`, Double-A `AA/<CODE>`; the game has none for
+  Single-A. The Single-A pack adds `A/<CODE>` home and away entries (new ids after the highest) and folders,
+  recorded as added files so restoring stock removes them.
+- **Shipped uniform art** (`fmlib/data/singlea/<CODE>/<FOLDER>/<FILE>.unipatch`, made by `tools/make_unipatch.py`):
+  per changed entry, its description (0x60-0x13F) and all its image data; applied by appending the data and
+  pointing the entry at it (`fmlib/unipatch.py`). `uniforms.json` lists extra uniforms (e.g. `alth`, unitype 1,
+  started from the home set). Textures are written by `fmlib/texwrite.py` (BC1/BC3/BC7 mode 6/RGBA8, every mip
+  level, LZ4); a chunk-0-only entry holds every level.
 - **Uniforms**: `FRONTEND/UNIFORMS/MLBUNIS.JSON` (`gameid`) and `MLBUNIRULES.JSON` (`teamid`) are keyed by slot.
+- **Ballpark pictures**: `STADIUMSELECT.TEX` and `STADIUMLOGOS.TEX` name their images after the park code, which for
+  MLB parks is the team code (COL, LAA). They belong to the park, so realigning leaves them alone (before 1.3.0's fix,
+  realigning crossed them: picking Angel Stadium showed Coors).
 - **Videos and bat weights**: `CROSS/MOVIES/{BACKGROUND,PRESENTATION,SCOREBAR}/…_<CODE>.BK2` and
   `NSW/OBJECTS/BATWEIGHTS/BATWEIGHT_<CODE>.TEX` (codes as in the game, `WSH` for Washington).
-- **Franchise Home background colour** isn't in any data file; it stays with the slot.
+- **Franchise Home / team select background colour** isn't in any data file; it stays with the slot.
+- **State icons**: `NSW/UI/ART/TEXTURES/TEAMBRANDING_2.TEX`, `stateicon_<state>` (19 states, 128x128 BC7). The game
+  picks one by slot (no data field), several slots share one, so League Builder blanks them all once teams move
+  (all-zero BC7 blocks are the reserved mode: transparent).
+- **Pins** (`PINS.TEX`, `TEAMBRANDING_1.TEX`, `pin_<code>`): the gold pin of the selected team on the team select wheel.
 
 ## League files (`.league`; `.showleague` before 1.0)
 

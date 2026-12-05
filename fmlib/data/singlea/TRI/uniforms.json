@@ -1,0 +1,8 @@
+{
+  "club": "Tri-City Dust Devils",
+  "base": {
+    "home": {"frontnumplace": 1},
+    "away": {"frontnumplace": 1}
+  },
+  "extra": []
+}

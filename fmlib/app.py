@@ -111,14 +111,16 @@ class State:
         out["teams"] = [t.__dict__ | {"full": t.full, "level": t.level()} for t in r.teams.teams]
         out["branding"] = branding_info(romfs, r.teams.teams)
         from . import farm
-        league.ensure(romfs)
         j = league.load(romfs)
         out["league"] = {"name": j.get("name", ""), "complete": j.get("complete", False),
                          "outside": league.outside_changes(romfs),
-                         "steps": [x.get("label", x.get("op")) for x in j["steps"]]}
+                         "steps": [x.get("label", x.get("op")) for x in j["steps"]],
+                         "borrowed": j.get("borrowed", [])}
         from . import logoview
         out["logo_version"] = logoview.version(romfs)
-        out["farm"] = {"levels": list(farm.LEVELS), "names": farm.LEVEL_NAMES, "affiliates": farm.AFFILIATES}
+        from . import singlea
+        out["farm"] = {"levels": list(farm.LEVELS), "names": farm.LEVEL_NAMES, "affiliates": farm.AFFILIATES,
+                       "pack": singlea.installed(romfs), "pack_slots": singlea.pack_slots(romfs)}
         return out
 
     def edit_team(self, index: int, changes: dict) -> dict:
@@ -167,6 +169,8 @@ class State:
             return {"error": f"Close the game first ({running} is running)."}
         r = realign.swap(romfs, a, b)
         league.record(romfs, {"op": "realign", "a": a, "b": b}, f"Realign: {r['a']} and {r['b']} swap places")
+        from . import farm as _farm
+        league.flag_uniforms(romfs, perm={a: b, b: a} | _farm.org_perm(a, b))
         return {"ok": True, **r}
 
     def farm(self, wanted: dict) -> dict:
@@ -182,11 +186,18 @@ class State:
                  for lv, picks in wanted.items() for m, c in picks.items()
                  if farm.AFFILIATES[lv][int(m)] != int(c)]
         r = farm.assign(romfs, wanted)
+        perm = {}
+        for lv, picks in wanted.items():
+            for m, c in picks.items():
+                if farm.AFFILIATES[lv][int(m)] != int(c):
+                    perm[farm.AFFILIATES[lv][int(m)]] = int(c)
+        if perm:
+            league.flag_uniforms(romfs, perm=perm)
         if r.get("moved"):
             league.record(romfs, {"op": "farm", "wanted": wanted}, "Farm systems: " + "; ".join(moves))
         return {"ok": True, **r}
 
-    def restore(self) -> dict:
+    def restore(self, keep_added: bool = False) -> dict:
         from . import gamefiles
         romfs = audio.find_romfs(self.settings.get("game_folder", ""))
         if not romfs:
@@ -194,7 +205,7 @@ class State:
         running = game_running()
         if running:
             return {"error": f"Close the game first ({running} is running)."}
-        files = gamefiles.restore_stock(romfs)
+        files = gamefiles.restore_stock(romfs, keep_added)
         league.reset(romfs, league.load(romfs).get("name", ""))
         league.mark_current(romfs)
         return {"ok": True, "files": files}
@@ -210,10 +221,41 @@ class State:
         r = clubswap.swap(romfs, mlb, club)
         league.record(romfs, {"op": "clubswap", "mlb": mlb, "club": club},
                       f"Relocation swap: {r['mlb']} and {r['club']} ({r['level']})")
+        if r.get("uniforms") == -1:
+            league.flag_uniforms(romfs, add=[mlb])
+        else:
+            league.flag_uniforms(romfs, perm={mlb: club, club: mlb})
+        return {"ok": True, **r}
+
+    def level_swap(self, a: int, b: int) -> dict:
+        from . import farm
+        romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+        if not romfs:
+            return {"error": "Set your game folder in Settings first."}
+        running = game_running()
+        if running:
+            return {"error": f"Close the game first ({running} is running)."}
+        r = farm.level_swap(romfs, a, b)
+        league.record(romfs, {"op": "levelswap", "a": a, "b": b},
+                      f"Level swap: {r['a']} ({r['levels'][0]}) and {r['b']} ({r['levels'][1]})")
+        if r.get("uniforms") == -1:
+            league.flag_uniforms(romfs, add=[x for x in (a, b) if farm.level_of(x) != "a"])
+        else:
+            league.flag_uniforms(romfs, perm={a: b, b: a})
         return {"ok": True, **r}
 
     def run_step(self, step: dict) -> dict:
         op = step.get("op")
+        if op == "pack":
+            from . import singlea
+            romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+            if step.get("name") != "singlea":
+                return {"error": f"Unknown pack {step.get('name')!r}."}
+            r = singlea.install(romfs)
+            league.record(romfs, {"op": "pack", "name": "singlea"}, "Single-A uniform pack")
+            return {"ok": True, **r}
+        if op == "levelswap":
+            return self.level_swap(int(step["a"]), int(step["b"]))
         if op == "clubswap":
             return self.club_swap(int(step["mlb"]), int(step["club"]))
         if op == "teams":
@@ -230,8 +272,8 @@ class State:
         for n, step in enumerate(steps, 1):
             try:
                 out = self.run_step(step)
-            except (OSError, ValueError, KeyError, TypeError) as e:
-                out = {"error": str(e)}
+            except Exception as e:                       # report it; never stop half-way without saying so
+                out = {"error": f"{type(e).__name__}: {e}"}
             if out.get("error"):
                 return {"error": f"Step {n} ({step.get('label', step.get('op'))}) failed: {out['error']}. "
                                  f"The first {n - 1} steps were applied.", "applied": n - 1}
@@ -249,13 +291,16 @@ class State:
         if running:
             return {"error": f"Close the game first ({running} is running)."}
         j = league.load(romfs)
-        on_top = not j["steps"] or bool(league.outside_changes(romfs))
+        on_top = not j["steps"] or (bool(league.outside_changes(romfs)) and not j.get("unfinished"))
         if not on_top:
-            r = self.restore()
+            r = self.restore(keep_added=any(x.get("op") == "pack" for x in steps))
             if r.get("error"):
                 return r
         league.reset(romfs, str(preset.get("name", "")))
         r = self._replay(steps)
+        if r.get("error"):
+            league.keep_unfinished(romfs, steps, str(preset.get("name", "")))
+            return r
         league.mark_current(romfs)
         return r | {"name": preset.get("name", ""), "on_top": on_top}
 
@@ -269,16 +314,45 @@ class State:
             return {"error": f"Close the game first ({running} is running)."}
         name = league.load(romfs).get("name", "")
         steps = league.without(romfs, index)
-        r = self.restore()
+        r = self.restore(keep_added=any(x.get("op") == "pack" for x in steps))
         if r.get("error"):
             return r
         league.reset(romfs, name)
         out = self._replay(steps)
+        if out.get("error"):
+            league.keep_unfinished(romfs, steps, name)
+            return out
+        league.mark_current(romfs)
+        return out
+
+    def set_pack(self, on: bool) -> dict:
+        """Add or take out the Single-A uniform pack: back to stock, the pack first, then every change again."""
+        romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+        if not romfs:
+            return {"error": "Set your game folder in Settings first."}
+        running = game_running()
+        if running:
+            return {"error": f"Close the game first ({running} is running)."}
+        j = league.load(romfs)
+        steps = [x for x in j["steps"] if x.get("op") != "pack"]
+        if on:
+            steps = [{"op": "pack", "name": "singlea", "label": "Single-A uniform pack"}] + steps
+        r = self.restore(keep_added=on)
+        if r.get("error"):
+            return r
+        league.reset(romfs, j.get("name", ""))
+        out = self._replay(steps)
+        if out.get("error"):
+            league.keep_unfinished(romfs, steps, j.get("name", ""))
+            return out
         league.mark_current(romfs)
         return out
 
     def rebuild_league(self) -> dict:
-        """After another tool reset the game files: make every recorded change again on top of them."""
+        """After another tool rewrote some game files (Mod the Show Manager's Apply writes whole packs: stock plus
+        its mods): those files become the new base, every other file goes back to stock, and every recorded change
+        is made again on top. Files this app added (the Single-A pack) stay."""
+        from . import gamefiles
         romfs = audio.find_romfs(self.settings.get("game_folder", ""))
         if not romfs:
             return {"error": "Set your game folder in Settings first."}
@@ -289,8 +363,17 @@ class State:
         steps = [{k: v for k, v in x.items() if k != "label"} | {"label": x.get("label", "")} for x in j["steps"]]
         if not steps:
             return {"error": "No changes recorded to rebuild."}
+        # files another tool rewrote become the new base; after our own unfinished rebuild there are none to keep
+        outside = [] if league.is_unfinished(romfs) else [tuple(f.split("/")) for f in league.outside_changes(romfs)]
+        adopted = gamefiles.adopt_as_stock(romfs, outside)
+        r = self.restore(keep_added=True)
+        if r.get("error"):
+            return r
         league.reset(romfs, j.get("name", ""))
-        r = self._replay(steps)
+        r = self._replay(steps) | {"adopted": adopted}
+        if r.get("error"):
+            league.keep_unfinished(romfs, steps, j.get("name", ""))
+            return r
         league.mark_current(romfs)
         return r
 
@@ -367,7 +450,7 @@ def _short_label(label: str) -> str:
 
 def _fresh(save) -> bool:
     """A new franchise: first season (SEASONYEAR 0) and no games played. A franchise at spring training of a later
-    season also has no games, but it's only changed when asked (Franchise tab)."""
+    season also has no games, but it's only changed when asked (Settings → Franchise under way)."""
     g = save.db.table("D_GAME_OPTIONS").rows[0]
     if g.get("SEASONYEAR", 0) != 0:
         return False
@@ -467,6 +550,7 @@ def _franchises(self) -> dict:
             p = FR.phase(s)
             names = FR.teams(s)
             out.append({"folder": slot, "label": s.label, "phase": MODES.get(p["mode"], f"Phase {p['mode']}"),
+                        "under_way": bool(s.db.table("D_GAME_OPTIONS").rows[0].get("SEASONYEAR", 0)),
                         "games": p["games"], "ready": p["ready"], "teams": names[:30],
                         "user": names[p["user"]] if p["user"] is not None and p["user"] < len(names) else ""})
         except (SaveError, OSError, ValueError, KeyError) as e:
@@ -512,23 +596,44 @@ def _franchise_realign(self, folder: str, a: int, b: int) -> dict:
     """Swap two teams (with their farm systems) in a franchise and in the game files together."""
     from . import franchise as FR
     romfs, s = self._open_franchise(folder)
-    pending = FR.relocate(s, Rosters(romfs).dbs[0])
-    if pending:
-        return {"error": "This franchise doesn't match the league yet (" + ", ".join(
-            f"{c['before']} → {c['after']}" for c in pending[:3]) + "). Update the franchise first, then realign."}
-    from .save import FranchiseSave
-    s = FranchiseSave(s.folder)                       # the check above changed it in memory
     before = FR.nicknames(s)
+    pending = FR.relocate(s, Rosters(romfs).dbs[0])   # carry in edits not yet in the franchise, so both line up
     r = FR.realign(s, a, b)
+    backup = s.backup(backup_root())
+    FR.relabel(s, before)
     files = self.realign(a, b)
     if files.get("error"):
         return files
-    backup = s.backup(backup_root())
-    FR.relabel(s, before)
-    s.write()
-    return {"ok": True, **r, "label": s.label, "backup": backup, "files": files}
+    try:
+        s.write()
+    except Exception as e:                            # keep the save and the game files matched
+        from . import realign as RG
+        RG.swap(romfs, a, b)
+        league.record(romfs, {"op": "realign", "a": a, "b": b}, "Realign undone: the franchise couldn't be saved")
+        return {"error": f"The franchise couldn't be saved ({e}). Nothing was changed: the game files were swapped back."}
+    from .save import FranchiseSave as _FS
+    check = FR.teams(_FS(s.folder))
+    if check[a] != r["b"] or check[b] != r["a"]:
+        return {"error": "The franchise didn't take the swap. Restore it from " + backup + " and tell the developer."}
+    return {"ok": True, **r, "carried": len(pending), "label": s.label, "backup": backup, "files": files}
 
 
+def _under_way(self) -> list[str]:
+    """Franchises past their first season in the save folder (the Realign tab wouldn't move their players)."""
+    from .save import FranchiseSave
+    root = self.settings.get("save_root", "")
+    out = []
+    for slot in franchise_slots(root) if root and os.path.isdir(root) else []:
+        try:
+            s = FranchiseSave(slot)
+            if s.db.table("D_GAME_OPTIONS").rows[0].get("SEASONYEAR", 0):
+                out.append(s.label)
+        except (SaveError, OSError, ValueError, KeyError):
+            pass
+    return out
+
+
+State.under_way = _under_way
 State.franchises = _franchises
 State._open_franchise = _open_franchise
 State.franchise_update = _franchise_update
@@ -550,7 +655,10 @@ def _branding(self, body: dict) -> dict:
     if out.get("ok"):
         teams = Rosters(romfs).teams.teams
         other = teams[int(value)].full if action == "uniforms" else ""
+        if action == "uniset":
+            other = out.get("label", "")
         what = {"logos": f"logos from {value}", "uniforms": f"uniforms swapped with {other}",
+                "uniset": f"{other} uniforms" + (" as alternates" if isinstance(value, dict) and value.get("mode") == "add" else ""),
                 "rally": f'rally name "{value}"', "calls": "broadcast fixed"}.get(action, action)
         team = teams[slot].full
         league.record(romfs, {"op": "branding", "index": slot, "action": action, "value": value}, f"{team}: {what}")
@@ -564,7 +672,17 @@ def _branding_do(romfs: str, slot: int, action, value) -> dict:
         return {"ok": True, "message": f"{len(done)} logo images now show the {value.upper()} logo."}
     if action == "uniforms":
         mu, mr = branding.swap_uniforms(romfs, slot, int(value))
+        league.flag_uniforms(romfs, remove=[slot, int(value)])
         return {"ok": True, "message": f"Swapped {mu} uniforms and {mr} wear rules."}
+    if action == "uniset":
+        v = value if isinstance(value, dict) else {}
+        r = branding.use_uniform_set(romfs, slot, int(v.get("src", -1)), str(v.get("mode", "")))
+        if v.get("mode") == "replace":
+            league.flag_uniforms(romfs, remove=[slot])
+        how = "are now its home and road" if v.get("mode") == "replace" else "were added as alternates"
+        return {"ok": True, "label": r["label"],
+                "message": f"{r['added']} {r['label']} uniforms {how}." +
+                           (f" Its {r['rules']} special-day wear rules were removed." if r["rules"] else "")}
     if action == "rally":
         text = branding.set_rally(romfs, slot, str(value))
         return {"ok": True, "message": f'The matchup screen now says "Go, {text.replace("^e^", "")}!"'}
@@ -633,7 +751,8 @@ def branding_info(romfs: str, teams) -> dict:
             srcs.append(src | {"label": label, "level": level})
         srcs.sort(key=lambda s: (LEVEL_ORDER.index(s["level"]) if s["level"] in LEVEL_ORDER else 99, s["label"]))
         out["logo_sources"] = srcs
-        out["uniforms"] = branding.uniform_sets(romfs)
+        out["uniforms"] = {k: v for k, v in branding.uniform_sets(romfs).items() if k in branding.FRANCHISE_SLOTS}
+        out["uniform_sources"] = branding.uniform_set_sources(romfs)
         out["rally"] = branding.rally_names(romfs)
     except (OSError, ValueError) as e:
         out["error"] = str(e)
@@ -679,7 +798,7 @@ def make_handler(state: State):
             if self.path in ("/", "/index.html"):
                 with open(UI, "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
-            if self.path.split("?")[0] in ("/icon", "/banner"):
+            if self.path.split("?")[0] in ("/icon", "/banner", "/cats"):
                 path = asset_file(self.path.split("?")[0][1:])
                 if not path:
                     return self._send(404, b"", "image/png")
@@ -729,6 +848,8 @@ def make_handler(state: State):
                                 _set_save_root(state, root)
                         if "auto_parks" in body:
                             state.settings["auto_parks"] = bool(body["auto_parks"])
+                        if "franchise" in body:
+                            state.settings["franchise"] = str(body["franchise"] or "")
                         if body.get("theme") in ("dark", "light", "cb"):
                             state.settings["theme"] = body["theme"]
                         old_game = state.settings.get("game_folder", "")
@@ -782,7 +903,15 @@ def make_handler(state: State):
                     if self.path == "/api/franchise/realign":
                         return self._send(200, state.franchise_realign(str(body.get("folder", "")), int(body["a"]), int(body["b"])))
                     if self.path == "/api/realign":
+                        if not body.get("confirmed"):
+                            under_way = state.under_way()
+                            if under_way:
+                                return self._send(200, {"under_way": under_way})
                         return self._send(200, state.realign(int(body["a"]), int(body["b"])))
+                    if self.path == "/api/pack":
+                        return self._send(200, state.set_pack(bool(body.get("on"))))
+                    if self.path == "/api/levelswap":
+                        return self._send(200, state.level_swap(int(body["a"]), int(body["b"])))
                     if self.path == "/api/farm":
                         return self._send(200, state.farm(body.get("wanted", {})))
                     if self.path == "/api/teams":

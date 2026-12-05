@@ -1,0 +1,11 @@
+{
+  "club": "Everett AquaSox",
+  "base": {
+    "home": {"frontnumplace": 1},
+    "away": {"frontnumplace": 1}
+  },
+  "extra": [
+    {"asset": "alth", "from": "home", "unitype": 1, "dpy_name": "Alt Blue", "set": {"frontnumplace": 0}},
+    {"asset": "alt2h", "from": "home", "unitype": 1, "dpy_name": "Alt Navy", "set": {"frontnumplace": 0}}
+  ]
+}

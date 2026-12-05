@@ -1,0 +1,7 @@
+{
+  "club": "Eugene Emeralds",
+  "extra": [
+    {"asset": "alth", "from": "home", "unitype": 1, "dpy_name": "Alt Green"},
+    {"asset": "bph", "from": "home", "unitype": 6, "dpy_name": "Batting Practice"}
+  ]
+}

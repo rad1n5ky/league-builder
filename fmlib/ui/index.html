@@ -59,6 +59,8 @@
   input:disabled, select:disabled { opacity: .45; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .tag { font-size: 10px; padding: 1px 6px; border-radius: 9px; margin-left: 6px; vertical-align: 1px; }
+  .nouni { color: var(--bad) !important; }
+  .nouni-mark { color: var(--bad); font-size: 11px; margin-left: 6px; white-space: nowrap; }
   .tag.t { background: var(--tagt-bg); color: var(--tagt); } .tag.u { background: var(--tagu-bg); color: var(--warn); }
   button.primary { margin-top: 18px; width: 100%; background: var(--accent); color: var(--onaccent); border: 0; border-radius: 6px; padding: 9px; font-size: 16px; text-transform: uppercase; cursor: pointer; }
   button.second { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; font: inherit; cursor: pointer; white-space: nowrap; }
@@ -88,8 +90,9 @@
   .dim { color: var(--dim); } .changed { color: var(--warn); }
   .check { display: flex; gap: 8px; align-items: center; margin-top: 14px; color: var(--text); font-size: 13px; }
   .check input { width: auto; }
-  #ver { position: fixed; right: 12px; bottom: 10px; font-size: 12px; color: var(--dim); background: var(--panel);
-         border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; z-index: 5; }
+  #ver { position: fixed; right: 12px; bottom: 8px; font-size: 12px; color: var(--dim); z-index: 5;
+         display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
+  #ver .cats { width: 75px; height: 50px; display: block; }
   details summary { cursor: pointer; color: var(--text); margin: 8px 0; }
   ol.steps { margin: 4px 0 10px; padding-left: 22px; color: var(--dim); font-size: 13px; max-height: 240px; overflow: auto; }
   [hidden] { display: none !important; }
@@ -147,6 +150,16 @@
   @media (max-width: 1600px) { .farmgrid { grid-template-columns: 1fr; } }
   @media (max-width: 1100px) { .setgrid { grid-template-columns: 1fr; } }
   @media (max-width: 1000px) { .teamsgrid { grid-template-columns: 1fr; } .teamsgrid #editor { grid-column: 1; grid-row: auto; order: -1; } }
+  #frbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 16px;
+           background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  #frbar .lbl { font-family: "Team", "Segoe UI", sans-serif; text-transform: uppercase; letter-spacing: .04em; color: var(--blue); font-size: 15px; }
+  #frbar select { width: auto; min-width: 280px; margin: 0; }
+  #frbar .chip { font-size: 12px; padding: 3px 10px; border-radius: 12px; background: var(--panel2); color: var(--dim); white-space: nowrap; }
+  #frbar .chip.ok { color: var(--tagt); } #frbar .chip.wait { color: var(--warn); }
+  #frbar .pend { font-size: 13px; color: var(--dim); }
+  #frbar .grow { flex: 1; }
+  #frbar details { flex-basis: 100%; font-size: 13px; }
+  #frbar details ol { margin: 6px 0 0; }
   .watch { font-size: 12px; color: var(--dim); white-space: nowrap; max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
   .watch::first-letter { font-size: 14px; }
   .watch.ok { color: var(--tagt); } .watch.wait { color: var(--warn); } .watch.busy { color: var(--blue); }
@@ -163,7 +176,7 @@
   .msg.outside details { margin-top: 6px; }
   h1 .by { font-family: "Segoe UI", system-ui, sans-serif; font-size: 12px; text-transform: none; letter-spacing: 0; color: var(--dim); font-weight: 400; margin-left: 6px; }
   #appbanner { height: 40px; width: auto; max-width: 320px; object-fit: contain; vertical-align: middle; }
-  #appicon { width: 30px; height: 30px; object-fit: contain; vertical-align: -6px; margin-right: 10px; }
+  #appicon { width: 44px; height: 44px; object-fit: cover; vertical-align: middle; margin-right: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); }
   /* light theme: keep the header dark so a white banner shows, and give the (often white) team logos a dark tile */
   :root[data-theme="light"] header { background: #1C241E; }
   :root[data-theme="light"] header h1, :root[data-theme="light"] nav button.on { color: #F3F7F4; }
@@ -178,27 +191,25 @@
 <body>
 <div id="busy" hidden><div class="bar"></div><span>Working…</span></div>
 <header>
-  <h1 id="brand"><img id="appbanner" src="/banner" alt="League Builder" hidden
-        onload="this.hidden=false; document.getElementById('brandtext').hidden=true; document.getElementById('appicon').remove()"><img
-        id="appicon" src="/icon" alt="" hidden onload="this.hidden=false"><span id="brandtext">League Builder <span class="by">by rad1n5ky</span></span></h1>
+  <h1 id="brand"><img id="appicon" src="/icon" alt="" hidden onload="this.hidden=false"><img id="appbanner" src="/banner" alt="League Builder" hidden
+        onload="this.hidden=false; document.getElementById('brandtext').hidden=true"><span id="brandtext">League Builder <span class="by">by rad1n5ky</span></span></h1>
   <span class="save" id="saveLabel"></span>
   <nav>
-    <button data-tab="teams" class="on">Teams</button>
+    <button data-tab="teams" class="on">MLB</button>
     <button data-tab="realign">Realign</button>
     <button data-tab="farm">Farm systems</button>
-    <button data-tab="franchise">Franchise</button>
     <button data-tab="settings">Settings</button>
   </nav>
   <span id="watch" class="watch off" title="">●</span>
   <button id="launch" disabled>Launch game</button>
 </header>
 <main>
+  <div id="frbar"></div>
   <div id="outside"></div>
   <div id="flash"></div>
   <section id="teams"></section>
   <section id="realign" hidden></section>
   <section id="farm" hidden></section>
-  <section id="franchise" hidden></section>
   <section id="settings" hidden></section>
 </main>
 <div id="ver"></div>
@@ -244,11 +255,12 @@ function setTheme(t) {
 async function load() {
   S = await api("/api/state");
   if (S.settings?.theme) setTheme(S.settings.theme);
-  $("#ver").textContent = "v" + S.version;
-  $("#saveLabel").textContent = S.teams ? "Sets up your league for new franchises and between seasons" : "";
+  $("#ver").innerHTML = `<img class="cats" src="/cats" alt=""><span>v${esc(S.version)}</span>`;
+  $("#saveLabel").textContent = S.teams ? "League setup for new franchises and new seasons" : "";
   if (S.error) flash(S.error, "bad"); else flash("");
   renderOutside();
   renderTeams(); renderRealign(); renderFarm(); renderFranchise(); renderSettings(); renderLaunch();
+  if (S.teams && S.settings?.save_root) { if (FR.list == null) loadFranchises(); else checkFranchise(); }
   api("/api/status").then(st => { S.watch = st.watch; renderWatch(st.watch); });
   if (S.error) show("settings");
 }
@@ -260,7 +272,7 @@ function renderOutside() {
     (for example Mod the Show Manager's Apply) since your last change here, so some or all of your league's changes may be gone.
     <button class="primary slim" id="o_rebuild">Rebuild league</button>
     <details><summary>Which files?</summary><ol class="steps">${L.outside.map(f => `<li>${esc(f)}</li>`).join("")}</ol>
-    <p class="note">Rebuild makes your ${L.steps.length} recorded change${L.steps.length === 1 ? "" : "s"} again on top of the files as they are now, so the other tool's mods stay.
+    <p class="note">Rebuild makes your ${L.steps.length} recorded change${L.steps.length === 1 ? "" : "s"} again: the files the other tool rewrote are kept as the base, so its mods stay, and the rest start from stock.
       Use it right after applying mods in the other tool.</p></details></div>`;
   $("#o_rebuild").onclick = async () => {
     if (!confirm(`Make your ${L.steps.length} recorded changes again on top of the current game files?`)) return;
@@ -294,7 +306,6 @@ function show(tab) {
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   show(b.dataset.tab);
-  if (b.dataset.tab === "franchise" && FR.list == null) loadFranchises();
 });
 
 const parkOf = t => t.park === 65535 ? (t.index < 30 ? t.index : null) : t.park;
@@ -316,7 +327,8 @@ function renderTeams() {
   const table = (from, cls) => {
     const rows = S.teams.slice(from, from + 15).map(t => `${t.index % 5 === 0 ? `<tr class="grp"><td colspan="4">${esc(S.divisions[t.index / 5])}</td></tr>` : ""}
       <tr class="click ${selected === t.index ? "sel" : ""} ${t.index in pending ? "pend" : ""}" data-i="${t.index}">
-        <td class="lg">${logo(t.index)}</td><td class="ab">${esc(t.short)}</td><td class="name">${esc(t.full)}</td>
+        <td class="lg">${logo(t.index)}</td><td class="ab">${esc(t.short)}</td><td class="name ${uniNote(t.index) ? "nouni" : ""}"
+          title="${esc(uniNote(t.index))}">${esc(t.full)}${uniNote(t.index) ? `<span class="nouni-mark">●</span>` : ""}</td>
         <td>${parkSelect(t)}</td>
       </tr>`).join("");
     return `<div class="card ${cls}"><table><tbody>${rows}</tbody></table></div>`;
@@ -391,6 +403,20 @@ function editor(t) {
     <button class="primary" id="e_save">Save team</button>
     ${relocation(t)}`;
 }
+// Uniform warnings. The game has no uniforms or parks for Single-A clubs (their games are only simulated), so a
+// Single-A club moved up wears borrowed uniforms, and a team moved down to Single-A has uniforms that go unused.
+function uniNote(i) {
+  const U = S.branding?.uniforms;
+  if (!U || !S.farm) return "";
+  const lv = i < 30 ? "mlb" : S.farm.levels.find(l => S.farm.affiliates[l].includes(i));
+  const wears = U[i];
+  if (lv === "a") return wears && !(S.farm.pack_slots || []).includes(i)
+    ? `Single-A games aren't shown in the game, so the ${wears} uniforms go unused here` : "";
+  if (!wears) return "No uniforms: the game has none for this club. Pick a team's uniforms in its editor.";
+  if ((S.league?.borrowed || []).includes(i))
+    return `Wears the ${wears} uniforms it was left with (the game has none of its own for it). Pick uniforms in its editor.`;
+  return "";
+}
 function clubOptions() {
   const F = S.farm;
   if (!F) return "";
@@ -409,14 +435,25 @@ function relocation(t) {
   const wearing = B.uniforms[t.index] ?? "?";
   const uniOpts = Object.entries(B.uniforms).filter(([slot]) => +slot !== t.index)
     .sort((a, b) => a[1].localeCompare(b[1])).map(([slot, n]) => `<option value="${slot}">${esc(n)}</option>`).join("");
+  const uniSetOpts = Object.entries((B.uniform_sources || []).reduce((g, x) => ((g[x.group] ??= []).push(x), g), {}))
+    .map(([grp, xs]) => `<optgroup label="${esc(grp)}">${xs.map(x => `<option value="${x.gid}">${esc(x.label)} (${x.count})</option>`).join("")}</optgroup>`).join("");
   const rally = B.rally[t.index] || {text: "", max: 0};
   return `<h3>Relocation</h3>
     <p class="note">These show up everywhere in this install (every mode and franchise) as soon as you launch the game.</p>
     <label>Logos from <span class="tag t">tested</span></label>
     <div class="pickrow"><img class="logo mid gone" id="b_logoprev" alt=""><select id="b_logos"><option value="">Choose a team…</option>${logoOpts}</select><button class="second" data-act="logos">Apply</button></div>
-    <label>Uniforms (now: ${esc(wearing)}) <span class="tag t">tested</span></label>
+    <label class="${uniNote(t.index) ? "nouni" : ""}" title="${esc(uniNote(t.index))}">Uniforms (now: ${esc(B.uniforms[t.index] ?? "none")})
+      <span class="tag t">tested</span></label>
+    ${uniNote(t.index) ? `<p class="note nouni">${esc(uniNote(t.index).replace(/ Pick (a team's )?uniforms in its editor\./, " Pick a team's uniforms here (it's a two-way swap)."))}</p>` : ""}
     <div class="inline"><select id="b_uniforms"><option value="">Choose a team…</option>${uniOpts}</select><button class="second" data-act="uniforms">Swap</button></div>
     <p class="note">Swaps the two teams' uniforms both ways; swap again to undo.</p>
+    <label>Uniforms from another set <span class="tag u">in testing</span></label>
+    <div class="inline"><select id="b_uniset"><option value="">Choose a set…</option>${uniSetOpts}</select>
+      <select id="b_unimode"><option value="replace">as its home and road</option><option value="add">as alternates</option></select>
+      <button class="second" id="b_unisetgo">Use</button></div>
+    <p class="note">World Baseball Classic, mini battles, Negro Leagues and college sets. The team gets copies; the set
+      keeps its own. As home and road, the team's own uniforms stay as alternates and its special-day uniforms stop. Undo it
+      by removing the change in Settings.</p>
     <label>Rally name: "Go, ___!" on the matchup screen <span class="tag t">tested</span></label>
     <div class="inline"><input id="b_rally" maxlength="${rally.max}" value="${esc(rally.text)}"><button class="second" data-act="rally">Save</button></div>
     <p class="note">Up to ${rally.max} characters; add ^e^ for ™.</p>
@@ -442,11 +479,28 @@ function wireEditor() {
     const club = +$("#b_club").value;
     if (!$("#b_club").value) return flash("Choose a club first.");
     const c = S.teams[club];
+    const single = S.farm?.affiliates.a?.includes(club);
     if (!confirm(`Swap ${t.full} and ${c.full}?\n\n${t.full} becomes ${c.full} (name, logos, uniforms, park); ` +
-                 `${c.full} becomes ${t.full}. Rosters stay where they are.`)) return;
+                 `${c.full} becomes ${t.full}. Rosters stay where they are.` +
+                 (single ? `\n\n${c.full} is a Single-A club. The game has no uniforms or ballpark for Single-A clubs (their games are only ` +
+                   `simulated), so in the majors it keeps ${t.full} uniforms until you pick others, and needs a home park. ` +
+                   `${t.full} uniforms go unused while it's in Single-A.` : ""))) return;
     const r = await api("/api/clubswap", {mlb: t.index, club});
     await load();
-    flash(r.error || `${r.mlb} and ${r.club} swapped identities.` + (r.rally ? ` Rally name: "Go, ${r.rally}!"` : " Set the rally name below; the nickname didn't fit."), r.error ? "bad" : "ok");
+    flash(r.error || `${r.mlb} and ${r.club} swapped identities.` + (r.rally ? ` Rally name: "Go, ${r.rally}!"` : " Set the rally name below.") +
+      (r.uniforms === -1 ? ` The game has no uniforms for ${r.club}, so the team keeps ${r.mlb} uniforms; pick others with Uniforms below.` : ""), r.error ? "bad" : "ok");
+  };
+  const us = $("#b_unisetgo");
+  if (us) us.onclick = async () => {
+    const src = $("#b_uniset").value, mode = $("#b_unimode").value;
+    if (!src) return flash("Choose a set first.");
+    const name = $("#b_uniset").selectedOptions[0].text.replace(/ \(\d+\)$/, "");
+    if (!confirm(mode === "replace" ? `Make ${name} uniforms the ${t.full}' home and road?\n\nTheir own uniforms stay as alternates; their special-day uniforms (spring training, holidays) stop.`
+                                    : `Add ${name} uniforms to the ${t.full} as alternates?`)) return;
+    us.disabled = true; us.textContent = "Working…";
+    const r = await api("/api/branding", {index: t.index, action: "uniset", value: {src: +src, mode}});
+    await load();
+    flash(r.error || r.message, r.error ? "bad" : "ok");
   };
   $("#e_kind").onchange = () => { $("#e_park").innerHTML = parkOptions($("#e_kind").value, parkOf(t)); };
   document.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => {
@@ -483,6 +537,8 @@ function renderRealign() {
   el.innerHTML = `<div class="realign">
     <div class="card">
       <h2>Realign</h2>
+      <p class="dim">${realignTarget() ? `Applies to <b>${esc(realignTarget().label)}</b> and the game files: each team takes its players, farm
+        system, staff, finances, draft position and history.` : `Applies to the game files, for new franchises.`} Change it in the franchise bar above.</p>
       <p class="pickhint dim">${hint}</p>
       <div class="divgrid league">${divs.map(({d, teams}) => `<div><h3>${esc(S.divisions[d])}</h3>${
         teams.map(t => `<div class="pickteam ${pick === t.index ? "picked" : ""}" data-i="${t.index}">${logo(t.index)}${esc(t.full)}</div>`).join("")}</div>`).join("")}</div>
@@ -493,7 +549,9 @@ function renderRealign() {
       <p class="dim">Divisions belong to places in the league, so a team moves by swapping places with another team.
         Everything goes with it: name, park, logos, uniforms, broadcast, players, coaches and its whole farm system.</p>
       <p class="note">Swap the same two teams again to undo. The Franchise Home background colour stays with the place.</p>
-      <p class="note">This sets up new franchises. For a franchise already under way, realign on the Franchise tab between seasons, which moves the players in the save too.</p>
+      <p class="note">With NEW FRANCHISE picked in the franchise bar, the swap changes the game files, so franchises created
+        afterwards start with it. With a franchise picked (at spring training, before any games), the teams swap inside it
+        too, with their players, contracts, staff, finances, draft position and history. The save is backed up first.</p>
     </div>
   </div>`;
   el.querySelectorAll(".pickteam").forEach(d => d.onclick = async () => {
@@ -503,10 +561,26 @@ function renderRealign() {
     pick = null;
     const ta = S.teams[a].full, tb = S.teams[b].full;
     const da = S.divisions[Math.floor(a / 5)], db = S.divisions[Math.floor(b / 5)];
-    if (!confirm(`Swap ${ta} and ${tb}?\n\n${ta} → ${db}\n${tb} → ${da}`)) { renderRealign(); return; }
+    const fr = realignTarget();
+    if (!confirm(`Swap ${ta} and ${tb}${fr ? ` in ${fr.label}` : ""}?\n\n${ta} → ${db}\n${tb} → ${da}` +
+                 (fr ? "\n\nTheir farm systems, players and history move too. The game files are realigned as well, and the save is backed up first." +
+                       (FR.preview?.changes?.length ? `\n\nThe ${FR.preview.changes.length} change${FR.preview.changes.length === 1 ? "" : "s"} waiting in the franchise bar are carried in at the same time.` : "")
+                     : ""))) { renderRealign(); return; }
     $(".pickhint").textContent = `Swapping ${ta} and ${tb}…`;
     el.querySelectorAll(".pickteam").forEach(x => x.style.pointerEvents = "none");
-    const r = await api("/api/realign", {a, b});
+    if (fr) {
+      const r = await api("/api/franchise/realign", {folder: fr.folder, a, b});
+      await load(); await loadFranchises(); show("realign");
+      return flash(r.error || `${r.a} and ${r.b} swapped places in ${r.label} (${r.players} players moved${
+        r.carried ? `; ${r.carried} other change${r.carried === 1 ? "" : "s"} carried in too` : ""}). Load it in the game to play on.`, r.error ? "bad" : "ok");
+    }
+    let r = await api("/api/realign", {a, b});
+    if (r.under_way) {
+      if (!confirm(`This install has a franchise under way (${r.under_way.join(", ")}).\n\nWith NEW FRANCHISE picked, Realign only changes the game files, ` +
+                   "so that franchise's players wouldn't move. To realign it, cancel and pick it in the franchise bar (at spring training).\n\n" +
+                   "Realign the game files only (for new franchises)?")) { renderRealign(); return; }
+      r = await api("/api/realign", {a, b, confirmed: true});
+    }
     await load(); show("realign");
     if (r.error) return flash(r.error, "bad");
     flash(`${r.a} and ${r.b} swapped places.`, "ok");
@@ -524,24 +598,53 @@ function renderFarm() {
   const changed = levels.flatMap(lv => cur[lv].map((c, m) => c !== F.affiliates[lv][m] ? `${lv}${m}` : null)).filter(Boolean);
   const dirtyRow = m => levels.some(lv => cur[lv][m] !== F.affiliates[lv][m]);
   const clubs = lv => F.affiliates[lv].map(i => S.teams[i]).sort((a, b) => a.full.localeCompare(b.full));
-  const sel = (lv, m) => `<div class="club">${logo(cur[lv][m])}<select class="rowpark" data-lv="${lv}" data-m="${m}">${clubs(lv).map(t =>
-    `<option value="${t.index}" ${t.index === cur[lv][m] ? "selected" : ""}>${esc(t.full)}</option>`).join("")}</select></div>`;
+  const others = lv => levels.filter(o => o !== lv).map(o => `<optgroup label="${esc(F.names[o])}: trade levels">${clubs(o).map(t =>
+    `<option value="${t.index}">${esc(t.full)} (${esc(S.teams[parentOf(t.index)].short)})</option>`).join("")}</optgroup>`).join("");
+  const sel = (lv, m) => `<div class="club" title="${esc(uniNote(cur[lv][m]))}">${logo(cur[lv][m])}<select class="rowpark ${uniNote(cur[lv][m]) ? "nouni" : ""}" data-lv="${lv}" data-m="${m}"><optgroup label="${esc(F.names[lv])}">${clubs(lv).map(t =>
+    `<option value="${t.index}" ${t.index === cur[lv][m] ? "selected" : ""}>${esc(t.full)}</option>`).join("")}</optgroup>${others(lv)}</select></div>`;
   const half = from => S.teams.slice(from, from + 15).map(t => `${t.index % 5 === 0 ? `<tr class="grp"><td colspan="${levels.length + 2}">${esc(S.divisions[t.index / 5])}</td></tr>` : ""}
     <tr class="${dirtyRow(t.index) ? "pend" : ""}">
       <td class="lg">${logo(t.index)}</td><td class="name">${esc(t.full)}</td>
       ${levels.map(lv => `<td>${sel(lv, t.index)}</td>`).join("")}</tr>`).join("");
   const head = `<thead><tr><th></th><th>Team</th>${levels.map(lv => `<th>${esc(F.names[lv])}</th>`).join("")}</tr></thead>`;
   el.innerHTML = `<div class="topbar">
-      <p class="dim" style="margin:0;flex:1" ${changed.length ? "hidden" : ""}>Pick each team's minor-league clubs. Choosing a club that belongs to another team swaps the two.
-        Each team keeps its own prospects; a club takes its name, logos, uniforms and park with it and plays in the league of the team it joins.</p>
+      <p class="dim" style="margin:0;flex:1" ${changed.length ? "hidden" : ""}>Pick each team's minor-league clubs. Choosing a club that belongs to another team swaps the two;
+        choosing one from another level (lower in the list) trades the two clubs' levels straight away.
+        Each team keeps its own prospects; a club takes its name, logos, uniforms and park with it and plays in the league of the team it joins.
+        <span class="nouni">Red</span>: uniforms that go unused (a team moved down to Single-A, whose games are only simulated), or a club
+        moved up from Single-A that still needs uniforms picked. Ordinary Single-A clubs have no uniforms and aren't marked. Hover for details.</p>
       <div class="savebar" ${changed.length ? "" : "hidden"}><span>Farm system changes not saved</span>
         <button class="second" id="f_discard">Discard</button><button class="primary slim" id="f_save">Save all</button></div></div>
     <div class="farmgrid">
       <div class="card"><table class="farm">${head}<tbody>${half(0)}</tbody></table></div>
       <div class="card"><table class="farm">${head}<tbody>${half(15)}</tbody></table></div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <h3 style="margin-top:0">Single-A uniform pack ${F.pack ? '<span class="tag t">installed</span>' : ""}</h3>
+      <p class="dim">The game has no uniforms for Single-A clubs (their games are only simulated). The pack gives all 30 a home and a
+        road uniform, so a club moved up has its own. They start as a copy of the parent team's Double-A uniforms; put your own art
+        in <code>romfs\NSW\UNIFORMS\A\&lt;club code&gt;\HOME</code> and <code>AWAY</code> (CAPHELMET.TEX, PANTS.TEX, UNIFORM.TEX), for example
+        with Mod the Show Manager. Adding or removing the pack rebuilds the league from stock with the pack first.</p>
+      <button class="second" id="pk_go">${F.pack ? "Remove the pack" : "Add the Single-A uniform pack"}</button>
     </div>`;
+  $("#pk_go").onclick = async () => {
+    const on = !F.pack;
+    if (!confirm((on ? "Add the Single-A uniform pack?" : "Remove the Single-A uniform pack?") +
+                 `\n\nThe game files go back to stock, ${on ? "the pack goes in, " : ""}and your ${S.league?.steps?.length || 0} recorded changes are made again. ` +
+                 "Mods from other tools in the same files are reset too: apply them again afterwards, then Rebuild league." +
+                 (on ? "" : "\n\nYour own art in the pack's folders is moved to the backups folder."))) return;
+    $("#pk_go").disabled = true; $("#pk_go").textContent = on ? "Adding…" : "Removing…";
+    const r = await api("/api/pack", {on});
+    await load(); show("farm");
+    flash(r.error || (on ? "Single-A uniform pack added; every Single-A club now has home and road uniforms." : "Single-A uniform pack removed."), r.error ? "bad" : "ok");
+  };
   el.querySelectorAll("select[data-lv]").forEach(s => s.onchange = () => {
     const lv = s.dataset.lv, m = +s.dataset.m, club = +s.value;
+    if (!F.affiliates[lv].includes(club)) {           // a club from another level: trade the two clubs' levels
+      if (changed.length) { renderFarm(); return flash("Save or discard the farm system changes first, then trade levels.", "bad"); }
+      levelSwap(F.affiliates[lv][m], club).then(done => { if (!done) renderFarm(); });
+      return;
+    }
     const next = farmPend ?? Object.fromEntries(levels.map(l => [l, [...F.affiliates[l]]]));
     const other = next[lv].indexOf(club);
     next[lv][other] = next[lv][m];          // the team that had this club gets this team's old one
@@ -561,86 +664,113 @@ function renderFarm() {
   };
 }
 
-let FR = {list: null, folder: null, preview: null};    // Franchise tab
+async function levelSwap(a, b) {   // two clubs at different levels trade places; false if not done
+    const F = S.farm, levels = F.levels;
+    const lvOf = i => levels.find(l => F.affiliates[l].includes(i));
+    if (lvOf(a) === lvOf(b)) { flash("Those clubs are at the same level.", "bad"); return false; }
+    const ta = S.teams[a].full, tb = S.teams[b].full;
+    const single = [a, b].map(i => lvOf(i) === "a" ? S.teams[i].full : null).filter(Boolean);
+    if (!confirm(`Swap ${ta} (${F.names[lvOf(a)]}) and ${tb} (${F.names[lvOf(b)]})?\n\n${ta} → ${F.names[lvOf(b)]}, ${
+          F.names[lvOf(b)]} affiliate of the ${S.teams[parentOf(b)].full}\n${tb} → ${F.names[lvOf(a)]}, affiliate of the ${S.teams[parentOf(a)].full}` +
+        (single.length ? `\n\nThe game has no uniforms or ballparks for Single-A clubs (their games are only simulated), so the uniforms stay where ` +
+          `they are and the club moving up plays in that place's park until you change it.` : ""))) return false;
+    const r = await api("/api/levelswap", {a, b});
+    await load(); show("farm");
+    flash(r.error || `${r.a} and ${r.b} traded levels (${r.logos ?? 0} logo images${r.uniforms === -1 ? "; uniforms stayed put: a Single-A club has none" : `, ${r.uniforms} uniform entries`}).`, r.error ? "bad" : "ok");
+    return true;
+}
+
+function parentOf(i) {
+  const F = S.farm;
+  for (const lv of F.levels) { const m = F.affiliates[lv].indexOf(i); if (m >= 0) return m; }
+  return 0;
+}
+let FR = {list: null, folder: null, preview: null, checking: false};    // franchise bar
+function realignTarget() {        // the franchise Realign changes too: the one in the bar, if it's at spring training
+  const f = Array.isArray(FR.list) ? FR.list.find(x => x.folder === FR.folder) : null;
+  return f && !f.error && f.under_way && f.ready ? f : null;
+}
 async function loadFranchises() {
   const r = await api("/api/franchise/list", {});
   FR.list = r.error ? {error: r.error} : r.franchises;
-  if (!r.error && !r.franchises.some(f => f.folder === FR.folder)) FR.folder = r.franchises[0]?.folder ?? null;
+  if (FR.folder === null) FR.folder = S.settings?.franchise || "";
+  if (Array.isArray(FR.list) && FR.folder && !FR.list.some(f => f.folder === FR.folder)) FR.folder = "";
   FR.preview = null;
-  renderFranchise();
+  renderFranchise(); renderRealign();
+  checkFranchise();
+}
+async function checkFranchise() {   // what Update franchise would change, refreshed after every change
+  const f = Array.isArray(FR.list) ? FR.list.find(x => x.folder === FR.folder) : null;
+  if (!f || f.error || !f.ready) { FR.preview = null; renderFranchise(); return; }
+  FR.checking = true; renderFranchise();
+  FR.preview = await api("/api/franchise/update", {folder: FR.folder, apply: false});
+  FR.checking = false; renderFranchise();
 }
 function renderFranchise() {
-  const el = $("#franchise");
-  if (!S.teams) { el.innerHTML = ""; return; }
-  const list = FR.list;
-  const f = Array.isArray(list) ? list.find(x => x.folder === FR.folder) : null;
-  const status = !f ? "" : f.error ? `<p class="msg bad">${esc(f.error)}</p>`
-    : f.ready ? `<p class="msg ok">${esc(f.phase)}, no games played: ready for changes.</p>`
-    : `<p class="msg">${esc(f.phase)}${f.games ? `, ${f.games} games played` : ""}. Changes can be made at spring training of the
-        next season, before any games: sim there, save, close the game, then press Refresh.</p>`;
-  const teams = f?.teams || [];
-  const teamSel = id => `<select id="${id}">${teams.map((t, i) => `<option value="${i}">${esc(t)} (${esc(S.divisions[Math.floor(i / 5)])})</option>`).join("")}</select>`;
+  const el = $("#frbar");
+  if (!el) return;
+  if (!S.teams) { el.hidden = true; return; }
+  el.hidden = false;
+  const nfiles = S.branding?.changed_files || 0;
+  const restore = `<button class="second slim" id="fr_restore" ${nfiles ? "" : "disabled"} title="${nfiles
+    ? `${nfiles} game file${nfiles === 1 ? " differs" : "s differ"} from stock. Puts back the game's stock teams, logos, uniforms, text and broadcast and clears the league record; franchise saves aren't touched.`
+    : "This install's game files are all stock."}">Restore stock files</button>`;
+  const list = Array.isArray(FR.list) ? FR.list : [];
+  const f = list.find(x => x.folder === FR.folder);
+  const chip = !f ? `<span class="chip">Changes apply to the game files, for new franchises</span>`
+    : f.error ? `<span class="chip wait">${esc(f.error)}</span>`
+    : f.ready ? `<span class="chip ok">${esc(f.phase)}, no games played: ready</span>`
+    : `<span class="chip wait" title="Changes go in at spring training of the next season, before any games: sim there, save, close the game, then press Refresh.">${
+        esc(f.phase)}${f.games ? `, ${f.games} games` : ""}: changes wait for spring training</span>`;
   const prev = FR.preview;
-  const prevHtml = !prev ? "" : prev.error ? `<p class="msg bad">${esc(prev.error)}</p>`
-    : !prev.changes.length ? `<p class="dim">This franchise already matches the league.</p>`
-    : `<ol class="steps">${prev.changes.map(c => `<li>${esc(c.before)}${c.after !== c.before ? ` → <b>${esc(c.after)}</b>` : ""}${
-        c.park ? ` · park ${esc(c.park[0])} → ${esc(c.park[1])}` : ""}</li>`).join("")}</ol>
-       ${prev.applied ? `<p class="note">Done. Backup: ${esc(prev.backup)}</p>` : `<button class="primary" id="fr_apply">Update franchise</button>`}`;
-  el.innerHTML = `<div class="setgrid"><div class="card">
-      <h2>Franchise</h2>
-      <p class="dim">Change a franchise that's already under way, between seasons. The game's schedule and divisions belong
-        to places in the league, and last season is kept in each team's history.</p>
-      ${list?.error ? `<p class="msg bad">${esc(list.error)}</p>` : ""}
-      <label>Franchise</label>
-      <div class="inline"><select id="fr_pick" ${Array.isArray(list) && list.length ? "" : "disabled"}>${Array.isArray(list) ? list.map(x =>
-        `<option value="${esc(x.folder)}" ${x.folder === FR.folder ? "selected" : ""}>${esc(x.label)}</option>`).join("") : ""}</select>
-        <button class="second" id="fr_refresh">${list ? "Refresh" : "Find franchises"}</button></div>
-      ${Array.isArray(list) && !list.length ? `<p class="dim">No franchises in the save folder yet.</p>` : ""}
-      ${status}
-      <h3>Relocate, rename, club swaps and farm systems</h3>
-      <p class="dim">Make the changes on the Teams and Farm systems tabs as usual, then bring the franchise in line with
-        them: names, cities, abbreviations and home parks. Players, records and history stay put.</p>
-      <button class="second" id="fr_check" ${f?.ready ? "" : "disabled"}>Check what changes</button>
-      <div id="fr_prev">${prevHtml}</div>
-    </div><div class="card">
-      <h3 style="margin-top:0">Realign</h3>
-      <p class="dim">Swap two teams' places in the league, inside the franchise and in the game files together. Each team takes
-        its players and contracts, farm system, coaches, scouts, finances, draft position and history with it, and plays its new
-        place's schedule. If you control one of them, you keep controlling it.</p>
-      <div class="row2"><div><label>Team</label>${teamSel("fr_a")}</div><div><label>Swaps places with</label>${teamSel("fr_b")}</div></div>
-      <button class="primary" id="fr_swap" ${f?.ready ? "" : "disabled"}>Swap in franchise</button>
-      <p class="note">Do this here rather than on the Realign tab once a franchise is under way: the Realign tab only changes the
-        game files, so the franchise's players wouldn't move. The save is backed up first. Swap the same two again to undo.</p>
-    </div></div>`;
-  $("#fr_refresh").onclick = loadFranchises;
-  const pk = $("#fr_pick");
-  if (pk) pk.onchange = () => { FR.folder = pk.value; FR.preview = null; renderFranchise(); };
-  if ($("#fr_b")) $("#fr_b").value = teams.length > 1 ? "1" : "0";
-  $("#fr_check").onclick = async () => {
-    FR.preview = await api("/api/franchise/update", {folder: FR.folder, apply: false});
-    renderFranchise();
+  let pend = "", details = "";
+  if (f && f.ready) {
+    if (FR.checking) pend = `<span class="pend">Checking…</span>`;
+    else if (prev?.error) pend = `<span class="pend" style="color:var(--bad)">${esc(prev.error)}</span>`;
+    else if (prev && !prev.changes.length) pend = `<span class="pend" style="color:var(--tagt);font-size:18px" title="This franchise matches the league">✓</span>`;
+    else if (prev) {
+      const n = prev.changes.length;
+      pend = `<span class="pend"><b>${n} change${n === 1 ? "" : "s"}</b> to carry in</span>
+              <button class="primary slim" id="fr_apply">Update franchise</button>`;
+      details = `<details><summary>What changes</summary><ol class="steps">${prev.changes.map(c => `<li>${esc(c.before)}${
+        c.after !== c.before ? ` → <b>${esc(c.after)}</b>` : ""}${c.park ? ` · park ${esc(c.park[0])} → ${esc(c.park[1])}` : ""}</li>`).join("")}</ol></details>`;
+    }
+  }
+  if (!S.settings?.save_root) {
+    el.innerHTML = `<span class="lbl">Franchise</span><span class="chip">Set the game save folder in Settings to pick a franchise</span>
+      <span class="grow"></span>${restore}`;
+  } else el.innerHTML = `<span class="lbl">Franchise</span>
+    <select id="fr_pick" title="The franchise you're changing between seasons">
+      <option value="">NEW FRANCHISE</option>
+      ${list.map(x => `<option value="${esc(x.folder)}" ${x.folder === FR.folder ? "selected" : ""}>${esc(x.label)}</option>`).join("")}
+    </select>
+    ${chip}<span class="grow"></span>${pend}
+    <button class="second slim" id="fr_refresh" title="Look for franchises again (after playing or saving in the game)">Refresh</button>
+    ${restore}
+    ${FR.list?.error ? `<span class="pend">${esc(FR.list.error)}</span>` : ""}
+    ${details}`;
+  if ($("#fr_refresh")) $("#fr_refresh").onclick = loadFranchises;
+  $("#fr_restore").onclick = async () => {
+    if (!confirm(`Put back the game's stock teams, logos, uniforms, text and broadcast (${nfiles} file${nfiles === 1 ? "" : "s"})?\n\n` +
+                 "The league record is cleared too, so export the league file first if you want to keep it. Franchise saves aren't touched.")) return;
+    const r = await api("/api/restore", {});
+    await load();
+    flash(r.error || `Restored ${r.files.length} game files.`, r.error ? "bad" : "ok");
+  };
+  if ($("#fr_pick")) $("#fr_pick").onchange = async () => {
+    FR.folder = $("#fr_pick").value; FR.preview = null;
+    await api("/api/settings", {franchise: FR.folder}); S.settings.franchise = FR.folder;
+    renderFranchise(); renderRealign(); checkFranchise();
   };
   const ap = $("#fr_apply");
   if (ap) ap.onclick = async () => {
-    if (!confirm(`Update ${f.label} with these ${FR.preview.changes.length} changes? The save is backed up first.`)) return;
+    if (!confirm(`Update ${f.label} with these ${prev.changes.length} changes? The save is backed up first.`)) return;
     ap.disabled = true; ap.textContent = "Updating…";
     const r = await api("/api/franchise/update", {folder: FR.folder, apply: true});
-    FR.preview = r; renderFranchise();
     flash(r.error || `Franchise updated: ${r.changes.length} team${r.changes.length === 1 ? "" : "s"}. Load it in the game to play on.`, r.error ? "bad" : "ok");
-  };
-  $("#fr_swap").onclick = async () => {
-    const a = +$("#fr_a").value, b = +$("#fr_b").value;
-    if (a === b) return flash("Pick two different teams.", "bad");
-    const da = S.divisions[Math.floor(a / 5)], db = S.divisions[Math.floor(b / 5)];
-    if (!confirm(`Swap ${teams[a]} and ${teams[b]} in ${f.label}?\n\n${teams[a]} → ${db}\n${teams[b]} → ${da}\n\n` +
-                 "Their farm systems move too. The game files are realigned as well, and the save is backed up first.")) return;
-    $("#fr_swap").disabled = true; $("#fr_swap").textContent = "Swapping…";
-    const r = await api("/api/franchise/realign", {folder: FR.folder, a, b});
-    await load(); await loadFranchises(); show("franchise");
-    flash(r.error || `${r.a} and ${r.b} swapped places in ${r.label} (${r.players} players moved). Load it in the game to play on.`, r.error ? "bad" : "ok");
+    checkFranchise();
   };
 }
-
 function leagueSection() {
   const L = S.league;
   if (!L) return '<p class="dim">Set your game folder to use league files.</p>';
@@ -660,7 +790,7 @@ function leagueSection() {
     <div class="inline"><input id="l_name" value="${esc(L.name)}" placeholder="My league"><button class="second" id="l_export" ${L.steps.length ? "" : "disabled"}>Export</button></div>
     <div style="margin-top:10px;display:flex;gap:8px"><button class="second" id="l_import">Load a league file…</button>
       ${L.steps.length ? `<button class="second" id="l_rebuild" title="After applying mods in another tool">Rebuild league</button>` : ""}</div>
-    <p class="note">Rebuild league makes the recorded changes again on top of the current game files. Use it after applying mods in Mod the Show Manager, which resets the files.</p>
+    <p class="note">Rebuild league puts the game files back to stock (keeping files another tool rewrote since, and the Single-A pack's art) and makes the recorded changes again. Use it after applying mods in Mod the Show Manager, or if the league looks wrong.</p>
     <input type="file" id="l_file" accept=".league,.showleague,.json" hidden>`;
 }
 
@@ -684,14 +814,14 @@ function renderSettings() {
     ${S.branding?.changed_list?.length ? `<details><summary>Show the files</summary><ol class="steps">${S.branding.changed_list.map(f => `<li>${esc(f)}</li>`).join("")}</ol>
       <p class="note">If this install is untouched and these files came from another tool's mods in an earlier install, make this install's copies the stock ones:</p>
       <button class="second" id="s_adopt">These are stock: use this install's copies</button></details>` : ""}
-    <button class="second" id="s_restore" ${S.branding?.changed_files ? "" : "disabled"}>Put back the stock game files</button>
+    <p class="dim">To put back the stock files, use <b>Restore stock files</b> in the franchise bar.</p>
     <p class="dim">Version ${esc(S.version)}. Made for MLB The Show 26 Switch 1.0.20 on the PC port.</p>
   </div><div class="card">
     <h3>Home parks in new franchises</h3>
     <p class="dim">A new franchise starts every team in its usual park, so the home parks set here are written into it
       after it's created. With the save folder set, that happens by itself: create the franchise, close the game, and
       the app sets the parks (if the app wasn't open, it does it the next time you start it). Only franchises that
-      haven't played a game yet are changed; later seasons only from the Franchise tab.</p>
+      haven't played a game yet are changed; later seasons only when you ask (the franchise bar).</p>
     <label>Game save folder (the folder your FRAN… franchise folders are in) ${st.save_root ? '<span class="tag t">watching</span>' : ""}</label>
     <input id="s_root" value="${esc(st.save_root || "")}" placeholder="…\\profile\\save\\…">
     <label class="check"><input type="checkbox" id="s_auto" ${st.auto_parks === false ? "" : "checked"}> Set home parks in new franchises automatically</label>
@@ -778,13 +908,7 @@ function renderSettings() {
     await load(); show("settings");
     flash(r.error || `${r.files.length} stock copies replaced with this install's files.`, r.error ? "bad" : "ok");
   };
-  const rs = $("#s_restore");
-  if (rs) rs.onclick = async () => {
-    if (!confirm("Put back the game's stock teams, logos, uniforms, text and broadcast? Existing franchise saves aren't touched.")) return;
-    const r = await api("/api/restore", {});
-    await load();
-    flash(r.error || `Restored ${r.files.length} game files.`, r.error ? "bad" : "ok");
-  };
+
 }
 load();
 </script>

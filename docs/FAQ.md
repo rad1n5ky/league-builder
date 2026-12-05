@@ -55,6 +55,12 @@ new name; the PA uses the new name where clips exist.
 **After a club swap, the MLB team plays in the old team's park.**
 Minor-league clubs don't have a Major League park, so the slot's usual park stays until you pick one in the editor.
 
+**After a club swap with a Single-A club, the team wears the old MLB team's uniforms.**
+The game has no uniforms for Single-A clubs (Vancouver, Eugene, Everett and so on), so the MLB team keeps the ones
+it had. Add the **Single-A uniform pack** on Farm systems to give every Single-A club its own home and road
+uniforms, or pick another team's with **Uniforms** in the editor. Some clubs come with finished uniforms (the
+[user guide](GUIDE.md) lists them); the rest start as a copy of the Double-A ones for your own art.
+
 **Can I rename or rebrand a minor-league club on its own?**
 Not in League Builder; Mod the Show Manager covers custom rebrands. Clubs can change organisation (Farm systems)
 or trade identities with an MLB team (club swap).
@@ -68,25 +74,36 @@ Yes. A team's farm system goes with it, so its Triple-A, Double-A and Single-A c
 No. Each organisation keeps its own prospects; the club's name, logos, uniforms and park move. Realigning moves
 whole clubs, prospects included.
 
+**Can I move a minor-league club up or down a level?**
+Yes. On Farm systems, pick a club from another level in a team's list (they're listed after its own level's
+clubs): the two clubs trade levels, say Double-A Frisco up to Triple-A and Triple-A Round Rock down. To bring a club up to the majors, use the club swap in an MLB
+team's editor.
+
 **Can I add teams or change the number of divisions or the playoff format?**
 No. 30 teams, six divisions and the playoff format are built into the game program.
 
 **The Franchise Home background colour didn't change.**
 It belongs to the slot, not the team, and can't be changed.
 
+**A moved team's park has the old team's colours in the crowd, and the wrong logo on stadium select.**
+Each MLB ballpark is tied to its original team's position in the game program. The home crowd wears that team's
+colours, and Play Now's stadium select shows the logo of whichever team is in that position now (Angel Stadium's tile
+shows the Rockies if they moved there). Pick by the park picture that appears after choosing a tile. A team's home
+games are still played in its own park. Neither can be changed.
+
 ## Franchises
 
 **Can I change a franchise that's already under way?**
-Yes, between seasons: at spring training, before any games. Make the changes as usual, then use the **Franchise**
-tab (Update franchise, or Swap in franchise to realign). See the [guide](GUIDE.md#workflow-between-seasons).
+Yes, between seasons: at spring training, before any games. Make the changes as usual, then press **Update
+franchise** in the franchise bar at the top. To realign, pick the franchise in the bar and swap on the Realign tab. See the [guide](GUIDE.md#workflow-between-seasons).
 
 **Why only at spring training?**
 That's when the new season is empty and last season is in the history tables. Changing teams mid-season would
 leave the standings and schedule half one way and half the other.
 
-**Should I use the Realign tab or the Franchise tab?**
-Realign tab for new franchises; Franchise tab for a franchise under way. The Realign tab only changes the game
-files, so a running franchise's players wouldn't move.
+**I realigned but the franchise's teams didn't move.**
+The swap went to the game files only (NEW FRANCHISE picked in the franchise bar). Remove that realign step in
+Settings → League file, then realign again with the franchise picked in the bar.
 
 **What happens to a team's history when it relocates?**
 It keeps it, as in a real relocation. When teams realign, each takes its history, players, contracts, staff,
@@ -118,7 +135,8 @@ Names and choices only (a few KB), no game data or custom art, so it's fine to s
 version can load it.
 
 **Mod the Show Manager's Apply wiped my league.**
-Expected: Apply rebuilds the files it manages from stock. Press **Rebuild league** (the banner offers it).
+Expected: Apply rewrites each pack its mods touch from stock, even a mod that changes one image (a Seattle pin
+rewrites the whole pins pack). Press **Rebuild league** (the banner offers it) after every Apply.
 
 **I pointed Mod the Show Manager at the new install and my mods are gone.**
 MTSM keeps mods in `<game folder>\mods`. Copy that folder from the old install.
@@ -129,7 +147,7 @@ stock: use this install's copies** under the file list.
 
 **Can I undo something?**
 Swaps (uniforms, realign, club swaps) undo by swapping again. Anything else: remove the step in Settings → League
-file, or put back the stock game files.
+file, or press **Restore stock files** in the franchise bar.
 
 ## Settings and the rest
 

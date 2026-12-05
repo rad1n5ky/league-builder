@@ -65,6 +65,85 @@ def swap_uniforms_nobackup(romfs: str, a: int, b: int) -> tuple[int, int]:
     return counts
 
 
+FRANCHISE_SLOTS = set(range(30)) | set(range(35, 125))     # MLB and the minor-league clubs a franchise uses
+SET_GROUPS = {"WBC": "World Baseball Classic", "MINIS": "Mini battles", "NLB": "Negro Leagues", "NCAA": "College",
+              "HS": "High school", "EXTRA": "Other", "JETER": "Other", "SKINS": "Other"}
+
+
+def _set_name(name) -> str:
+    """'Cuba Cuba' -> 'Cuba' (national teams repeat the country as city and name)."""
+    w = str(name or "").split()
+    h = len(w) // 2
+    return " ".join(w[:h]) if w and len(w) % 2 == 0 and w[:h] == w[h:] else " ".join(w)
+
+
+def uniform_set_sources(romfs: str) -> list[dict]:
+    """Uniform sets outside the franchise (World Baseball Classic, mini battles, Negro Leagues, college...):
+    [{gid, group, label, count}], grouped and sorted."""
+    up, _ = U.paths(romfs)
+    if not os.path.exists(up):
+        return []
+    sets: dict[int, dict] = {}
+    for u in U.load(up).get("uniforms", []):
+        gid = int(u.get("gameid", -1))
+        if gid < 0 or gid in FRANCHISE_SLOTS or str(u.get("uniform_path", "")).startswith("A/"):
+            continue
+        grp = SET_GROUPS.get(str(u.get("uniform_path", "")).split("/")[0], "Other")
+        e = sets.setdefault(gid, {"gid": gid, "group": grp, "label": _set_name(u.get("teamname")),
+                                  "count": 0})
+        e["count"] += 1
+    order = list(dict.fromkeys(SET_GROUPS.values()))
+    return sorted(sets.values(), key=lambda e: (order.index(e["group"]), e["label"]))
+
+
+def use_uniform_set(romfs: str, slot: int, src: int, mode: str) -> dict:
+    """Give team slot a copy of another uniform set (the source keeps its own; the copies use the same texture
+    folders, so no files are copied). mode "replace": the set becomes the team's home and road and its wear rules go
+    (its own uniforms stay as alternates); mode "add": the set's uniforms are added as alternates."""
+    if mode not in ("replace", "add"):
+        raise ValueError("Choose replace or add.")
+    up, rp = U.paths(romfs)
+    unis, rules = U.load(up), U.load(rp)
+    if src in FRANCHISE_SLOTS:
+        raise ValueError("Pick a set from outside the franchise (for teams, use the swap).")
+    srcs = [u for u in unis["uniforms"] if int(u.get("gameid", -1)) == src]
+    if not srcs:
+        raise ValueError("That uniform set wasn't found.")
+    own = U.owned(unis, slot)
+    abb = own[0]["teamabb"] if own else str(slot)
+    name = own[0].get("teamname", "") if own else ""
+    label = _set_name(srcs[0].get("teamname"))
+    gamefiles.backup(romfs, [U.UNIS, U.RULES])
+    next_id = max(int(u["id"]) for u in unis["uniforms"]) + 1
+    added = []
+    for u in srcs:
+        e = dict(u)              # same uniform_path and assetname: the game loads the set's own texture folders
+        e.update({"gameid": slot, "teamabb": abb, "teamname": name, "id": next_id, "hideInFE": 0})
+        next_id += 1
+        if mode == "add" or u.get("unitype") != 0:
+            e["unitype"] = 1 if u.get("unitype") == 0 else u.get("unitype")
+            e["dpy_name"] = f"{label} {u.get('dpy_name', '')}".strip()
+        added.append(e)
+    if mode == "replace":
+        for u in own:
+            if u.get("unitype") == 0:
+                u["unitype"] = 1
+                u["dpy_name"] = f"Old {u.get('dpy_name', '')}".strip()
+        before = len(rules["uni_rules"])
+        rules["uni_rules"] = [r for r in rules["uni_rules"] if r["teamid"] != slot]
+        dropped = before - len(rules["uni_rules"])
+    else:
+        dropped = 0
+    unis["uniforms"].extend(added)
+    if "count" in unis:
+        unis["count"] = len(unis["uniforms"])
+    if "count" in rules:
+        rules["count"] = len(rules["uni_rules"])
+    U.dump(unis, up)
+    U.dump(rules, rp)
+    return {"added": len(added), "rules": dropped, "label": label}
+
+
 # ---------- rally name ("Go, ___!") ----------
 def _rally_section(d: bytes) -> tuple[int, int, int]:
     """(section start, string base, count) of the rally-name table."""
@@ -77,68 +156,93 @@ def _rally_section(d: bytes) -> tuple[int, int, int]:
     raise ValueError("Couldn't find the team rally names in COMMON.NSW_EN (different game version?)")
 
 
+RALLY_MAX = 24        # characters (bytes) allowed per rally name; the section is rebuilt to fit
+
+
 def rally_names(romfs: str) -> list[dict]:
-    """[{text, max}] for the 30 teams, in slot order. max is how many bytes fit."""
+    """[{text, max}] for the 30 teams, in slot order."""
     path = os.path.join(romfs, *RALLY_FILE)
     if not os.path.exists(path):
         return []
     with open(path, "rb") as f:
         d = f.read()
+    return [{"text": t, "max": RALLY_MAX} for t in _rally_texts(d)]
+
+
+def _rally_texts(d: bytes) -> list[str]:
     s, base, n = _rally_section(d)
-    size = struct.unpack_from("<I", d, s + 0x0C)[0]
     offs = [struct.unpack_from("<Q", d, base + 0x28 + 8 * k)[0] for k in range(n)]
-    out = []
-    for k, o in enumerate(offs):
-        start = base + o
-        end = base + offs[k + 1] if k + 1 < n else base + size
-        text = d[start:d.index(b"\0", start)].decode("utf-8", "replace")
-        out.append({"text": text, "max": end - start - 1})
-    return out
+    return [d[base + o:d.index(b"\0", base + o)].decode("utf-8", "replace") for o in offs]
+
+
+def _rebuild_rally(d: bytes, texts: list[str]) -> bytes:
+    """The language file with the rally-name section rebuilt around new names (any length).
+
+    The file is a header with a table of sections (hash, offset) and the sections back to back; each section is
+    "VOIDASS0", hash, payload size, payload. The rally payload is a 0x28-byte header, a table of 8-byte offsets
+    (from the payload start) and the zero-ended strings, padded to 16 bytes. Sections after it move by the change
+    in size, so their offsets in the header table and the file size in the header are updated."""
+    s, base, n = _rally_section(d)
+    if len(texts) != n:
+        raise ValueError("Wrong number of rally names.")
+    old_size = struct.unpack_from("<I", d, s + 0x0C)[0]
+    table = 0x28
+    strings = bytearray()
+    offs = []
+    first = table + 8 * n
+    for t in texts:
+        offs.append(first + len(strings))
+        strings += t.encode("utf-8") + b"\0"
+    payload = bytearray(d[base:base + table]) + b"".join(struct.pack("<Q", o) for o in offs) + strings
+    payload += b"\0" * (-len(payload) % 16)
+    new_size = len(payload)
+    delta = new_size - old_size
+    out = bytearray(d[:s + 0x0C]) + struct.pack("<I", new_size) + payload + d[base + old_size:]
+    if delta:
+        count = struct.unpack_from("<I", out, 0x20)[0]
+        moved = 0
+        for k in range(count + 1):
+            pos = 0x28 + 16 * k
+            if pos + 8 > s:
+                break
+            off = struct.unpack_from("<Q", out, pos)[0]
+            if base + old_size <= off < len(d) and d[off:off + 8] == b"VOIDASS0":
+                struct.pack_into("<Q", out, pos, off + delta)
+                moved += 1
+        struct.pack_into("<I", out, 0x0C, len(out))
+    check = _rally_texts(bytes(out))
+    if check != texts:
+        raise ValueError("The rally names didn't read back correctly; nothing was changed.")
+    return bytes(out)
 
 
 def _write_rally(romfs: str, values: dict[int, str]) -> None:
     path = os.path.join(romfs, *RALLY_FILE)
     with open(path, "rb") as f:
-        d = bytearray(f.read())
-    s, base, n = _rally_section(bytes(d))
-    names = rally_names(romfs)
+        d = f.read()
+    texts = _rally_texts(d)
     for slot, text in values.items():
-        raw = text.encode("utf-8")
-        start = base + struct.unpack_from("<Q", d, base + 0x28 + 8 * slot)[0]
-        d[start:start + names[slot]["max"]] = raw + b"\0" * (names[slot]["max"] - len(raw))
+        texts[slot] = text
+    out = _rebuild_rally(d, texts)
     with open(path, "wb") as f:
-        f.write(d)
+        f.write(out)
 
 
 def swap_rally_nobackup(romfs: str, a: int, b: int) -> str:
-    """Exchange two teams' rally names where each fits the other's space. Returns what happened."""
+    """Exchange two teams' rally names. Returns what happened."""
     names = rally_names(romfs)
-    ta, tb = names[a]["text"], names[b]["text"]
-    fit_a = len(tb.encode("utf-8")) <= names[a]["max"]
-    fit_b = len(ta.encode("utf-8")) <= names[b]["max"]
-    if fit_a and fit_b:
-        _write_rally(romfs, {a: tb, b: ta})
-        return "swapped"
-    return (f"not swapped: \"{tb if not fit_a else ta}\" doesn't fit; set the rally names in each team's "
-            "Relocation section")
+    _write_rally(romfs, {a: names[b]["text"], b: names[a]["text"]})
+    return "swapped"
 
 
 def set_rally(romfs: str, slot: int, text: str) -> str:
-    path = os.path.join(romfs, *RALLY_FILE)
-    with open(path, "rb") as f:
-        d = bytearray(f.read())
-    s, base, n = _rally_section(bytes(d))
-    names = rally_names(romfs)
     raw = text.strip().encode("utf-8")
     if not raw:
         raise ValueError("The rally name can't be empty.")
-    if len(raw) > names[slot]["max"]:
-        raise ValueError(f"Too long: {names[slot]['max']} characters fit here (^e^ counts as 3).")
-    start = base + struct.unpack_from("<Q", d, base + 0x28 + 8 * slot)[0]
-    d[start:start + names[slot]["max"]] = raw + b"\0" * (names[slot]["max"] - len(raw))
+    if len(raw) > RALLY_MAX:
+        raise ValueError(f"Too long: {RALLY_MAX} characters fit (^e^ counts as 3).")
     gamefiles.backup(romfs, [RALLY_FILE])
-    with open(path, "wb") as f:
-        f.write(d)
+    _write_rally(romfs, {slot: text.strip()})
     return text.strip()
 
 
