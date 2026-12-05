@@ -18,3 +18,12 @@ def test_shared_icon_keeps_its_state_missing_state_blank():
     st[12] = "or"                                # Eugene in the Athletics' place: CA stays for the Dodgers...
     st[22] = "ky"                                # Louisville in Milwaukee's: no Kentucky icon
     assert S.plan(st, HAVE) == {"wi": None}
+
+
+def load_tests(loader, tests, pattern):
+    """Run the plain test functions under unittest too (CI uses unittest discover)."""
+    import unittest
+    for name, fn in sorted(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            tests.addTest(unittest.FunctionTestCase(fn))
+    return tests

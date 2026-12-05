@@ -47,3 +47,12 @@ def test_plan_and_apply():
         assert b.record(0) == b.record(1)
         assert struct.unpack("<IH", b.record(4)) == (250, 0x0100)
         assert b.record(5) == struct.pack("<IH", 105, 0x0200)
+
+
+def load_tests(loader, tests, pattern):
+    """Run the plain test functions under unittest too (CI uses unittest discover)."""
+    import unittest
+    for name, fn in sorted(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            tests.addTest(unittest.FunctionTestCase(fn))
+    return tests
