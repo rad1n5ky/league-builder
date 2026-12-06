@@ -75,9 +75,9 @@ No. Each organisation keeps its own prospects; the club's name, logos, uniforms 
 whole clubs, prospects included.
 
 **Can I move a minor-league club up or down a level?**
-Yes. On the League tab, pick a club from another level in a team's list (they're listed after its own level's
-clubs): the two clubs trade levels, say Double-A Frisco up to Triple-A and Triple-A Round Rock down. To bring a
-club up to the majors, pick it in the MLB team's own dropdown on the same page (club swap).
+Yes. On the League tab, drag the club onto a club at the other level: the two trade levels, say Double-A
+Frisco up to Triple-A and Triple-A Round Rock down. To bring a club up to the majors, drag it onto an MLB team
+(or the team onto it): the two swap. Press **Apply** at the top to make the changes.
 
 **Can I add teams or change the number of divisions or the playoff format?**
 No. 30 teams, six divisions and the playoff format are built into the game program.
@@ -96,7 +96,7 @@ games are still played in its own park. Neither can be changed.
 **Can I change a franchise that's already under way?**
 Yes, between seasons: at spring training, before any games. Make the changes as usual, then press **Update
 franchise** in the franchise bar at the top. To realign, pick the franchise in the bar, then pick the
-other team in a team's dropdown on the League tab. See the [guide](GUIDE.md#workflow-between-seasons).
+drag one team onto the other on the League tab and press **Apply**. See the [guide](GUIDE.md#workflow-between-seasons).
 
 **Why only at spring training?**
 That's when the new season is empty and last season is in the history tables. Changing teams mid-season would

@@ -121,7 +121,7 @@ class State:
         out["logo_version"] = logoview.version(romfs)
         from . import singlea
         out["farm"] = {"levels": list(farm.LEVELS), "names": farm.LEVEL_NAMES, "affiliates": farm.AFFILIATES,
-                       "pack": singlea.installed(romfs), "pack_slots": singlea.pack_slots(romfs)}
+                       "leagues": farm.LEAGUES, "pack": singlea.installed(romfs), "pack_slots": singlea.pack_slots(romfs)}
         return out
 
     def edit_team(self, index: int, changes: dict) -> dict:

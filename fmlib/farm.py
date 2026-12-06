@@ -30,6 +30,20 @@ LEVELS = ("aaa", "aa", "a")
 LEVEL_NAMES = {"aaa": "Triple-A", "aa": "Double-A", "a": "High-A"}
 RANGES = {"aaa": range(35, 65), "aa": range(65, 95), "a": range(95, 125)}
 
+# Each level's leagues and divisions, by place (slot). Triple-A and Double-A follow the roster file's league and
+# division numbers; the game has none for High-A (it only simulates it), so those follow the real leagues.
+LEAGUES = {
+    "aaa": [("il", "International League", [("East", list(range(35, 45))), ("West", list(range(45, 55)))]),
+            ("pcl", "Pacific Coast League", [("East", list(range(55, 60))), ("West", list(range(60, 65)))])],
+    "aa": [("el", "Eastern League", [("Northeast", list(range(65, 71))), ("Southwest", list(range(71, 77)))]),
+           ("sl", "Southern League", [("North", list(range(77, 81))), ("South", list(range(81, 85)))]),
+           ("tl", "Texas League", [("North", list(range(85, 90))), ("South", list(range(90, 95)))])],
+    "a": [("mwl", "Midwest League", [("East", list(range(95, 101))), ("West", list(range(101, 107)))]),
+          ("sal", "South Atlantic League", [("North", [107, 108, 114, 109, 110, 111]),
+                                            ("South", [112, 113, 115, 116, 117, 118])]),
+          ("nwl", "Northwest League", [("", list(range(119, 125)))])],
+}
+
 # MLB slot -> minor-league slot, per level (D_AFFILIATIONS in a new franchise save)
 AFFILIATES = {
     "aaa": [40, 44, 42, 37, 35, 36, 45, 54, 52, 53, 59, 63, 60, 64, 58,
