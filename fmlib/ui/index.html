@@ -153,6 +153,7 @@
   .lgrid .ent .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lgrid .ent.sel { border-color: var(--accent); }
   .lgrid .ent.org { border-color: var(--accent); }
+  .lgrid .ent.sel .nm, .lgrid .ent.org .nm { font-size: 14.5px; font-weight: 600; }
   .lgrid .ent.pend { border-color: var(--warn); }
   .lgrid .ent.dragging { opacity: .4; }
   .lgrid .ent.over { outline: 2px dashed var(--accent); outline-offset: 1px; background: var(--panel2); }
@@ -593,8 +594,8 @@ function renderFarm() {
   const org = m => selected != null && (selected === m || (selected >= 30 && parentOf(selected) === m));
   const entry = slot => {       // a team or club: click to edit, drag onto another to move
     const t = D[slot], m = slot < 30 ? null : parentOf(slot);
-    return `<div class="ent ${t.pend ? "pend" : ""} ${selected === slot ? "sel" : ""} ${m != null && org(m) ? "org" : ""}" draggable="true" data-slot="${slot}"
-      title="${esc(t.full)}: click to edit, drag onto another team to move">${logo(t.logoSlot)}<span class="nm">${esc(t.name)}</span>${
+    return `<div class="ent ${t.pend ? "pend" : ""} ${selected === slot ? "sel" : ""} ${org(m ?? slot) ? "org" : ""}" draggable="true" data-slot="${slot}"
+      title="${esc(t.full)}: click to edit, drag onto another team to move">${logo(t.logoSlot)}<span class="nm">${esc(t.full)}</span>${
       m != null ? `<span class="par" title="${esc(D[m].full)}">${esc(D[m].short)}</span>` : ""}</div>`;
   };
   const mlbBand = [0, 1, 2, 3, 4, 5].map(d => `<div class="cell"><div class="dh">${esc(S.divisions[d])}</div>${[0, 1, 2, 3, 4].map(k => entry(d * 5 + k)).join("")}</div>`).join("");
