@@ -1,0 +1,10 @@
+{
+  "club": "Fort Wayne TinCaps",
+  "base": {
+    "home": {"frontnumplace": 1},
+    "away": {"frontnumplace": 0}
+  },
+  "extra": [
+    {"asset": "alth", "from": "home", "unitype": 1, "dpy_name": "Alt Green", "set": {"home_away": 0, "frontnumplace": 1}}
+  ]
+}

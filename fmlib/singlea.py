@@ -46,14 +46,20 @@ def art(code: str) -> dict:
 
 
 def _patch(dst: str, code: str, folder: str) -> bool:
-    p = os.path.join(DATA, code, folder, os.path.basename(dst).replace(".TEX", ".unipatch"))
-    if not os.path.isfile(p):
+    """Shipped art onto a freshly copied file: a plain cap surface (the parent's cap logo is embroidered into the
+    copied one), then the club's finished uniform if there is one. True if the club's art was applied."""
+    name = os.path.basename(dst).replace(".TEX", ".unipatch")
+    shared = os.path.join(DATA, "_shared", name)
+    p = os.path.join(DATA, code, folder, name)
+    todo = [x for x in (shared, p) if os.path.isfile(x)]
+    if not todo:
         return False
     pack = Pack(dst)
-    with open(p, "rb") as f:
-        unipatch.apply(pack, f.read())
+    for x in todo:
+        with open(x, "rb") as f:
+            unipatch.apply(pack, f.read())
     pack.save()
-    return True
+    return os.path.isfile(p)
 
 
 def _names(romfs: str) -> dict[int, str]:
@@ -75,6 +81,20 @@ def installed(romfs: str) -> bool:
     if not os.path.exists(up):
         return False
     return any(str(u.get("uniform_path", "")).startswith("A/") for u in U.load(up)["uniforms"])
+
+
+def available(romfs: str) -> bool:
+    """Whether the pack can go in: the Double-A uniforms it starts from are there."""
+    up, _ = U.paths(romfs)
+    if not os.path.exists(up):
+        return False
+    unis = U.load(up)
+    for p in range(30):
+        for u in U.owned(unis, farm.AFFILIATES["aa"][p]):
+            src = os.path.join(romfs, *UNI_DIR, *str(u.get("uniform_path", "")).split("/"), str(u.get("assetname", "")).upper())
+            if u.get("unitype") == 0 and all(os.path.isfile(os.path.join(src, f)) for f in FILES):
+                return True
+    return False
 
 
 def install(romfs: str) -> dict:

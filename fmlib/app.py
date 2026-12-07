@@ -21,7 +21,9 @@ from .teams import DIVISIONS, LEAGUES
 
 UI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui", "index.html")
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
-LEAGUE_LOGOS = {f"/league/{k}" for k in ("il", "pcl", "el", "sl", "tl", "mwl", "nwl", "sal")}
+PACK_FIRST = {"/api/branding", "/api/clubswap", "/api/uniimport", "/api/franchise/realign", "/api/realign",
+              "/api/levelswap", "/api/farm", "/api/teams", "/api/team"}
+LEAGUE_LOGOS = {f"/league/{k}" for k in ("il", "pcl", "el", "sl", "tl", "mwl", "nwl", "sal", "milb")}
 ICON_TYPES = {".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon"}
 
 
@@ -198,6 +200,37 @@ class State:
             league.record(romfs, {"op": "farm", "wanted": wanted}, "Farm systems: " + "; ".join(moves))
         return {"ok": True, **r}
 
+    PACK_STEP = {"op": "pack", "name": "singlea", "label": "High-A uniform pack"}
+
+    def _with_pack(self, steps: list[dict]) -> list[dict]:
+        """The High-A uniform pack is always in, first (High-A clubs have no uniforms in the game otherwise)."""
+        romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+        from . import singlea
+        rest = [x for x in steps if x.get("op") != "pack"]
+        return [dict(self.PACK_STEP)] + rest if romfs and singlea.available(romfs) else rest
+
+    def ensure_pack(self) -> dict:
+        """Put the pack in if it isn't (a rebuild: stock, the pack, then every recorded change). {} when nothing to do."""
+        from . import singlea
+        romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+        if not romfs or singlea.installed(romfs) or not singlea.available(romfs) or game_running():
+            return {}
+        return self.set_pack(True)
+
+    def restore_all(self) -> dict:
+        """Restore stock files (the button): stock, then the High-A uniform pack."""
+        r = self.restore(keep_added=False)
+        if r.get("error"):
+            return r
+        steps = self._with_pack([])
+        if steps:
+            out = self._replay(steps)
+            if out.get("error"):
+                return out
+            romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+            league.mark_current(romfs)
+        return r
+
     def restore(self, keep_added: bool = False) -> dict:
         from . import gamefiles
         romfs = audio.find_romfs(self.settings.get("game_folder", ""))
@@ -286,7 +319,7 @@ class State:
         """Load a league file. If this install's own league changes are in place, they're removed first (back to
         stock); if they're gone already (another tool reset the files) or there are none, the league is built on
         top of the files as they are, so other tools' mods are kept."""
-        steps = league.check(preset)
+        steps = self._with_pack(league.check(preset))
         romfs = audio.find_romfs(self.settings.get("game_folder", ""))
         if not romfs:
             return {"error": "Set your game folder in Settings first."}
@@ -317,6 +350,7 @@ class State:
             return {"error": f"Close the game first ({running} is running)."}
         name = league.load(romfs).get("name", "")
         steps = league.without(romfs, index)
+        steps = self._with_pack(steps)
         r = self.restore(keep_added=any(x.get("op") == "pack" for x in steps))
         if r.get("error"):
             return r
@@ -337,9 +371,7 @@ class State:
         if running:
             return {"error": f"Close the game first ({running} is running)."}
         j = league.load(romfs)
-        steps = [x for x in j["steps"] if x.get("op") != "pack"]
-        if on:
-            steps = [{"op": "pack", "name": "singlea", "label": "High-A uniform pack"}] + steps
+        steps = self._with_pack(j["steps"]) if on else [x for x in j["steps"] if x.get("op") != "pack"]
         r = self.restore(keep_added=on)
         if r.get("error"):
             return r
@@ -364,6 +396,7 @@ class State:
             return {"error": f"Close the game first ({running} is running)."}
         j = league.load(romfs)
         steps = [{k: v for k, v in x.items() if k != "label"} | {"label": x.get("label", "")} for x in j["steps"]]
+        steps = self._with_pack(steps)
         if not steps:
             return {"error": "No changes recorded to rebuild."}
         # files another tool rewrote become the new base; after our own unfinished rebuild there are none to keep
@@ -898,10 +931,14 @@ def make_handler(state: State):
                             return self._send(200, {"error": "Couldn't find the game's exe. Check the game folder in Settings."})
                         launch_game(exe)
                         return self._send(200, {"ok": True, "exe": exe})
+                    if self.path in PACK_FIRST:            # the High-A uniform pack goes in before the first change
+                        r = state.ensure_pack()
+                        if r.get("error"):
+                            return self._send(200, r)
                     if self.path == "/api/branding":
                         return self._send(200, state.branding(body))
                     if self.path == "/api/restore":
-                        return self._send(200, state.restore())
+                        return self._send(200, state.restore_all())
                     if self.path == "/api/adopt-stock":
                         from . import gamefiles
                         romfs = audio.find_romfs(state.settings.get("game_folder", ""))

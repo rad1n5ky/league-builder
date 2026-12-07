@@ -1,0 +1,8 @@
+{
+  "club": "Lansing Lugnuts",
+  "base": {
+    "home": {"frontnumplace": 1},
+    "away": {"frontnumplace": 1}
+  },
+  "extra": []
+}

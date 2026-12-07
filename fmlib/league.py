@@ -134,6 +134,11 @@ def record(romfs: str, step: dict, label: str) -> None:
             stateicons.update(romfs, j["steps"])
         except Exception:                      # never let the icons stop a league change
             pass
+    try:                                       # placeholder logos (High-A clubs in LOGO1/4/5) get the teams' own
+        from . import logofill
+        logofill.run(romfs)
+    except Exception:                          # never let the logos stop a league change
+        pass
     j["files"] = _file_states(romfs)          # what the game files look like after our change
     _store(romfs, j)
 

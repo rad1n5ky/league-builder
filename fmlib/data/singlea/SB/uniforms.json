@@ -1,0 +1,11 @@
+{
+  "club": "South Bend Cubs",
+  "base": {
+    "home": {"frontnumplace": 0},
+    "away": {"frontnumplace": 0}
+  },
+  "extra": [
+    {"asset": "alth", "from": "home", "unitype": 1, "dpy_name": "Alt Light Blue", "set": {"home_away": 0, "frontnumplace": 0}},
+    {"asset": "alt2h", "from": "home", "unitype": 1, "dpy_name": "Alt Royal", "set": {"home_away": 0, "frontnumplace": 0}}
+  ]
+}

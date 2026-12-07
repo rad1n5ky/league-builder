@@ -55,11 +55,15 @@ new name; the PA uses the new name where clips exist.
 **After a club swap, the MLB team plays in the old team's park.**
 Minor-league clubs don't have a Major League park, so the slot's usual park stays until you pick one in the editor.
 
-**After a club swap with a High-A club, the team wears the old MLB team's uniforms.**
-The game has no uniforms for High-A clubs (Vancouver, Eugene, Everett and so on), so the MLB team keeps the ones
-it had. Add the **High-A uniform pack** on the League tab to give every High-A club its own home and road
-uniforms, or pick another team's with **Uniforms** in the editor. Some clubs come with finished uniforms (the
-[user guide](GUIDE.md) lists them); the rest start as a copy of the Double-A ones for your own art.
+**The daily calendar shows a Minor League Baseball logo for Eugene, Vancouver and the other High-A clubs.**
+That's the game's placeholder: it has no small logos for High-A clubs. The app replaces them with each club's own
+logo (taken from the game's larger logos) the first time you apply a change on the League tab.
+
+**Where do High-A clubs' uniforms come from?**
+The game has none (Vancouver, Eugene, Everett and so on are only simulated), so League Builder always installs its
+High-A uniform pack: every High-A club gets a home and a road uniform, and brings them when it moves up. Some clubs
+come with finished uniforms (the [user guide](GUIDE.md) lists them); the rest start as a copy of the Double-A ones
+for your own art.
 
 **Can I rename or rebrand a minor-league club on its own?**
 Not in League Builder; Mod the Show Manager covers custom rebrands. Clubs can change organisation (League tab)

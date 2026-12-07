@@ -1,0 +1,10 @@
+{
+  "club": "Cedar Rapids Kernels",
+  "base": {
+    "home": {"frontnumplace": 1},
+    "away": {"frontnumplace": 1}
+  },
+  "extra": [
+    {"asset": "alth", "from": "home", "unitype": 1, "dpy_name": "Alt Red", "set": {"home_away": 0, "frontnumplace": 0}}
+  ]
+}

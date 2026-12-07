@@ -90,8 +90,7 @@
   .dim { color: var(--dim); } .changed { color: var(--warn); }
   .check { display: flex; gap: 8px; align-items: center; margin-top: 14px; color: var(--text); font-size: 13px; }
   .check input { width: auto; }
-  #ver { display: flex; align-items: center; gap: 6px; flex: none; }
-  #ver .cats { width: 75px; height: 50px; display: block; }
+  footer .cats { width: 75px; height: 50px; display: block; }
   details summary { cursor: pointer; color: var(--text); margin: 8px 0; }
   ol.steps { margin: 4px 0 10px; padding-left: 22px; color: var(--dim); font-size: 13px; max-height: 240px; overflow: auto; }
   [hidden] { display: none !important; }
@@ -140,7 +139,9 @@
   .lgrid { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px 6px; align-items: start; }
   .lgrid .cols { display: grid; gap: 6px; align-items: start; }
   .lgrid .lg { display: flex; align-items: center; gap: 6px; padding: 2px 2px 0; color: var(--text); font-size: 13px; }
-  .lgrid img.lglogo { width: 34px; height: 34px; object-fit: contain; }
+  .lgrid .league { display: grid; gap: 6px; align-items: start; position: relative; isolation: isolate; }
+  .lgrid .league::before { content: ""; position: absolute; inset: 34px 8px 8px; z-index: -1; pointer-events: none;
+    background: var(--wm) center / contain no-repeat; opacity: .10; filter: grayscale(.3); }
   .lgrid .par { color: var(--dim); font-size: 11px; flex: none; min-width: 26px; text-align: right; }
   .lgrid .dh, .lgrid .lvh { font-family: "Team", "Segoe UI", sans-serif; letter-spacing: .03em; }
   .lgrid .dh { margin-bottom: 2px; color: var(--link); text-transform: uppercase; font-size: 13px; padding: 0 2px 4px; }
@@ -234,7 +235,7 @@
   <section id="farm"></section>
   <section id="settings" hidden></section>
 </main>
-<footer><span>Unofficial fan project. Not affiliated with Sony, San Diego Studio or MLB. Close the game before making changes. Game files are backed up first to %APPDATA%\LeagueBuilder\backups. Heading font: Anton (SIL Open Font License).</span><div id="ver"></div></footer>
+<footer><img class="cats" src="/cats" alt=""><span id="ver"></span></footer>
 
 <script>
 let S = null, selected = null;
@@ -276,7 +277,7 @@ function setTheme(t) {
 async function load() {
   S = await api("/api/state");
   if (S.settings?.theme) setTheme(S.settings.theme);
-  $("#ver").innerHTML = `<img class="cats" src="/cats" alt=""><span>v${esc(S.version)}</span>`;
+  $("#ver").textContent = `v${S.version}`;
   $("#saveLabel").textContent = S.teams ? "League setup for new franchises and new seasons" : "";
   if (S.error) flash(S.error, "bad"); else flash("");
   renderOutside();
@@ -400,7 +401,6 @@ document.addEventListener("dragover", e => {     // scroll while dragging near t
 });
 window.addEventListener("beforeunload", e => { if (Q.length) { e.preventDefault(); e.returnValue = ""; } });
 
-const isHighA = i => S.farm?.affiliates.a?.includes(i) && !(S.farm.pack_slots || []).includes(i);
 function queueRealign(a, b) {      // two MLB teams trade places: everything goes, players included
   const ta = D[a].full, tb = D[b].full, fr = realignTarget();
   if (!confirm(`Realign: ${ta} and ${tb} trade places${fr ? ` in ${fr.label}` : ""}?\n\n${ta} → ${S.divisions[Math.floor(b / 5)]}\n` +
@@ -411,14 +411,10 @@ function queueRealign(a, b) {      // two MLB teams trade places: everything goe
 }
 function queueClubSwap(mlb, club) {    // an MLB team and a club swap identities; rosters stay
   const t = D[mlb].full, c = D[club].full;
-  if (isHighA(club) && !confirm(`Swap ${t} and ${c}?\n\n${c} is a High-A club with no uniforms or ballpark in the game ` +
-      `(High-A games are only simulated), so in the majors it keeps ${t} uniforms until you pick others, and needs a home park.`)) return renderFarm();
   queue({op: "clubswap", mlb, club, desc: `Swap: ${t} ⇄ ${c}`});
 }
 function queueLevelSwap(a, b) {        // two clubs at different levels swap identities
   const ta = D[a].full, tb = D[b].full;
-  if ((isHighA(a) || isHighA(b)) && !confirm(`Swap ${ta} and ${tb}?\n\nThe game has no uniforms or ballparks for High-A clubs ` +
-      "(their games are only simulated), so the uniforms stay where they are and the club moving up plays in that place's park until you change it.")) return renderFarm();
   queue({op: "levelswap", a, b, desc: `Swap: ${ta} ⇄ ${tb}`});
 }
 function queueTrade(lv, a, b) {        // two clubs at the same level swap identities
@@ -429,6 +425,7 @@ async function applyAll() {
   const fr = realignTarget(), n = Q.length;
   if (!n) return;
   if (!confirm(`Apply ${n} change${n === 1 ? "" : "s"}?\n\n${Q.map((o, i) => `${i + 1}. ${o.desc}`).join("\n")}\n\n` +
+               (S.farm.pack ? "" : "The High-A uniform pack goes in first (the league is rebuilt with it; this can take a minute).\n\n") +
                "Close the game first. Every change is recorded, so it can be removed later in Settings.")) return;
   $("#f_apply").disabled = true; $("#f_apply").textContent = "Applying…";
   let done = 0, err = null, inFr = false, okUnderWay = null;
@@ -598,19 +595,23 @@ function renderFarm() {
       title="${esc(t.full)}: click to edit, drag onto another team to move">${logo(t.logoSlot)}<span class="nm">${esc(t.full)}</span>${
       m != null ? `<span class="par" title="${esc(D[m].full)}">${esc(D[m].short)}</span>` : ""}</div>`;
   };
-  const mlbBand = [0, 1, 2, 3, 4, 5].map(d => `<div class="cell"><div class="dh">${esc(S.divisions[d])}</div>${[0, 1, 2, 3, 4].map(k => entry(d * 5 + k)).join("")}</div>`).join("");
+  const mlbBand = [["al", "American League", [0, 1, 2]], ["nl", "National League", [3, 4, 5]]].map(([key, name, ds]) =>
+    `<div class="league" style="grid-column: span 3; grid-template-columns: repeat(3, minmax(0, 1fr)); --wm: url('/logo/${key}.png?s=256')">
+      <div class="lg" style="grid-column: 1 / -1">${name}</div>
+      ${ds.map(d => `<div class="cell"><div class="dh">${esc(S.divisions[d])}</div>${[0, 1, 2, 3, 4].map(k => entry(d * 5 + k)).join("")}</div>`).join("")}</div>`).join("");
   const clubEntry = entry;
   const milbBand = lv => {
     const L = F.leagues[lv];
     const cols = L.reduce((n, [, , ds]) => n + ds.length, 0);
     return `<div class="cols" style="grid-template-columns: repeat(${cols}, minmax(0, 1fr))">${L.map(([key, name, ds]) =>
-      `<div class="lg" style="grid-column: span ${ds.length}"><img class="logo lglogo" src="/league/${key}" alt="" onerror="this.classList.add('gone')"><span>${esc(name)}</span></div>`).join("")}
-      ${L.map(([, , ds]) => ds.map(([dn, slots]) => `<div class="cell">${dn ? `<div class="dh">${esc(dn)}</div>` : ""}${slots.map(clubEntry).join("")}</div>`).join("")).join("")}</div>`;
+      `<div class="league" style="grid-column: span ${ds.length}; grid-template-columns: repeat(${ds.length}, minmax(0, 1fr)); --wm: url('/league/${key}')">
+        <div class="lg" style="grid-column: 1 / -1">${esc(name)}</div>
+        ${ds.map(([dn, slots]) => `<div class="cell">${dn ? `<div class="dh">${esc(dn)}</div>` : ""}${slots.map(clubEntry).join("")}</div>`).join("")}</div>`).join("")}</div>`;
   };
   const grid = `<div class="lgrid">
     <div class="lvh">MLB<img class="logo lvlogo" src="/logo/ngl_gen.png?s=64" alt="" onerror="this.classList.add('gone')"></div>
     <div class="cols" style="grid-template-columns: repeat(6, minmax(0, 1fr))">${mlbBand}</div>
-    ${levels.map(lv => `<div class="lvh">${esc(F.names[lv])}</div>${milbBand(lv)}`).join("")}</div>`;
+    ${levels.map((lv, i) => `<div class="lvh">${i ? "" : `<img class="logo lvlogo" src="/league/milb" alt="" onerror="this.classList.add('gone')">`}${esc(F.names[lv])}</div>${milbBand(lv)}`).join("")}</div>`;
   const ed = selected == null
     ? '<h2>Edit a team</h2><p class="dim">Click a logo to edit that team or club: name, abbreviation, home park, logos and uniforms; for MLB teams also the rally name and broadcast.</p>'
     : editor(D[selected]);
@@ -625,14 +626,6 @@ function renderFarm() {
     <div class="leaguegrid">
       <div class="card">${grid}</div>
       <div class="card" id="editor">${ed}</div>
-    </div>
-    <div class="card" style="margin-top:20px">
-      <h3 style="margin-top:0">High-A uniform pack ${F.pack ? '<span class="tag t">installed</span>' : ""}</h3>
-      <p class="dim">The game has no uniforms for High-A clubs (their games are only simulated). The pack gives all 30 a home and a
-        road uniform, so a club moved up has its own. They start as a copy of the parent team's Double-A uniforms; put your own art
-        in <code>romfs\\NSW\\UNIFORMS\\A\\&lt;club code&gt;\\HOME</code> and <code>AWAY</code> (CAPHELMET.TEX, PANTS.TEX, UNIFORM.TEX), for example
-        with Mod the Show Manager. Adding or removing the pack rebuilds the league from stock with the pack first.</p>
-      <button class="second" id="pk_go">${F.pack ? "Remove the pack" : "Add the High-A uniform pack"}</button>
     </div>`;
   let dragFrom = null;
   el.querySelectorAll(".lgrid .ent").forEach(c => {
@@ -659,18 +652,7 @@ function renderFarm() {
     queue({op: "teams", edits, desc: `Restore home stadiums (${k} team${k === 1 ? "" : "s"})`});
   };
   if (selected != null) wireEditor();
-  $("#pk_go").onclick = async () => {
-    if (waiting()) return;
-    const on = !F.pack;
-    if (!confirm((on ? "Add the High-A uniform pack?" : "Remove the High-A uniform pack?") +
-                 `\n\nThe game files go back to stock, ${on ? "the pack goes in, " : ""}and your ${S.league?.steps?.length || 0} recorded changes are made again. ` +
-                 "Mods from other tools in the same files are reset too: apply them again afterwards, then Rebuild league." +
-                 (on ? "" : "\n\nYour own art in the pack's folders is moved to the backups folder."))) return;
-    $("#pk_go").disabled = true; $("#pk_go").textContent = on ? "Adding…" : "Removing…";
-    const r = await api("/api/pack", {on});
-    await load(); show("farm");
-    flash(r.error || (on ? "High-A uniform pack added; every High-A club now has home and road uniforms." : "High-A uniform pack removed."), r.error ? "bad" : "ok");
-  };
+
   if ($("#f_undo")) $("#f_undo").onclick = () => { Q.pop(); renderFarm(); };
   if ($("#f_discard")) $("#f_discard").onclick = () => { if (confirm(`Discard all ${n} waiting changes?`)) { Q = []; renderFarm(); } };
   if ($("#f_apply")) $("#f_apply").onclick = applyAll;
@@ -773,12 +755,10 @@ function leagueSection() {
   if (!L) return '<p class="dim">Set your game folder to use league files.</p>';
   const steps = L.steps.length
     ? `<details><summary>${L.steps.length} change${L.steps.length === 1 ? "" : "s"} recorded</summary><ol class="steps">${
-        L.steps.map((x, i) => `<li>${esc(x)} <button class="linkish" data-rm="${i}" title="Remove this change">remove</button></li>`).join("")}</ol></details>`
+        L.steps.map((x, i) => `<li>${esc(x)}${x === "High-A uniform pack" ? "" : ` <button class="linkish" data-rm="${i}" title="Remove this change">remove</button>`}</li>`).join("")}</ol></details>`
     : '<p class="dim">No changes recorded yet.</p>';
-  return `<p class="dim">Saves this league setup (names, parks, logos, uniforms, rally names, broadcast fixes, realignment
-      and farm systems) to one small file you can keep or share. Loading one builds that league on top of the game files
-      as they are, keeping other tools' mods; if this install already has league changes, they're removed first. Custom
-      art from Mod the Show Manager isn't included.</p>
+  return `<p class="dim">Your whole league in one small file to keep or share. Loading one replaces this install's league
+      changes and keeps other tools' mods. Custom art isn't included.</p>
     ${L.complete ? "" : `<p class="msg">Some changes on this install were made before changes were recorded (version 0.5 or
       earlier), so an export would leave them out. Put back the stock game files below and make the changes again to
       get a complete league file.</p>`}
@@ -815,10 +795,8 @@ function renderSettings() {
     <p class="dim">Version ${esc(S.version)}. Made for MLB The Show 26 Switch 1.0.20 on the PC port.</p>
   </div><div class="card">
     <h3>Home parks in new franchises</h3>
-    <p class="dim">A new franchise starts every team in its usual park, so the home parks set here are written into it
-      after it's created. With the save folder set, that happens by itself: create the franchise, close the game, and
-      the app sets the parks (if the app wasn't open, it does it the next time you start it). Only franchises that
-      haven't played a game yet are changed; later seasons only when you ask (the franchise bar).</p>
+    <p class="dim">The game ignores your home parks when it creates a franchise. Create it, close the game, and the app
+      sets them (or does it the next time it starts).</p>
     <label>Game save folder (the folder your FRAN… franchise folders are in) ${st.save_root ? '<span class="tag t">watching</span>' : ""}</label>
     <input id="s_root" value="${esc(st.save_root || "")}" placeholder="…\\profile\\save\\…">
     <label class="check"><input type="checkbox" id="s_auto" ${st.auto_parks === false ? "" : "checked"}> Set home parks in new franchises automatically</label>

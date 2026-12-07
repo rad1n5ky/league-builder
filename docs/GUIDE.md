@@ -148,8 +148,8 @@ team to edit it.
 to see them), and the page shows the league as it will be. **Undo last** takes the latest one back, **Discard
 all** clears the list, and **Apply** asks once and makes them all, in the order you made them. Making the same
 swap again also takes it back. Moves that can't easily be put right ask first as you make them: realigns (players
-move), a High-A club moving up (no uniforms or ballpark of its own), a uniform set as home and road, and a uniform
-import. While changes are waiting, the pack, Restore stock files, Update franchise and the league tools in
+move), a uniform set as home and road, and a uniform import. While changes are waiting, Restore stock files,
+Update franchise and the league tools in
 Settings ask you to apply or discard them first. If a change fails, the ones before it stay applied and the rest
 stay waiting.
 
@@ -200,8 +200,8 @@ stay waiting.
   - **A minor-league club: swap.** The MLB team takes the club's name, logos (everywhere the majors
     have one), uniforms and rally name; the club becomes the MLB team in the minors with its logo, uniforms and
     park. **Rosters stay put**, as do the divisions, coaches, broadcast ids, menu videos and the club's parent
-    organisation. A High-A club has no uniforms without the High-A pack, so the MLB team keeps its old ones
-    (pick others with **Uniforms** in its editor). Afterwards, pick a home park for the MLB team and press
+    organisation. A High-A club brings its uniforms from the High-A uniform pack. Afterwards, pick a home park
+    for the MLB team (a High-A club has no ballpark in the game) and press
     Broadcast → Update in its editor.
 - **A club** (Triple-A, Double-A, High-A) dragged anywhere is a **swap**: the two swap identities (name, logos,
   uniforms, park) and each roster stays where it is. Onto a club at the same level, the two organisations trade
@@ -211,8 +211,15 @@ stay waiting.
 - A club takes its name, logos, uniforms and park with it and plays in the league of the organisation it joins.
 - **Each team keeps its own prospects.** Players belong to the affiliate slot, so the club's new parent's
   prospects now play for it.
-- **High-A uniform pack** (below the lists): the game has no uniforms for High-A clubs, because their games
-  are only simulated. The pack gives all 30 a home and a road uniform (entries in the uniform list and texture
+- **High-A logos:** in three of the game's five logo sizes (the wide one, the small square used by the daily
+  calendar, and the large square) every High-A club shows a Minor League Baseball or MLB logo instead of its own.
+  The first time you apply a change, the app gives each one the club's own logo from the game's other two sizes,
+  and does the same wherever a move carries one of those placeholders (a High-A club moved up, even to the
+  majors). It takes about 15 seconds the first time; the files are backed up first, and Restore stock files
+  puts the placeholders back until the next change.
+- **High-A uniform pack** (always in): the game has no uniforms for High-A clubs, because their games
+  are only simulated. The pack goes in by itself before your first change (the league is rebuilt with it
+  first) and stays through Restore stock files and rebuilds. It gives all 30 a home and a road uniform (entries in the uniform list and texture
   folders `romfs\NSW\UNIFORMS\A\<club code>\HOME` and `AWAY`, each with `CAPHELMET.TEX`, `PANTS.TEX` and
   `UNIFORM.TEX`). They start as a copy of the parent team's Double-A uniforms; replace those files with your own
   art, for example made in Mod the Show Manager. Clubs League Builder ships finished uniforms for get them
@@ -222,17 +229,28 @@ stay waiting.
   - Everett AquaSox: home, road, blue alternate, navy alternate
   - Hillsboro Hops: home, navy road, sky blue alternate
   - Tri-City Dust Devils: home, navy pinstripe road
+  - Spokane Indians: home (Sp'q'n'i), grey road (Spokane)
+  - Dayton Dragons: home, grey road (DAYTON), green, Gem City, orange and red alternates
+  - Lake County Captains: home, grey road (LAKE COUNTY), navy and red alternates, light blue road alternate (Caps)
+  - Lansing Lugnuts: home, black road
+  - Fort Wayne TinCaps: home, grey road (Ft. Wayne), green alternate (THE FORT)
+  - Great Lakes Loons: cream home (Loons), grey road (GREAT LAKES), green alternate, red road alternate (Great Lakes script)
+  - West Michigan Whitecaps: home, grey road, light blue and navy alternates
+  - Beloit Sky Carp: home, grey road (Beloit), blue and black alternates
+  - Cedar Rapids Kernels: home, grey road (CEDAR RAPIDS), red alternate
+  - Peoria Chiefs: home, light blue road (Peoria), red alternate
+  - Quad Cities River Bandits: home (Bandits), grey road (Quad Cities), blue alternate
+  - South Bend Cubs: pinstripe home, grey road (South Bend), light blue (CUBS) and royal blue alternates
+  - Wisconsin Timber Rattlers: home (TIMBER RATTLERS), grey road (WISCONSIN), cream fauxback, batting practice
 
   The other clubs are in progress and get the Double-A copy until then. A folder that's already there is left
-  alone, so to get the shipped art for a club, delete its folder under `A` and rebuild. Adding or removing the
-  pack rebuilds the league from stock with the pack first; your art in its folders is kept through rebuilds,
-  and moved to the backups folder when the pack is removed or the stock files are restored. With the pack in, a
-  High-A club moved up wears its own uniforms.
+  alone, so to get the shipped art for a club, delete its folder under `A` and rebuild (Settings → Rebuild
+  league); your art in its folders is kept through rebuilds. A High-A club moved up wears its own uniforms.
 - **Move a club to another level**: drag it onto a club at the other level: two minor-league clubs at different levels trade places,
   e.g. a Double-A club moves up to Triple-A and the Triple-A club drops to Double-A. Name, logos, colours and
   park move, and uniforms where both clubs have them. Each place keeps its players, parent team and league.
-  High-A clubs have no uniforms or park in the game, so with a High-A club the uniforms stay where they are
-  and the club moving up plays in that place's park until you change it. To move a club up to the majors, drag it
+  High-A clubs have no park in the game, so a High-A club moving up plays in that place's park until you
+  change it. To move a club up to the majors, drag it
   onto an MLB team.
 - A new franchise uses these links from the start. A franchise under way takes them between seasons (franchise bar →
   Update franchise).

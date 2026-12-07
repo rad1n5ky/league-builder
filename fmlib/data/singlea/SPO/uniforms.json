@@ -1,0 +1,8 @@
+{
+  "club": "Spokane Indians",
+  "base": {
+    "home": {"frontnumplace": 1},
+    "away": {"frontnumplace": 1}
+  },
+  "extra": []
+}

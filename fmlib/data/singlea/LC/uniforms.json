@@ -1,0 +1,12 @@
+{
+  "club": "Lake County Captains",
+  "base": {
+    "home": {"frontnumplace": 0},
+    "away": {"frontnumplace": 1}
+  },
+  "extra": [
+    {"asset": "alth", "from": "home", "unitype": 1, "dpy_name": "Alt Navy", "set": {"home_away": 0, "frontnumplace": 0}},
+    {"asset": "alt2h", "from": "home", "unitype": 1, "dpy_name": "Alt Red", "set": {"home_away": 0, "frontnumplace": 1}},
+    {"asset": "alta", "from": "away", "unitype": 1, "dpy_name": "Alt Light Blue", "set": {"home_away": 1, "frontnumplace": 1}}
+  ]
+}

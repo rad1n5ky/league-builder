@@ -1,0 +1,13 @@
+{
+  "club": "Dayton Dragons",
+  "base": {
+    "home": {"frontnumplace": 1},
+    "away": {"frontnumplace": 1}
+  },
+  "extra": [
+    {"asset": "alth", "from": "home", "unitype": 1, "dpy_name": "Alt Green", "set": {"home_away": 0, "frontnumplace": 0}},
+    {"asset": "alt2h", "from": "home", "unitype": 1, "dpy_name": "Gem City", "set": {"home_away": 0, "frontnumplace": 0}},
+    {"asset": "alt3h", "from": "home", "unitype": 1, "dpy_name": "Alt Orange", "set": {"home_away": 0, "frontnumplace": 1}},
+    {"asset": "alt4h", "from": "home", "unitype": 1, "dpy_name": "Alt Red", "set": {"home_away": 0, "frontnumplace": 0}}
+  ]
+}
