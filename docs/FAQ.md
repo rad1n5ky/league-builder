@@ -61,9 +61,8 @@ logo (taken from the game's larger logos) the first time you apply a change on t
 
 **Where do High-A clubs' uniforms come from?**
 The game has none (Vancouver, Eugene, Everett and so on are only simulated), so League Builder always installs its
-High-A uniform pack: every High-A club gets a home and a road uniform, and brings them when it moves up. Some clubs
-come with finished uniforms (the [user guide](GUIDE.md) lists them); the rest start as a copy of the Double-A ones
-for your own art.
+High-A uniform pack: every High-A club gets finished home and road uniforms, most with alternates and extra caps
+(the [user guide](GUIDE.md) lists them), and brings them when it moves up. Replace any of them with your own art.
 
 **Can I rename or rebrand a minor-league club on its own?**
 Not in League Builder; Mod the Show Manager covers custom rebrands. Clubs can change organisation (League tab)

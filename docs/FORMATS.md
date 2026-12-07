@@ -101,7 +101,7 @@ layout. `D_CSTM_SETTINGS`: 30 presets (rows 0–2 Casual, Simulation, Competitiv
 ## Ballpark numbers (Confirmed)
 
 A park number is the entry's position in the game program's ballpark table (`exefs/main`, 80-byte entries: folder
-code, name, city, state, elevation in feet, capacity, owning team …). `tools/findparks3.py` dumps it. Parks that failed in-game testing (amateur and Little League parks, Alameda County Coliseum, MiLB expansion placeholders, Create-a-Stadium slots) and duplicates are hidden in the app.
+code, name, city, state, elevation in feet, capacity, owning team …). `tools/findparks.py` dumps it. Parks that failed in-game testing (amateur and Little League parks, Alameda County Coliseum, MiLB expansion placeholders, Create-a-Stadium slots) and duplicates are hidden in the app.
 
 | Numbers | Parks |
 |---|---|

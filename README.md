@@ -63,7 +63,7 @@ Full walkthroughs are in the [user guide](docs/GUIDE.md).
 | Realign: swap two MLB teams between divisions and leagues; name, park, branding, videos, broadcast, players, coaches and the whole farm system move with each team | League | **Tested in-game** (standings, schedule, rosters, logos, uniforms, farm systems). The Franchise Home background colour, stadium select tiles and crowd colours stay with the slot |
 | Farm systems: each team's Triple-A, Double-A and High-A clubs; clubs take their name, logos, uniforms and park, each team keeps its prospects | League | **Tested in-game** |
 | Move a minor-league club to another level (pick a club from another level in a team's farm system; the two trade places) | League | New in 1.3.0. **Tested in-game** (Albuquerque ↔ Reading: both clubs at their new levels with the right parent teams) |
-| High-A uniform pack (always in): home and road uniforms for all 30 High-A clubs (the game has none), ready for your own art; finished uniforms shipped for some clubs, the rest in progress | League | New in 1.3.0. **Tested in-game** (Eugene and Vancouver, including alternates and extra caps) |
+| High-A uniform pack (always in): finished home and road uniforms for all 30 High-A clubs (the game has none), most with alternates and extra caps; replace any with your own art | League | New in 1.3.0. **Tested in-game** (Eugene and Vancouver, including alternates and extra caps) |
 | League files: export the whole setup and rebuild it on any install | Settings | **Tested in-game** (export, back to stock, load, new franchise) |
 | Team logos throughout the app, read from your install | Everywhere | Working |
 | Relocation swap with a minor-league club (e.g. the Cardinals become the Nashville Sounds and the Sounds' Triple-A slot becomes St. Louis): names, logos (the MLB slot gets the club's logo everywhere the majors have one), uniforms, park and rally name swap; rosters, broadcast ids, videos and the club's parent stay put | League | **Tested in-game** |
@@ -94,17 +94,17 @@ details go into a franchise's own team table, and realigning moves every slot-ke
 - Nothing is written while the game is running.
 - See [SECURITY.md](SECURITY.md) for what the app can reach and how to report a problem.
 
-## Credits
+## Changes and credits
 
-See [CREDITS.md](CREDITS.md).
+What's new in each version: [CHANGELOG.md](CHANGELOG.md). Credits: [CREDITS.md](CREDITS.md).
 
 ## Legal
 
 This is an unofficial, non-commercial fan project. It is not affiliated with, endorsed or sponsored by Sony
 Interactive Entertainment, San Diego Studio, Major League Baseball, the MLB Players Association or any team.
 MLB The Show and all team, ballpark and league names belong to their owners and are used here only to identify
-what the tool works with. **No game files, saves or game code are included or distributed.** The High-A uniform pack ships fan-made
-uniform art for some clubs, and the League tab shows the minor leagues' logos. You must own the game
-and use files dumped from your own copy.
+what the tool works with. **No game files, saves or game code are included or distributed.** The High-A uniform pack ships fan-made uniform art,
+some of it built on the game's own uniform textures; club names, logos and wordmarks belong to the clubs and to
+Minor League Baseball. You must own the game and use files dumped from your own copy.
 
 Licensed under the [GNU GPL v3](LICENSE).

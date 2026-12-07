@@ -223,7 +223,7 @@ stay waiting.
   folders `romfs\NSW\UNIFORMS\A\<club code>\HOME` and `AWAY`, each with `CAPHELMET.TEX`, `PANTS.TEX` and
   `UNIFORM.TEX`). They start as a copy of the parent team's Double-A uniforms; replace those files with your own
   art, for example made in Mod the Show Manager. Clubs League Builder ships finished uniforms for get them
-  installed instead, including extra uniforms such as alternates and batting practice caps. So far:
+  installed instead, including extra uniforms such as alternates and batting practice caps. All 30:
   - Eugene Emeralds: home, road, green alternate, batting practice
   - Vancouver Canadians: home, road, red alternate, black alternate
   - Everett AquaSox: home, road, blue alternate, navy alternate
@@ -255,8 +255,8 @@ stay waiting.
   - Rome Emperors: home (EMPERORS), grey road (ROME), black penguin alternate, red penguin cap kit
   - Winston-Salem Dash: pinstripe home (WS), pinstripe grey road (Winston Salem)
 
-  The other clubs are in progress and get the Double-A copy until then. A folder that's already there is left
-  alone, so to get the shipped art for a club, delete its folder under `A` and rebuild (Settings → Rebuild
+  A folder that's already there is left alone, so to get the shipped art for a club (after an update, or to
+  undo your own), delete its folder under `A` and rebuild (Settings → Rebuild
   league); your art in its folders is kept through rebuilds. A High-A club moved up wears its own uniforms.
 - **Move a club to another level**: drag it onto a club at the other level: two minor-league clubs at different levels trade places,
   e.g. a Double-A club moves up to Triple-A and the Triple-A club drops to Double-A. Name, logos, colours and

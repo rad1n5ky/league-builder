@@ -1,4 +1,4 @@
-"""Franchise mod manager - step 1 probe.
+"""Read-only probe of an MLB The Show 26 install (Switch 1.0.20 dump): a report for tool makers.
 
 Reads MLB The Show 26 (PC recomp) game files and writes a report of:
   - every table and field in the FRONTEND/STATS databases (LE90 format)

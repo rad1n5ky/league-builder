@@ -1,4 +1,4 @@
-"""Ballpark table from MLB The Show 26 (Switch 1.0.20), read from the game program by tools/findparks3.py.
+"""Ballpark table from MLB The Show 26 (Switch 1.0.20), read from the game program by tools/findparks.py.
 Park number = index. Facts only (names, city, elevation, capacity); no game assets."""
 
 PARKS = [
