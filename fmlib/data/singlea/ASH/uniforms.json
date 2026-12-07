@@ -1,0 +1,11 @@
+{
+  "club": "Asheville Tourists",
+  "base": {
+    "home": {"frontnumplace": 0},
+    "away": {"frontnumplace": 1}
+  },
+  "extra": [
+    {"asset": "alth", "from": "home", "unitype": 1, "dpy_name": "Alt Seafoam", "set": {"home_away": 0, "frontnumplace": 0}},
+    {"asset": "alt2h", "from": "home", "unitype": 1, "dpy_name": "Home Teal A Cap", "set": {"home_away": 0, "frontnumplace": 0}}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "club": "Winston-Salem Dash",
+  "base": {
+    "home": {"frontnumplace": 0},
+    "away": {"frontnumplace": 1}
+  },
+  "extra": []
+}

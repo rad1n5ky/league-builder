@@ -1,0 +1,10 @@
+{
+  "club": "Hub City Spartanburgers",
+  "base": {
+    "home": {"frontnumplace": 0},
+    "away": {"frontnumplace": 0}
+  },
+  "extra": [
+    {"asset": "alth", "from": "home", "unitype": 1, "dpy_name": "Alt Navy", "set": {"home_away": 0, "frontnumplace": 0}}
+  ]
+}

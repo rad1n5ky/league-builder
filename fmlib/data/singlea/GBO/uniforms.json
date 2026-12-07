@@ -1,0 +1,14 @@
+{
+  "club": "Greensboro Grasshoppers",
+  "base": {
+    "home": {"frontnumplace": 1},
+    "away": {"frontnumplace": 1}
+  },
+  "extra": [
+    {"asset": "alth", "from": "home", "unitype": 1, "dpy_name": "Alt Black", "set": {"home_away": 0, "frontnumplace": 0}},
+    {"asset": "alt2h", "from": "home", "unitype": 1, "dpy_name": "Alt Green", "set": {"home_away": 0, "frontnumplace": 1}},
+    {"asset": "alt3h", "from": "home", "unitype": 1, "dpy_name": "Home Dark Green Cap", "set": {"home_away": 0, "frontnumplace": 1}},
+    {"asset": "alt4h", "from": "home", "unitype": 1, "dpy_name": "Alt Green Orange Cap", "set": {"home_away": 0, "frontnumplace": 1}},
+    {"asset": "alt5h", "from": "home", "unitype": 1, "dpy_name": "Home Cream Cap", "set": {"home_away": 0, "frontnumplace": 1}}
+  ]
+}

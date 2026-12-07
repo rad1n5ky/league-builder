@@ -242,6 +242,18 @@ stay waiting.
   - Quad Cities River Bandits: home (Bandits), grey road (Quad Cities), blue alternate
   - South Bend Cubs: pinstripe home, grey road (South Bend), light blue (CUBS) and royal blue alternates
   - Wisconsin Timber Rattlers: home (TIMBER RATTLERS), grey road (WISCONSIN), cream fauxback, batting practice
+  - Frederick Keys: home (Keys), grey road (FREDERICK), powder blue and orange (Key City) alternates
+  - Brooklyn Cyclones: home (CYCLONES), grey road (Brooklyn), royal (Brooklyn) and white (gold Cyclones) alternates
+  - Greensboro Grasshoppers: home (Grasshoppers), grey road (Greensboro), black and green alternates, three extra cap kits
+  - Hudson Valley Renegades: pinstripe home, grey road, navy alternate (RENEGADES throughout)
+  - Jersey Shore BlueClaws: home (BlueClaws), grey road (Jersey Shore), navy and powder-vest alternates, yellow crab cap kit
+  - Wilmington Blue Rocks: home (BLUE ROCKS), grey road (WILMINGTON), navy alternate (ROCKS), BR and pickaxe cap kits
+  - Asheville Tourists: home (Tourists script), grey road (ASHEVILLE), seafoam alternate, teal A cap kit
+  - Bowling Green Hot Rods: home (Hot Rods), grey road (Bowling Green), powder blue Sunday and white HOTRODS alternates
+  - Greenville Drive: home (Drive), grey road (GREENVILLE), red (DRIVE) and Sunday green alternates
+  - Hub City Spartanburgers: home (Spartanburgers), lime road (Hub City), navy burger alternate
+  - Rome Emperors: home (EMPERORS), grey road (ROME), black penguin alternate, red penguin cap kit
+  - Winston-Salem Dash: pinstripe home (WS), pinstripe grey road (Winston Salem)
 
   The other clubs are in progress and get the Double-A copy until then. A folder that's already there is left
   alone, so to get the shipped art for a club, delete its folder under `A` and rebuild (Settings → Rebuild
