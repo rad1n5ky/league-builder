@@ -677,6 +677,45 @@ State.franchise_realign = _franchise_realign
 State.watch_once = _watch_once
 
 
+def _open_coaches(self, folder: str):
+    """A franchise for the Coaches tab: any point in the season, but never while the game is running."""
+    from . import franchise as FR
+    from .save import FranchiseSave
+    running = game_running()
+    if running:
+        raise SaveError(f"Close the game first ({running} is running).")
+    if not folder:
+        raise SaveError("Pick a franchise first.")
+    s = FranchiseSave(folder)
+    FR.struct_check(s)
+    return s
+
+
+def _coaches_load(self, folder: str) -> dict:
+    from . import coaches
+    s = self._open_coaches(folder)
+    return {"ok": True, "label": s.label, **coaches.load(s)}
+
+
+def _coaches_apply(self, folder: str, plan: dict) -> dict:
+    """Change coaching staffs and coaches in a franchise save: backed up first, checked after writing."""
+    from . import coaches
+    from .save import FranchiseSave
+    s = self._open_coaches(folder)
+    summary = coaches.apply(s, plan or {})            # validates everything before changing anything
+    backup = s.backup(backup_root())
+    before = bytes(s.db.raw)
+    s.write()
+    if bytes(FranchiseSave(folder).db.raw) != before:
+        raise SaveError(f"The save didn't read back as written. Your backup is in {backup}.")
+    return {"ok": True, "backup": backup, **summary}
+
+
+State._open_coaches = _open_coaches
+State.coaches_load = _coaches_load
+State.coaches_apply = _coaches_apply
+
+
 def _branding(self, body: dict) -> dict:
     romfs = audio.find_romfs(self.settings.get("game_folder", ""))
     if not romfs:
@@ -970,6 +1009,10 @@ def make_handler(state: State):
                         return self._send(200, state.franchises())
                     if self.path == "/api/franchise/update":
                         return self._send(200, state.franchise_update(str(body.get("folder", "")), bool(body.get("apply"))))
+                    if self.path == "/api/coaches/load":
+                        return self._send(200, state.coaches_load(str(body.get("folder", ""))))
+                    if self.path == "/api/coaches/apply":
+                        return self._send(200, state.coaches_apply(str(body.get("folder", "")), body.get("plan") or {}))
                     if self.path == "/api/franchise/realign":
                         return self._send(200, state.franchise_realign(str(body.get("folder", "")), int(body["a"]), int(body["b"])))
                     if self.path == "/api/realign":

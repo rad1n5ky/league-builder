@@ -69,6 +69,7 @@ Full walkthroughs are in the [user guide](docs/GUIDE.md).
 | Relocation swap with a minor-league club (e.g. the Cardinals become the Nashville Sounds and the Sounds' Triple-A slot becomes St. Louis): names, logos (the MLB slot gets the club's logo everywhere the majors have one), uniforms, park and rally name swap; rosters, broadcast ids, videos and the club's parent stay put | League | **Tested in-game** |
 | Between seasons: relocate, rename, club swaps and farm-system changes carried into a franchise under way | Franchise bar | **Tested in-game** (rename and park in a franchise at spring training) |
 | Between seasons: realign two teams in a franchise under way (players, contracts, farm systems, staff, finances, draft, history) | League | **Tested in-game** (Mariners ↔ Diamondbacks: standings, logos, farm systems, budget and contracts, control of your team, save and reload). The Franchise Home background colour, stadium select tiles and crowd colours stay with the slot |
+| Coaches: edit the six coaches of any MLB staff in a franchise (name, number, contract, career record, abilities, looks and face sliders), swap roles, sign unemployed coaches | Coaches | New in 1.4.0; checked on a real save, not yet tested in-game |
 | Themes: dark, light, colour-blind friendly | Settings | Working |
 | Packaged Windows app (`LeagueBuilder.exe`), built by GitHub for each release | Releases | Working (built and checked by GitHub for each release) |
 | Restore stock files | Franchise bar | Working |

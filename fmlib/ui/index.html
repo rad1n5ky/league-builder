@@ -101,7 +101,7 @@
   td.name { white-space: normal; }
   select.rowpark { min-width: 200px; }
   table.farm select.rowpark { min-width: 0; }
-  #editor { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+  #editor, #ceditor { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
   .teamsgrid #editor, .leaguegrid #editor { order: 3; }
   .divgrid.league { grid-template-columns: repeat(3, 1fr); gap: 8px 24px; }
   .divgrid.league > div > div { padding: 6px 8px; }
@@ -113,7 +113,7 @@
   }
   @media (max-width: 1000px) {
     .layout { grid-template-columns: 1fr; }
-    #editor { position: static; max-height: none; order: -1; }
+    #editor, #ceditor { position: static; max-height: none; order: -1; }
     .divgrid.league { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, auto); grid-auto-flow: column; }
   }
   header { flex-wrap: wrap; }
@@ -213,6 +213,27 @@
   :root[data-theme="light"] img.logo { background: #1C241E; border-radius: 6px; padding: 2px; }
   button.linkish { background: none; border: 0; color: var(--blue); cursor: pointer; font: inherit; font-size: 12px; padding: 0 4px; text-decoration: underline; }
   footer { color: var(--dim); font-size: 12px; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  /* Coaches tab */
+  .cgrid { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 20px; align-items: start; }
+  .roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .rolecard { border: 1px solid var(--line); border-radius: 8px; padding: 12px; cursor: grab; user-select: none; background: var(--panel); }
+  .rolecard:hover { background: var(--panel2); }
+  .rolecard.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .rolecard.pend { border-color: var(--warn); }
+  .rolecard.over { outline: 2px dashed var(--accent); outline-offset: 2px; }
+  .rolecard.dragging { opacity: .4; }
+  .rolecard .role { font-family: "Team", "Segoe UI", sans-serif; text-transform: uppercase; letter-spacing: .04em; color: var(--blue); font-size: 13px; }
+  .rolecard .cname { font-size: 17px; margin: 4px 0 2px; }
+  .rolecard .line { color: var(--dim); font-size: 12px; margin-top: 2px; }
+  .rolecard .acts { margin-top: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .row4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .abil { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 6px; margin-top: 6px; }
+  .abil select { padding: 5px 7px; }
+  .facegrid { display: grid; grid-template-columns: minmax(0, 1fr) 70px; gap: 4px 8px; align-items: center; font-size: 12px; }
+  .facegrid input { padding: 4px 6px; }
+  .pool td { padding: 5px 6px; } .pool td.n { font-variant-numeric: tabular-nums; }
+  @media (max-width: 1250px) { .cgrid { grid-template-columns: 1fr; } .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 </head>
 <body>
@@ -223,6 +244,7 @@
   <span class="save" id="saveLabel"></span>
   <nav>
     <button data-tab="farm" class="on">League</button>
+    <button data-tab="coaches">Coaches</button>
     <button data-tab="settings">Settings</button>
   </nav>
   <span id="watch" class="watch off" title="">●</span>
@@ -233,6 +255,7 @@
   <div id="outside"></div>
   <div id="flash"></div>
   <section id="farm"></section>
+  <section id="coaches" hidden></section>
   <section id="settings" hidden></section>
 </main>
 <footer><img class="cats" src="/cats" alt=""><span id="ver"></span></footer>
@@ -326,6 +349,7 @@ setInterval(async () => {  // keep the launch button in step with the game
 function show(tab) {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== tab);
+  if (tab === "coaches") renderCoaches();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   show(b.dataset.tab);
@@ -736,7 +760,11 @@ function renderFranchise() {
     flash(r.error || `Restored ${r.files.length} game files.`, r.error ? "bad" : "ok");
   };
   if ($("#fr_pick")) $("#fr_pick").onchange = async () => {
-    FR.folder = $("#fr_pick").value; FR.preview = null;
+    if (CQ.length && !confirm(`Discard the ${CQ.length} coaching change${CQ.length === 1 ? "" : "s"} waiting for ${CS?.label || "this franchise"}?`)) {
+      $("#fr_pick").value = FR.folder; return;
+    }
+    CQ = []; CSel = CPick = null;
+    FR.folder = $("#fr_pick").value; FR.preview = null; renderCoaches();
     await api("/api/settings", {franchise: FR.folder}); S.settings.franchise = FR.folder;
     renderFranchise(); renderFarm(); checkFranchise();
   };
@@ -888,6 +916,245 @@ function renderSettings() {
     flash(r.error || `${r.files.length} stock copies replaced with this install's files.`, r.error ? "bad" : "ok");
   };
 
+}
+// ---------- Coaches: a franchise's coaching staffs; changes wait in CQ until Apply ----------
+let CS = null, CQ = [], CTeam = null, CSel = null, CPick = null, CLoading = false;
+const cName = c => `${c.FIRST_NAME} ${c.LAST_NAME}`;
+const abName = id => CS.abilities[id] ?? `Ability ${id}`;
+const money = v => "$" + Number(v).toLocaleString("en-US");
+const feet = h => `${Math.floor(h / 12)}′${h % 12}″`;
+const LOOK_LABELS = {HAIR_STYLE: "Hair style", HEAD_SHAPE: "Head shape", SKIN_U: "Skin tone U", SKIN_V: "Skin tone V",
+  HAIR_COLOR_U: "Hair colour U", HAIR_COLOR_V: "Hair colour V", BROW_COLOR_U: "Brow colour U", BROW_COLOR_V: "Brow colour V",
+  FACIAL_H_COLOR_U: "Facial hair colour U", FACIAL_H_COLOR_V: "Facial hair colour V", WEIGHT_ADJUST: "Build",
+  HEAD_SCALE: "Head", NECK_SCALE: "Neck", SHOULDERS_SCALE: "Shoulders", SPINE_SCALE: "Torso", ARMS_SCALE: "Arms",
+  HIPS_SCALE: "Hips", THIGHS_SCALE: "Thighs"};
+const GROUP_LABELS = {BATTING: "Batting", PITCHING: "Pitching", MISC: "Fielding & running", MANAGER: "Manager"};
+
+async function loadCoaches() {
+  if (!FR.folder) { CS = null; renderCoaches(); return; }
+  CLoading = true; renderCoaches();
+  const r = await api("/api/coaches/load", {folder: FR.folder});
+  CLoading = false;
+  if (r.error) { CS = {error: r.error, folder: FR.folder}; renderCoaches(); return; }
+  CS = {...r, folder: FR.folder};
+  if (CTeam == null || CTeam >= CS.teams.length) CTeam = CS.user;
+  renderCoaches();
+}
+function deepMerge(a, b) {
+  for (const [k, v] of Object.entries(b)) {
+    if (v && typeof v === "object" && !Array.isArray(v)) a[k] = deepMerge(a[k] && typeof a[k] === "object" ? a[k] : {}, v);
+    else a[k] = Array.isArray(v) ? [...v] : v;
+  }
+  return a;
+}
+function cview() {        // staffs and coaches as they'll be once CQ is applied
+  const staff = Object.fromEntries(Object.entries(CS.staff).map(([t, ns]) => [t, [...ns]]));
+  const edits = {}, touched = new Set(), signed = new Set(), pend = new Set(), takes = {};
+  for (const o of CQ) {
+    if (o.op === "swap") { const s = staff[o.team]; [s[o.a], s[o.b]] = [s[o.b], s[o.a]]; touched.add(o.team); pend.add(`${o.team}:${o.a}`); pend.add(`${o.team}:${o.b}`); }
+    else if (o.op === "sign") { const was = CS.staff[o.team][o.role]; if (was != null && was !== o.num) takes[o.num] = was; staff[o.team][o.role] = o.num; signed.add(o.num); touched.add(o.team); pend.add(`${o.team}:${o.role}`); }
+    else if (o.op === "edit") deepMerge(edits[o.num] ??= {}, o.changes);
+  }
+  const coach = n => {
+    const c = JSON.parse(JSON.stringify(CS.coaches[n]));
+    if (takes[n] != null) { c.SALARY_VAL = CS.coaches[takes[n]].SALARY_VAL; c.YRS_REMAINING = CS.coaches[takes[n]].YRS_REMAINING; }
+    const e = edits[n];
+    if (e) {
+      const {abilities, looks, ...rest} = e;
+      Object.assign(c, rest);
+      if (abilities) Object.assign(c.abilities, abilities);
+      if (looks) { const {face, ...l} = looks; Object.assign(c.looks, l); if (face) Object.assign(c.looks.face, face); }
+    }
+    return c;
+  };
+  const employed = new Set(Object.values(staff).flat().filter(n => n != null));
+  return {staff, edits, touched, pend, coach, pool: CS.pool.filter(n => !signed.has(n)), employed};
+}
+function cqueue(o) {
+  const last = CQ[CQ.length - 1];
+  if (o.op === "swap" && last?.op === "swap" && last.team === o.team && ((last.a === o.a && last.b === o.b) || (last.a === o.b && last.b === o.a))) CQ.pop();
+  else if (o.op === "edit" && last?.op === "edit" && last.num === o.num) { deepMerge(last.changes, o.changes); last.fields = [...new Set([...last.fields, ...o.fields])]; }
+  else CQ.push(o);
+  const e = CQ[CQ.length - 1];
+  if (e?.op === "edit") e.desc = `${e.who}: ${e.fields.join(", ")}`;
+  renderCoaches();
+}
+function cplan() {
+  const v = cview();
+  return {staff: Object.fromEntries([...v.touched].map(t => [t, v.staff[t]])), edits: v.edits};
+}
+function renderCoaches() {
+  const el = $("#coaches");
+  if (!el || el.hidden) return;
+  if (!S?.settings?.save_root) { el.innerHTML = '<div class="card"><p class="dim">Set the game save folder in Settings, then pick a franchise in the bar above.</p></div>'; return; }
+  if (!FR.folder) { el.innerHTML = '<div class="card"><h2>Coaches</h2><p class="dim">Pick a franchise in the bar above to edit its coaching staffs. Coaches live in a franchise save, so there\'s nothing to change for a new franchise.</p></div>'; return; }
+  if (CLoading) { el.innerHTML = '<div class="card"><p class="dim">Reading the franchise\'s coaches…</p></div>'; return; }
+  if (!CS || CS.folder !== FR.folder) { CQ = []; CSel = CPick = null; CS = null; loadCoaches(); return; }
+  if (CS.error) { el.innerHTML = `<div class="card"><h2>Coaches</h2><p class="msg bad">${esc(CS.error)}</p><button class="second" id="c_retry">Try again</button></div>`;
+    $("#c_retry").onclick = loadCoaches; return; }
+  const v = cview(), n = CQ.length, staff = v.staff[CTeam];
+  const card = (num, role) => {
+    const c = num == null ? null : v.coach(num);
+    const cls = ["rolecard", CSel === role ? "sel" : "", v.pend.has(`${CTeam}:${role}`) || (num != null && v.edits[num]) ? "pend" : ""].join(" ");
+    return `<div class="${cls}" draggable="true" data-role="${role}">
+      <div class="role">${esc(CS.roles[role])}</div>
+      ${c ? `<div class="cname">${esc(cName(c))}${c.JERSEY_NUM != null ? ` <span class="dim">#${c.JERSEY_NUM}</span>` : ""}</div>
+        <div class="line">Age ${c.AGE} · ${c.EXPERIENCE} yr${c.EXPERIENCE === 1 ? "" : "s"} experience</div>
+        <div class="line">${c.CAREER_WINS}–${c.CAREER_LOSSES} career${c.WRLD_SERIES_VIC ? ` · ${c.WRLD_SERIES_VIC} WS` : ""}</div>
+        <div class="line">${c.team == null && !v.employed.has(num) ? "No contract" : `${money(c.SALARY_VAL)} · ${c.YRS_REMAINING} yr${c.YRS_REMAINING === 1 ? "" : "s"}`}</div>`
+      : '<div class="cname dim">Empty</div>'}
+    </div>`;
+  };
+  const mism = CS.mismatch.length ? `<p class="msg" style="border-left-color:var(--warn)">The coach records of ${esc(CS.mismatch.join(", "))} don't match their staffs
+      (left by an older League Builder realign). Any Apply here fixes them, along with their farm clubs.
+      ${n ? "" : '<button class="second slim" id="c_fix">Fix now</button>'}</p>` : "";
+  el.innerHTML = `<div class="topbar">
+      ${n ? `<div class="savebar"><span><details class="qlist"><summary>${n} change${n === 1 ? "" : "s"} waiting</summary><ol class="steps">${
+          CQ.map(o => `<li>${esc(o.desc)}</li>`).join("")}</ol></details></span>
+        <button class="second" id="c_undo">Undo last</button><button class="second" id="c_discard">Discard all</button><button class="primary slim" id="c_apply">Apply</button></div>`
+      : `<p class="dim" style="margin:0;flex:1">Click a coach to edit him; drag one role onto another to swap them; <b>Replace</b> signs an unemployed coach.
+          Then press <b>Apply</b>: the save is backed up first. Close the game before applying.</p>`}
+    </div>
+    ${mism}
+    <div class="cgrid">
+      <div class="card">
+        <div class="edhead">${logo(CTeam, "mid")}<select id="c_team" style="width:auto;min-width:260px">${
+          CS.teams.map((t, i) => `<option value="${i}" ${i === CTeam ? "selected" : ""}>${esc(t)}${i === CS.user ? " (you)" : ""}${v.touched.has(i) ? " •" : ""}</option>`).join("")}</select></div>
+        <div class="roles">${staff.map(card).join("")}</div>
+        ${CPick != null ? poolTable(v) : ""}
+      </div>
+      <div class="card" id="ceditor">${CSel == null ? '<h2>Edit a coach</h2><p class="dim">Click a coach to edit his name, number, contract, career record, abilities and looks.</p>' : coachEditor(v, staff[CSel], CSel)}</div>
+    </div>`;
+  $("#c_team").onchange = () => { CTeam = +$("#c_team").value; CSel = CPick = null; renderCoaches(); };
+  let dragFrom = null;
+  el.querySelectorAll(".rolecard").forEach(c => {
+    const role = +c.dataset.role;
+    c.onclick = () => { CSel = role; if (CPick != null && CPick !== role) CPick = null; renderCoaches(); };
+    c.ondragstart = e => { dragFrom = role; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(role)); c.classList.add("dragging"); };
+    c.ondragend = () => { dragFrom = null; c.classList.remove("dragging"); el.querySelectorAll(".rolecard.over").forEach(x => x.classList.remove("over")); };
+    c.ondragover = e => { if (dragFrom != null && dragFrom !== role) { e.preventDefault(); c.classList.add("over"); } };
+    c.ondragleave = () => c.classList.remove("over");
+    c.ondrop = e => {
+      e.preventDefault(); c.classList.remove("over");
+      const a = dragFrom; if (a == null || a === role) return;
+      const s = cview().staff[CTeam], nm = x => s[x] == null ? "empty" : cName(cview().coach(s[x]));
+      cqueue({op: "swap", team: CTeam, a, b: role, desc: `${CS.teams[CTeam]}: ${nm(a)} to ${CS.roles[role].toLowerCase()}, ${nm(role)} to ${CS.roles[a].toLowerCase()}`});
+      if (CSel === a) CSel = role; else if (CSel === role) CSel = a;
+      renderCoaches();
+    };
+  });
+  if ($("#c_undo")) $("#c_undo").onclick = () => { CQ.pop(); renderCoaches(); };
+  if ($("#c_discard")) $("#c_discard").onclick = () => { if (confirm(`Discard all ${n} waiting coaching changes?`)) { CQ = []; renderCoaches(); } };
+  if ($("#c_apply")) $("#c_apply").onclick = () => applyCoaches(`Apply ${n} coaching change${n === 1 ? "" : "s"} to ${CS.label}?`);
+  if ($("#c_fix")) $("#c_fix").onclick = () => applyCoaches(`Fix the coach records of ${CS.mismatch.join(", ")} in ${CS.label}?`);
+  if (CSel != null) wireCoachEditor(v, staff[CSel], CSel);
+  if (CPick != null) el.querySelectorAll("[data-sign]").forEach(b => b.onclick = () => {
+    const num = +b.dataset.sign, old = staff[CPick];
+    cqueue({op: "sign", team: CTeam, role: CPick, num,
+            desc: `${CS.teams[CTeam]}: sign ${cName(CS.coaches[num])} as ${CS.roles[CPick].toLowerCase()}${old != null ? `, replacing ${cName(v.coach(old))}` : ""}`});
+    CPick = null; renderCoaches();
+  });
+  if ($("#c_pclose")) $("#c_pclose").onclick = () => { CPick = null; renderCoaches(); };
+  if ($("#c_pfind")) { $("#c_pfind").oninput = () => {
+      const q = $("#c_pfind").value.toLowerCase();
+      el.querySelectorAll("tr[data-name]").forEach(r => r.hidden = !r.dataset.name.includes(q)); }; }
+}
+function poolTable(v) {
+  const rows = v.pool.map(n => CS.coaches[n]).sort((a, b) => b.EXPERIENCE - a.EXPERIENCE);
+  return `<h3 style="margin-top:18px">Sign a ${esc(CS.roles[CPick].toLowerCase())} <button class="linkish" id="c_pclose">close</button></h3>
+    <p class="dim">${rows.length} coaches out of work. The one you sign takes over the contract of the coach he replaces; that coach goes to the unemployed list.</p>
+    <input id="c_pfind" placeholder="Find by name" style="margin-bottom:8px">
+    <div style="max-height:420px;overflow:auto"><table class="pool"><tr><th>Name</th><th>Age</th><th>Exp</th><th>Career</th><th></th></tr>${rows.map(c =>
+      `<tr data-name="${esc(cName(c).toLowerCase())}"><td>${esc(cName(c))}</td><td class="n">${c.AGE}</td><td class="n">${c.EXPERIENCE}</td>
+       <td class="n">${c.CAREER_WINS}–${c.CAREER_LOSSES}</td><td><button class="primary slim" data-sign="${c.num}">Sign</button></td></tr>`).join("")}</table></div>`;
+}
+function coachEditor(v, num, role) {
+  const roleLine = `<div class="edhead"><h2>${esc(CS.roles[role])}</h2></div>`;
+  if (num == null) return `${roleLine}<p class="dim">Nobody in this role.</p><button class="primary slim" id="c_replace">Sign a coach…</button>`;
+  const c = v.coach(num), employed = v.employed.has(num);
+  const num_ = (k, label, step = 1) => `<label>${label}<input type="number" data-f="${k}" value="${c[k]}" step="${step}"></label>`;
+  const groups = Object.keys(c.abilities).map(g => `<details ${g === (role === 0 ? "MANAGER" : role === 2 ? "PITCHING" : "BATTING") ? "open" : ""}><summary>${GROUP_LABELS[g]}</summary>
+    ${c.abilities[g].map(([id, m], k) => `<div class="abil">
+      <select data-ab="${g}" data-k="${k}" data-part="id">${CS.groups[g].map(x => `<option value="${x}" ${x === id ? "selected" : ""}>${esc(abName(x))}</option>`).join("")}</select>
+      <select data-ab="${g}" data-k="${k}" data-part="mod">${CS.mods.map(x => `<option value="${x}" ${x === m ? "selected" : ""}>${x > 0 ? "+" + x : x}</option>`).join("")}</select></div>`).join("")}</details>`).join("");
+  const L = c.looks;
+  const look = k => `<label>${LOOK_LABELS[k] || k}<input type="number" data-look="${k}" value="${L[k]}" min="${CS.looks[k][0]}" max="${CS.looks[k][1]}"></label>`;
+  const faceGroups = {};
+  for (const [i, [g, nm]] of Object.entries(CS.face)) (faceGroups[g] ??= []).push([i, nm]);
+  const face = Object.entries(faceGroups).map(([g, list]) => `<details><summary>Face: ${esc(g)}</summary><div class="facegrid">${list.map(([i, nm]) => {
+    const val = L.face[i];
+    return `<span>${esc(nm)}</span><input type="number" min="0" max="100" data-face="${i}" value="${val === 255 || val == null ? "" : val}" placeholder="unset">`;
+  }).join("")}</div></details>`).join("");
+  return `${roleLine}
+    <div class="row2"><label>First name<input data-f="FIRST_NAME" maxlength="15" value="${esc(c.FIRST_NAME)}"></label>
+      <label>Last name<input data-f="LAST_NAME" maxlength="15" value="${esc(c.LAST_NAME)}"></label></div>
+    <div class="row4">${num_("JERSEY_NUM", "Number")}${num_("AGE", "Age")}${num_("EXPERIENCE", "Experience")}${num_("HEIGHT", `Height (in) <span class="dim">${feet(c.HEIGHT)}</span>`)}</div>
+    <div class="row4">${num_("WEIGHT", "Weight (lb)")}</div>
+    <p style="margin:12px 0 4px"><button class="second slim" id="c_replace">Replace with an unemployed coach…</button></p>
+    <h3>Contract</h3>
+    ${employed ? `<div class="row2">${num_("SALARY_VAL", "Salary ($ a year)", 1000)}${num_("YRS_REMAINING", "Years left")}</div>`
+      : '<p class="dim">Out of work: he gets a contract when he\'s signed.</p>'}
+    <h3>Career</h3>
+    <div class="row2">${num_("CAREER_WINS", "Wins")}${num_("CAREER_LOSSES", "Losses")}</div>
+    <div class="row4">${num_("PLAYOFF_APP", "Playoffs")}${num_("DIV_SERIES_VIC", "Div series won")}${num_("CHAMP_SERIES_VIC", "LCS won")}${num_("WRLD_SERIES_VIC", "World Series")}</div>
+    <h3>Abilities</h3>
+    <p class="note">Four abilities in each group, each from −3 to +3. Abilities shown by number aren't named yet.</p>
+    ${groups}
+    <h3>Looks</h3>
+    <div class="row3">${look("HAIR_STYLE")}${look("HEAD_SHAPE")}${look("WEIGHT_ADJUST")}</div>
+    <div class="row4">${L.FACE_HAIR_STYLE.map((x, k) => `<label>Facial hair ${k + 1}<input type="number" min="0" max="255" data-fh="${k}" value="${x}"></label>`).join("")}</div>
+    <details><summary>Colours</summary><div class="row2">${["SKIN_U", "SKIN_V", "HAIR_COLOR_U", "HAIR_COLOR_V", "BROW_COLOR_U", "BROW_COLOR_V", "FACIAL_H_COLOR_U", "FACIAL_H_COLOR_V"].map(look).join("")}</div></details>
+    <details><summary>Body (128 is normal)</summary><div class="row2">${["HEAD_SCALE", "NECK_SCALE", "SHOULDERS_SCALE", "SPINE_SCALE", "ARMS_SCALE", "HIPS_SCALE", "THIGHS_SCALE"].map(look).join("")}</div></details>
+    ${face}
+    <p class="note">Face sliders go from 0 to 100; leave one empty to keep the game's default.</p>`;
+}
+function wireCoachEditor(v, num, role) {
+  const ed = $("#ceditor");
+  if ($("#c_replace")) $("#c_replace").onclick = () => { CPick = role; renderCoaches(); };
+  if (num == null) return;
+  const c = v.coach(num), who = cName(c);
+  const edit = (changes, field) => cqueue({op: "edit", num, who, changes, fields: [field]});
+  ed.querySelectorAll("[data-f]").forEach(i => i.onchange = () => {
+    const k = i.dataset.f, txt = k === "FIRST_NAME" || k === "LAST_NAME";
+    const val = txt ? i.value.trim() : Number(i.value);
+    if (txt ? !val : !Number.isInteger(val)) { flash(txt ? "A coach needs a first and last name." : "Whole numbers only.", "bad"); return renderCoaches(); }
+    edit({[k]: val}, i.closest("label").firstChild.textContent.trim().toLowerCase());
+  });
+  ed.querySelectorAll("[data-ab]").forEach(s => s.onchange = () => {
+    const g = s.dataset.ab, pairs = c.abilities[g].map(p => [...p]);
+    pairs[+s.dataset.k][s.dataset.part === "id" ? 0 : 1] = +s.value;
+    if (new Set(pairs.map(p => p[0])).size !== 4) { flash(`${who} already has ${abName(+s.value)} in that group.`, "bad"); return renderCoaches(); }
+    edit({abilities: {[g]: pairs}}, `${GROUP_LABELS[g].toLowerCase()} abilities`);
+  });
+  const rng = (i, lo, hi) => { const x = Number(i.value); if (!Number.isInteger(x) || x < lo || x > hi) { flash(`That goes from ${lo} to ${hi}.`, "bad"); renderCoaches(); return null; } return x; };
+  ed.querySelectorAll("[data-look]").forEach(i => i.onchange = () => {
+    const k = i.dataset.look, x = rng(i, ...CS.looks[k]); if (x == null) return;
+    edit({looks: {[k]: x}}, (LOOK_LABELS[k] || k).toLowerCase());
+  });
+  ed.querySelectorAll("[data-fh]").forEach(i => i.onchange = () => {
+    const x = rng(i, 0, 255); if (x == null) return;
+    const fh = [...c.looks.FACE_HAIR_STYLE]; fh[+i.dataset.fh] = x;
+    edit({looks: {FACE_HAIR_STYLE: fh}}, "facial hair");
+  });
+  ed.querySelectorAll("[data-face]").forEach(i => i.onchange = () => {
+    const k = i.dataset.face;
+    const x = i.value.trim() === "" ? null : rng(i, 0, 100);
+    if (x == null && i.value.trim() !== "") return;
+    edit({looks: {face: {[k]: x}}}, `face (${CS.face[k][1].toLowerCase()})`);
+  });
+}
+async function applyCoaches(question) {
+  if (!confirm(question + " The save is backed up first.")) return;
+  const r = await api("/api/coaches/apply", {folder: FR.folder, plan: cplan()});
+  if (r.error) return flash(r.error, "bad");
+  const bits = [];
+  if (r.signed.length) bits.push(`signed ${r.signed.join(", ")}`);
+  if (r.released.length) bits.push(`${r.released.length} to the unemployed list`);
+  if (r.edited) bits.push(`${r.edited} coach${r.edited === 1 ? "" : "es"} edited`);
+  if (r.repaired.length) bits.push(`records fixed for ${r.repaired.join(", ")}`);
+  CQ = []; CPick = null;
+  await loadCoaches();
+  flash(`Coaches saved${bits.length ? ": " + bits.join("; ") : ""}. Load the franchise in the game to see them.`, "ok");
 }
 load();
 </script>

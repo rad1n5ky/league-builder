@@ -245,6 +245,7 @@ def swap(romfs: str, a: int, b: int) -> dict:
     for rel in players:
         moved = swap_players(dbs[rel], a, b)
         prospects = farm.move_players(dbs[rel], org)
+        farm.move_coaches(dbs[rel], {a: b, b: a} | org)
 
     # everything else that will change, for the backup
     tex = os.path.join(romfs, *LOGO_DIR)

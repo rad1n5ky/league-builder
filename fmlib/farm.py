@@ -144,6 +144,23 @@ def move_players(db: LE90File, perm: dict[int, int]) -> int:
     return moved
 
 
+def move_coaches(db: LE90File, perm: dict[int, int]) -> int:
+    """Each coach's team (D_COACH_PROF.TEAM in PLAYERS*.BIN) follows the staff rows that move_rosters moved, so a
+    new franchise doesn't start with the staff table and the coaches disagreeing. Returns coaches moved."""
+    if "D_COACH_PROF" not in db.structs:
+        return 0
+    t = db.table("D_COACH_PROF")
+    off = db.structs["D_COACH_PROF"].by_name["TEAM"].offset
+    to = {s: t_ for t_, s in perm.items()}
+    moved = 0
+    for o in t.row_offsets:
+        team = int.from_bytes(db.raw[o + off:o + off + 2], "little")
+        if team in to and to[team] != team:
+            db.raw[o + off:o + off + 2] = to[team].to_bytes(2, "little")
+            moved += 1
+    return moved
+
+
 def _logo_rx(slot: int) -> re.Pattern:
     return re.compile(r"^(logo\d)" + level_of(slot) + "_" + re.escape(CODES[slot]) + r"((?:_cc)?(?:_n)?)$")
 

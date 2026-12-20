@@ -12,6 +12,7 @@ Everything the app does, tab by tab, and the workflows that tie it together. For
 - [Workflow: keeping a franchise safe](#workflow-keeping-a-franchise-safe)
 - [League tab](#league-tab)
 - [Franchise bar](#franchise-bar)
+- [Coaches tab](#coaches-tab)
 - [Settings tab](#settings-tab)
 - [League files](#league-files)
 - [Header: launch button and save watcher](#header-launch-button-and-save-watcher)
@@ -288,6 +289,31 @@ played or saved in the game.
 Each change backs the save up to `%APPDATA%\LeagueBuilder\backups` first and keeps the save's name in step with
 your team.
 
+## Coaches tab
+
+The coaching staffs of the franchise picked in the franchise bar. Coaches live in the save, so there's nothing here
+for **NEW FRANCHISE**; unlike other franchise changes, coaches can be changed at any point in the season. Close the
+game before pressing Apply.
+
+- Pick a team (yours is chosen first). Its six coaches show as cards: manager, hitting, pitching, first base and
+  third base coaches, and farm director.
+- **Drag a card onto another** to swap the two coaches' roles.
+- **Click a card** to edit that coach: name (15 letters), number, age, experience, height (inches) and weight,
+  contract (salary a year and years left), career record and playoff history, abilities and looks.
+  - **Abilities:** four groups (batting, pitching, fielding and running, manager), four abilities each, each from
+    −3 to +3, never the same ability twice in a group. Each group has its own list; the manager's draws on all of
+    them. Only a few abilities have names so far; the rest show by number.
+  - **Looks:** hair style, four facial hair styles, head shape and build, skin/hair/brow/facial hair colours, body
+    scales (128 is normal) and every face slider (0–100; leave one empty for the game's default, which is how most
+    stock coaches are).
+- **Replace with an unemployed coach…** lists the coaches out of work (most experienced first; type to find one).
+  **Sign** puts him in that role: he takes over the contract of the coach he replaces (or the role's usual salary
+  for 2 years if the role was empty), and that coach goes to the unemployed list with no contract.
+- Changes wait in the bar at the top: **Undo last**, **Discard all**, **Apply**. Apply backs the save up to
+  `%APPDATA%\LeagueBuilder\backups`, writes it and reads it back to check.
+- If a franchise was started after a realign in an older version, its staffs and coach records can disagree; a
+  note names the teams, and any Apply (or **Fix now**) puts them right.
+
 ## Settings tab
 
 - **Game folder** (your league's copy) and **Game exe** (found automatically; set it if Launch game can't find it).
@@ -362,7 +388,7 @@ python -m fmlib restore-stock "<game folder>"           # put back every game fi
 ## Limits
 
 - 30 Major League teams, the game's divisions and playoff format: these are built into the game program.
-- Changes to a franchise only at spring training, before any games.
+- Changes to a franchise only at spring training, before any games (coaches excepted).
 - The team colour behind the logo (team select, Franchise Home) belongs to the league position: a team that moves
   shows the colour of the team that was there before.
 - Each MLB ballpark is tied to its original team's position. On Play Now's stadium select a park's tile shows the

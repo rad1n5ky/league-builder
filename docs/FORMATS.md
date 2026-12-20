@@ -91,6 +91,23 @@ number in the roster lists is his row in the 3,335-row `D_PLR_PROFILE` plus one.
 Not moved (team-independent or not decoded): `D_PLYR_CONTRACT`, `D_DRAFT_PICKS`, `D_CAREER_AWARDS`,
 `D_MATCHUP_STATS`, `D_TRANSACTION`. The save's name (`SAVEINFO` label) starts with your team's nickname.
 
+## Coaches (Mapped from saves)
+
+In the franchise part of the save. Coaches use the same tables in `PLAYERS*.BIN` / `ROSTERS*.BIN` before a
+franchise starts (`D_COACH_PROF` in the players file, `D_COACH_STAFF` in the rosters file, so a realign must move
+both: before 1.4.0 it moved only the staffs).
+
+| Table | Rows | Notes |
+|---|---|---|
+| `D_COACH_PROF` | 720 × 91 bytes | Row index = `COACH_NUM`. `TEAM` u16 slot, 65535 = unemployed (then `SALARY_VAL` and `YRS_REMAINING` are 0). Names 16 bytes each (15 letters). `HEIGHT` inches, `WEIGHT` u16. Career `CAREER_WINS/LOSSES`, `PLAYOFF_APP`, `DIV_SERIES_VIC`, `CHAMP_SERIES_VIC`, `WRLD_SERIES_VIC`. Children `D_PLAYER_ACC` (86) and `D_PLAYER_APP` (241, the players' appearance block: face sliders are `APPEAR_VALUES` 34–171, 0–100, 255 = unset) |
+| `D_COACH_STAFF` | 154 × 13 bytes | Per slot: `COACH_NUMS` = 6 u16, each `COACH_NUM + 1` (0 = empty), in order manager, hitting, pitching, first base, third base, farm director. Special teams (All-Stars, Futures) borrow other teams' coaches |
+| `D_COACH_DATA` | 720 | `LAST_TEAM` (65535 throughout in saves seen) |
+
+Abilities: `{BATTING,PITCHING,MISC,MANAGER}_ATTR[4]` ability ids and `_MODS[4]` signed modifiers (−3…+3, never 0).
+Ids seen: batting 5, 6, 7, 8, 9, 59, 60; pitching 24, 25, 28, 31, 57, 58, 61, 62; misc 11, 12, 13, 15, 16, 17, 22,
+63; the manager group draws on all of them. No coach repeats an id within a group. Named so far: 7 Drag Bunting,
+59 Power, 61 H/9, 63 Reaction (the ids aren't `D_PLAYER_ATTS` field order).
+
 ## Profile settings `SETT…` (Mapped)
 
 `profile\save\<id>\SETT…\SAVE_000` + `SAVEINFO` (label "Settings"), 17 KB unpacked, magic `LE56` with the LE90

@@ -3,6 +3,19 @@
 Versions: the major number changes when league files or backups from an older version can no longer be read,
 the minor number for new features or content, the patch number for fixes and art corrections.
 
+## 1.4.0
+
+- **Coaches tab:** edit the six coaches of every Major League staff in a franchise save: name, number, age,
+  experience, height and weight, contract, career record, abilities (four groups of four, −3 to +3) and looks (hair,
+  facial hair, colours, body and every face slider). Drag one role onto another to swap them, and **Replace** a
+  coach with one of the unemployed coaches; the coach he replaces goes to the unemployed list and he takes over that
+  contract. Changes wait for Apply; the save is backed up first and checked after writing. Works at any point in
+  the season, with the game closed.
+- **Fix:** realigning two teams in the game files moved their coaching staffs but not the coaches' own team records,
+  so a franchise started afterwards had staffs and coaches that disagreed (for example the Tacoma and Eugene staffs
+  after a realign with Seattle). Realign now moves both. The Coaches tab spots franchises with the old mismatch and
+  fixes them on Apply (or **Fix now**).
+
 ## 1.3.0
 
 First public release.
