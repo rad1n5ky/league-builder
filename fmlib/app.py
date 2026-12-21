@@ -716,6 +716,104 @@ State.coaches_load = _coaches_load
 State.coaches_apply = _coaches_apply
 
 
+def _players_list(self) -> dict:
+    from . import created
+    root = self.settings.get("save_root", "")
+    if not root or not os.path.isdir(root):
+        return {"error": "Set the game save folder in Settings first."}
+    return {"ok": True, "rosters": created.rosters(root), "exports": created.exports(root)}
+
+
+def _open_players(self, folder: str):
+    from . import created
+    running = game_running()
+    if running:
+        raise SaveError(f"Close the game first ({running} is running).")
+    if not folder:
+        raise SaveError("Pick a saved roster first.")
+    return created.open_roster(folder)
+
+
+def _players_load(self, folder: str) -> dict:
+    from . import created
+    s = self._open_players(folder)
+    return {"ok": True, **created.load(s)}
+
+
+def _players_apply(self, folder: str, plan: dict) -> dict:
+    """Change created players in a saved roster: backed up first, checked after writing."""
+    from . import created
+    s = self._open_players(folder)
+    summary = created.apply(s, plan or {})
+    backup = s.backup(backup_root())
+    before = bytes(s.db.raw)
+    s.write()
+    if bytes(created.open_roster(folder).db.raw) != before:
+        raise SaveError(f"The roster didn't read back as written. Your backup is in {backup}.")
+    return {"ok": True, "backup": backup, **summary}
+
+
+State.players_list = _players_list
+State._open_players = _open_players
+State.players_load = _players_load
+State.players_apply = _players_apply
+
+
+def _export_load(self, folder: str) -> dict:
+    from . import created
+    running = game_running()
+    if running:
+        raise SaveError(f"Close the game first ({running} is running).")
+    return {"ok": True, **created.load_export(created.open_export(folder))}
+
+
+def _export_apply(self, folder: str, edits: dict) -> dict:
+    from . import created
+    running = game_running()
+    if running:
+        raise SaveError(f"Close the game first ({running} is running).")
+    s = created.open_export(folder)
+    summary = created.apply_export(s, edits or {})
+    backup = s.backup(backup_root())
+    before = bytes(s.db.raw)
+    s.write()
+    if bytes(created.open_export(folder).db.raw) != before:
+        raise SaveError(f"The export didn't read back as written. Your backup is in {backup}.")
+    return {"ok": True, "backup": backup, **summary}
+
+
+def _export_slot(self, folder: str, slot: int) -> dict:
+    from . import created
+    s = self._open_players(folder)
+    root = self.settings.get("save_root", "")
+    ex = [e for e in created.exports(root) if not e.get("error")] if root else []
+    if not ex:
+        raise SaveError("League Builder needs one export made by the game to copy its layout from: in Create a "
+                        "Player, finish with Free Agent Pool and Export Player once.")
+    out = created.export_slot(s, int(slot), ex[0]["folder"])
+    return {"ok": True, "folder": out}
+
+
+State.export_load = _export_load
+State.export_apply = _export_apply
+State.export_slot = _export_slot
+
+
+def _head3d(self) -> bytes:
+    """The create-a-player head with its face shapes (JSON text), for the looks preview."""
+    from . import head3d
+    romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+    if not romfs:
+        raise SaveError("Set the game folder in Settings first.")
+    try:
+        return head3d.cached(romfs, os.path.join(data_dir(), "cache")).encode()
+    except (FileNotFoundError, ValueError) as e:
+        raise SaveError(str(e)) from None
+
+
+State.head3d = _head3d
+
+
 def _branding(self, body: dict) -> dict:
     romfs = audio.find_romfs(self.settings.get("game_folder", ""))
     if not romfs:
@@ -1009,6 +1107,20 @@ def make_handler(state: State):
                         return self._send(200, state.franchises())
                     if self.path == "/api/franchise/update":
                         return self._send(200, state.franchise_update(str(body.get("folder", "")), bool(body.get("apply"))))
+                    if self.path == "/api/head3d":
+                        return self._send(200, state.head3d())
+                    if self.path == "/api/players/export/load":
+                        return self._send(200, state.export_load(str(body.get("folder", ""))))
+                    if self.path == "/api/players/export/apply":
+                        return self._send(200, state.export_apply(str(body.get("folder", "")), body.get("edits") or {}))
+                    if self.path == "/api/players/export/new":
+                        return self._send(200, state.export_slot(str(body.get("folder", "")), body.get("slot", 0)))
+                    if self.path == "/api/players/list":
+                        return self._send(200, state.players_list())
+                    if self.path == "/api/players/load":
+                        return self._send(200, state.players_load(str(body.get("folder", ""))))
+                    if self.path == "/api/players/apply":
+                        return self._send(200, state.players_apply(str(body.get("folder", "")), body.get("plan") or {}))
                     if self.path == "/api/coaches/load":
                         return self._send(200, state.coaches_load(str(body.get("folder", ""))))
                     if self.path == "/api/coaches/apply":

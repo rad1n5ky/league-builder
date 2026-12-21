@@ -8,11 +8,12 @@ Everything the app does, tab by tab, and the workflows that tie it together. For
 - [The big idea: slots, files and saves](#the-big-idea-slots-files-and-saves)
 - [Workflow: a new league](#workflow-a-new-league)
 - [Workflow: between seasons](#workflow-between-seasons)
-- [Workflow: custom art with Mod the Show Manager](#workflow-custom-art-with-mod-the-show-manager)
+- [Workflow: custom art with a mod manager](#workflow-custom-art-with-a-mod-manager)
 - [Workflow: keeping a franchise safe](#workflow-keeping-a-franchise-safe)
 - [League tab](#league-tab)
 - [Franchise bar](#franchise-bar)
 - [Coaches tab](#coaches-tab)
+- [Players tab](#players-tab)
 - [Settings tab](#settings-tab)
 - [League files](#league-files)
 - [Header: launch button and save watcher](#header-launch-button-and-save-watcher)
@@ -104,20 +105,42 @@ slots, as do the divisions, so nothing needs rebuilding.
 
 Changes are refused unless the franchise is at spring training with no games played.
 
-## Workflow: custom art with Mod the Show Manager
+## Workflow: custom art with a mod manager
 
-[Mod the Show Manager](https://github.com/elripalda/ModTheShowManager) (MTSM) handles custom logos, uniforms and
-stadium branding. League Builder handles the league. They change some of the same files, and MTSM's **Apply**
-rebuilds the files it manages from stock, which wipes League Builder's changes in those files. So:
+Custom logos, uniforms, scorebugs and stadium branding come from a mod manager; League Builder handles the league.
+Both change some of the same game files, so the order matters.
 
-1. **MTSM first:** switch on your mods and Apply. Leave roster mods off; the league lives in the roster files.
-   MTSM keeps mods in `<game folder>\mods`, so a new install needs that folder copied over.
-2. **Then League Builder.** It notices the reset (a banner: "N game files were changed by another tool") and
-   offers **Rebuild league**. The files the other tool rewrote become the new base (so its mods stay), every other
-   file goes back to stock, and your recorded changes are made again on top, so nothing is applied twice. Loading a league file at that point also builds on top.
+### Fastball Mod Manager
+
+[Fastball Mod Manager](https://github.com/987G/fastball-mod-manager) (FMM) puts your mods into the game files when
+you press **Play** in it, and takes switched-off mods out again at the next Play.
+
+1. **Mods first:** switch on your mods in FMM and press **Play** once, so they're in the game files, then quit the
+   game. Leave roster mods off (FMM's ROSTERS screen saves into a roster mod too): the league lives in the roster
+   files, and a roster mod would overwrite it.
+2. **Then League Builder.** If FMM's Play changed files League Builder had changed, it notices (a banner: "N game
+   files were changed by another tool") and offers **Rebuild league**. The files the other tool rewrote become the
+   new base (so its mods stay), every other file goes back to stock, and your recorded changes are made again on
+   top, so nothing is applied twice. Loading a league file at that point also builds on top.
+3. **Whenever you change your mods in FMM,** press Play once, quit, and check League Builder for the banner.
+4. Start the game from League Builder's **Launch game** or from FMM's **Play**, whichever you like, once both are
+   done. FMM's **Put the game back to how it was** can also undo League Builder's changes in files they share:
+   if the banner shows afterwards, press **Rebuild league**.
+
+The league working alongside FMM hasn't been tested as widely as with Mod the Show Manager: if something looks
+wrong after a Play, **Rebuild league** is the first thing to try.
+
+### Mod the Show Manager
+
+[Mod the Show Manager](https://github.com/elripalda/ModTheShowManager) (MTSM) writes mods when you press **Apply**.
+Apply rebuilds each file it manages from stock, which wipes League Builder's changes in those files.
+
+1. **MTSM first:** switch on your mods and Apply. Leave roster mods off. MTSM keeps mods in
+   `<game folder>\mods`, so a new install needs that folder copied over.
+2. **Then League Builder:** press **Rebuild league** when the banner offers it.
 3. **Whenever you Apply in MTSM again,** press **Rebuild league** afterwards.
 
-Tips: put custom art on teams' **original** codes and parks, so it follows them through relocations and
+Tips for either: put custom art on teams' **original** codes and parks, so it follows them through relocations and
 realignment, and don't use **Logos from** on a team that has custom logos (it would replace them).
 
 ## Workflow: keeping a franchise safe
@@ -174,7 +197,7 @@ stay waiting.
       textures, so the set's team keeps its uniforms. To undo, remove the change from the list of recorded
       changes in Settings.
     - **Import a uniform** (in testing): pick `UNIFORM.TEX`, `CAPHELMET.TEX` and `PANTS.TEX` from a finished uniform
-      folder (from Mod the Show Manager, say), name it, and choose how the team wears it: alternate, road
+      folder (from a mod, say), name it, and choose how the team wears it: alternate, road
       alternate, home, road or batting practice. A missing cap or pants file uses the team's own. As home or road,
       the team's old one stays as an alternate. The files go to `romfs\NSW\UNIFORMS\LB` and a copy is kept in
       `%APPDATA%\LeagueBuilder\uniform-imports`, so rebuilds put them back. League files remember the import but
@@ -223,7 +246,7 @@ stay waiting.
   first) and stays through Restore stock files and rebuilds. It gives all 30 a home and a road uniform (entries in the uniform list and texture
   folders `romfs\NSW\UNIFORMS\A\<club code>\HOME` and `AWAY`, each with `CAPHELMET.TEX`, `PANTS.TEX` and
   `UNIFORM.TEX`). They start as a copy of the parent team's Double-A uniforms; replace those files with your own
-  art, for example made in Mod the Show Manager. Clubs League Builder ships finished uniforms for get them
+  art, for example from a mod. Clubs League Builder ships finished uniforms for get them
   installed instead, including extra uniforms such as alternates and batting practice caps. All 30:
   - Eugene Emeralds: home, road, green alternate, batting practice
   - Vancouver Canadians: home, road, red alternate, black alternate
@@ -302,10 +325,16 @@ game before pressing Apply.
   contract (salary a year and years left), career record and playoff history, abilities and looks.
   - **Abilities:** four groups (batting, pitching, fielding and running, manager), four abilities each, each from
     −3 to +3, never the same ability twice in a group. Each group has its own list; the manager's draws on all of
-    them. Only a few abilities have names so far; the rest show by number.
+    them.
+  - **Edit looks…** opens a panel from the right with the 3D preview beside every looks control (Done or Esc
+    closes it; it follows you to the next coach or player you click).
+  - **3D preview:** the game's create-a-player head with this coach's preset face (head shape)
+    and face sliders, redrawn after each change. Drag to turn, scroll to zoom, double-click to reset. It shows face
+    shape only (no hair, beard or skin colour) and is close to the game, not exact: the staff screen in the game is
+    the final word. It needs the game folder set in Settings; the first time takes a moment.
   - **Looks:** hair style, four facial hair styles, head shape and build, skin/hair/brow/facial hair colours, body
-    scales (128 is normal) and every face slider (0–100; leave one empty for the game's default, which is how most
-    stock coaches are).
+    scales (128 is normal) and every face slider (0–100: drag the slider or type a number; clear the number to
+    leave it unset, the game's default, which is how most stock coaches are).
 - **Replace with an unemployed coach…** lists the coaches out of work (most experienced first; type to find one).
   **Sign** puts him in that role: he takes over the contract of the coach he replaces (or the role's usual salary
   for 2 years if the role was empty), and that coach goes to the unemployed list with no contract.
@@ -313,6 +342,33 @@ game before pressing Apply.
   `%APPDATA%\LeagueBuilder\backups`, writes it and reads it back to check.
 - If a franchise was started after a realign in an older version, its staffs and coach records can disagree; a
   note names the teams, and any Apply (or **Fix now**) puts them right.
+
+## Players tab
+
+The players made with the game's **Create a Player**, in a saved roster. The game keeps 25 slots for them at the
+end of its player list. League Builder works on a roster you've saved in the game (**Roster Control → Save
+Roster**); pick it at the top (newest first). **Refresh** looks again after saving or exporting in the game.
+
+- **Import:** the game has no import without the online Vault, so League Builder does it. In Create a Player,
+  finish with **Free Agent Pool and Export Player**: the export is saved next to your other saves. Click an
+  empty slot (or a free agent's slot to replace him), pick the export and press **Import**. The player arrives as
+  a free agent, exactly as exported.
+- **Edit:** click a player for his name (15 letters), position, number, bats and throws, height (inches),
+  ratings (0–125) and looks (the same controls as the Coaches tab). A typed name has no announcer call.
+- **Pitches:** up to six, in order: type, velocity, control and break (ratings, 0–125; the game turns velocity into
+  mph for each pitch type) and usage (a share; the pitches' usage has to add up to 100%). No gaps, and each type
+  once.
+- **Empty this slot:** puts a free agent's slot back to empty.
+- **Exported players** (below the slots): the files the game's **Import Player** reads when you put a created
+  player on a team. The game copies the export onto the team, replacing a player there, and leaves the original in
+  his slot, so team copies don't change when you edit the slot later. To put an edited player on a team, edit him
+  here (or in his slot and then **Export to a file**), Apply, then use Import Player in the game. Click an export
+  to edit it the same way as a slot. **Export to a file** (on a slot player) saves him as a new export, named
+  after him.
+- A player on a team can be edited but not replaced or removed: release him to free agency in the game first.
+- Changes wait in the bar at the top (**Undo last**, **Discard all**, **Apply**). Apply backs the roster up to
+  `%APPDATA%\LeagueBuilder\backups`, writes it and reads it back to check. Close the game first.
+- In the game, load the roster (**Roster Control → Load Roster**) to play with them, or start a franchise with it.
 
 ## Settings tab
 
@@ -333,7 +389,7 @@ Every change you make in the app is recorded as you go, per game folder. **Setti
 
 - **Export** writes the whole setup (names, parks, logos, uniforms, rally names, broadcast fixes, club swaps,
   realignment and farm systems) to one small `.league` file, a few KB, fine to share. It holds names and
-  choices only, no game data, and no custom art from MTSM.
+  choices only, no game data, and no custom art from mods.
 - **Load a league file…** builds that league on any install of the same game version. If this install already has
   league changes, they're removed first (back to stock); otherwise it builds on top of the files as they are,
   keeping other tools' mods. Existing franchise saves aren't touched.
@@ -397,5 +453,5 @@ python -m fmlib restore-stock "<game folder>"           # put back every game fi
   also wears its original team's colours. Which park a team plays in isn't affected.
 - The state outline next to a team's name is also tied to the position, and most minor-league clubs' states have
   none, so once teams move League Builder hides the state outlines.
-- Custom images (your own logos and uniforms) are Mod the Show Manager's job.
+- Custom images (your own logos and uniforms) are a mod manager's job (Fastball Mod Manager or Mod the Show Manager).
 - Made for Switch version 1.0.20 on the PC port only.

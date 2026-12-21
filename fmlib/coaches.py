@@ -24,7 +24,14 @@ GROUPS = ("BATTING", "PITCHING", "MISC", "MANAGER")
 GROUP_IDS = {"BATTING": (5, 6, 7, 8, 9, 59, 60), "PITCHING": (24, 25, 28, 31, 57, 58, 61, 62),
              "MISC": (11, 12, 13, 15, 16, 17, 22, 63)}
 GROUP_IDS["MANAGER"] = tuple(sorted(GROUP_IDS["BATTING"] + GROUP_IDS["PITCHING"] + GROUP_IDS["MISC"]))
-ABILITY_NAMES = {7: "Drag Bunting", 59: "Power", 61: "H/9", 63: "Reaction"}     # the rest aren't mapped yet
+# from the game's staff screen, which shows each coach's own group (the manager's MANAGER group, a hitting coach's
+# BATTING, a pitching coach's PITCHING, base coaches' MISC) in stored order
+ABILITY_NAMES = {5: "Clutch", 6: "Bunting", 7: "Drag Bunting", 8: "Plate Vision", 9: "Plate Discipline",
+                 59: "Power", 60: "Contact",
+                 24: "Stamina", 25: "Pitching Clutch", 28: "HR/9", 31: "Control", 57: "Velocity", 58: "Break",
+                 61: "H/9", 62: "K/9",
+                 11: "Durability", 12: "Speed", 13: "Stealing", 15: "Arm Strength", 16: "Arm Accuracy",
+                 17: "Fielding", 22: "Blocking", 63: "Reaction"}
 MODS = (-3, -2, -1, 1, 2, 3)
 
 # editable coach fields: (min, max)
@@ -226,27 +233,30 @@ def _edit(s: Staffs, num: int, e: dict, employed: bool) -> None:
                 db.patch(prof, row, g + "_ATTR", bytes(ids))
                 db.patch(prof, row, g + "_MODS", bytes(m & 0xFF for m in mods))
         elif k == "looks":
-            app = s.app(num)
-            for lk, lv in v.items():
-                if lk in LOOKS:
-                    db.patch(app, 0, lk, _int(lv, *LOOKS[lk], lk.replace("_", " ").title()))
-                elif lk == "FACE_HAIR_STYLE":
-                    if len(lv) != 4:
-                        raise ValueError("Facial hair has four styles.")
-                    db.patch(app, 0, lk, bytes(_int(x, *FACIAL_HAIR, "Facial hair") for x in lv))
-                elif lk == "face":
-                    vals = bytearray(app.rows[0]["APPEAR_VALUES"])
-                    for i, x in lv.items():
-                        i = int(i)
-                        if i not in FACE:
-                            raise ValueError(f"Face slider {i} isn't one League Builder knows.")
-                        x = UNSET if x is None else _int(x, 0, 100, " ".join(FACE[i]))
-                        vals[i] = x
-                    db.patch(app, 0, "APPEAR_VALUES", bytes(vals))
-                else:
-                    raise ValueError(f"Unknown look: {lk}")
+            edit_looks(db, s.app(num), 0, v)
         else:
             raise ValueError(f"Unknown coach detail: {k}")
+
+
+def edit_looks(db, app, row: int, v: dict) -> None:
+    """Change appearance values (D_PLAYER_APP row) — shared by coaches and players."""
+    for lk, lv in v.items():
+        if lk in LOOKS:
+            db.patch(app, row, lk, _int(lv, *LOOKS[lk], lk.replace("_", " ").title()))
+        elif lk == "FACE_HAIR_STYLE":
+            if len(lv) != 4:
+                raise ValueError("Facial hair has four styles.")
+            db.patch(app, row, lk, bytes(_int(x, *FACIAL_HAIR, "Facial hair") for x in lv))
+        elif lk == "face":
+            vals = bytearray(app.rows[row]["APPEAR_VALUES"])
+            for i, x in lv.items():
+                i = int(i)
+                if i not in FACE:
+                    raise ValueError(f"Face slider {i} isn't one League Builder knows.")
+                vals[i] = UNSET if x is None else _int(x, 0, 100, " ".join(FACE[i]))
+            db.patch(app, row, "APPEAR_VALUES", bytes(vals))
+        else:
+            raise ValueError(f"Unknown look: {lk}")
 
 
 def apply(save: FranchiseSave, plan: dict) -> dict:

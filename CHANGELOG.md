@@ -6,11 +6,23 @@ the minor number for new features or content, the patch number for fixes and art
 ## 1.4.0
 
 - **Coaches tab:** edit the six coaches of every Major League staff in a franchise save: name, number, age,
-  experience, height and weight, contract, career record, abilities (four groups of four, −3 to +3) and looks (hair,
+  experience, height and weight, contract, career record, abilities (four groups of four, −3 to +3, all named) and looks (hair,
   facial hair, colours, body and every face slider). Drag one role onto another to swap them, and **Replace** a
   coach with one of the unemployed coaches; the coach he replaces goes to the unemployed list and he takes over that
   contract. Changes wait for Apply; the save is backed up first and checked after writing. Works at any point in
   the season, with the game closed.
+- **Players tab:** the game's 25 created-player slots in a saved roster (Roster Control → Save Roster). Import a
+  player exported from the game's Create a Player (there's no import in the game without the online Vault), edit
+  name, position, number, bats and throws, height, ratings and looks, or empty a slot. Changes wait for Apply; the
+  roster is backed up first and checked after writing. Load the roster in the game to play with them.
+  Exported players can be edited too, and any created player can be **exported to a file**: the game's **Import
+  Player** reads those files to put a copy of him on a team. A **Pitches** section edits a pitcher's six pitches
+  (type, velocity, control, break, usage).
+- **3D head preview** in the looks section of the Coaches and Players tabs: the game's own create-a-player head with
+  its preset face and face sliders applied, redrawn as you edit. Turn it, zoom it. Face shape only (no hair, beard
+  or skin colour yet), and close to the game rather than exact. The head model is read with Fastball Mod Manager's
+  model reader (MIT, included); the face shapes' packed format was worked out for League Builder.
+- **Docs:** custom art with Fastball Mod Manager as well as Mod the Show Manager.
 - **Fix:** realigning two teams in the game files moved their coaching staffs but not the coaches' own team records,
   so a franchise started afterwards had staffs and coaches that disagreed (for example the Tacoma and Eugene staffs
   after a realign with Seattle). Realign now moves both. The Coaches tab spots franchises with the old mismatch and

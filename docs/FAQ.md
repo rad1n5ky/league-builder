@@ -45,8 +45,8 @@ and Create-a-Stadium parks load an empty field, so they're hidden.
 Refresh the page (F5).
 
 **Can I use my own logo images?**
-Not in League Builder. Use Mod the Show Manager for custom art, then press **Rebuild league** here (see the
-[guide](GUIDE.md#workflow-custom-art-with-mod-the-show-manager)).
+Not in League Builder. Use a mod manager (Fastball Mod Manager or Mod the Show Manager) for custom art, then press
+**Rebuild league** here if League Builder asks (see the [guide](GUIDE.md#workflow-custom-art-with-a-mod-manager)).
 
 **Do the announcers say the new team name?**
 Press **Broadcast → Update** after relocating. Play-by-play goes generic where the game has no recording of the
@@ -65,8 +65,9 @@ High-A uniform pack: every High-A club gets finished home and road uniforms, mos
 (the [user guide](GUIDE.md) lists them), and brings them when it moves up. Replace any of them with your own art.
 
 **Can I rename or rebrand a minor-league club on its own?**
-Not in League Builder; Mod the Show Manager covers custom rebrands. Clubs can change organisation (League tab)
-or trade identities with an MLB team (club swap).
+Yes for the name, home park, and another team's logos or uniforms: click the club's logo on the League tab. A new
+logo of your own comes from a mod manager. Clubs can also change organisation (League tab) or trade identities with
+an MLB team (club swap).
 
 ## Realign and farm systems
 
@@ -137,6 +138,11 @@ Double-A club's league.
 **What's in a league file? Can I share it?**
 Names and choices only (a few KB), no game data or custom art, so it's fine to share. Anyone with the same game
 version can load it.
+
+**My mod manager wiped my league.**
+Mod managers write whole game files, so League Builder's changes in a file a mod touches are lost: after Fastball
+Mod Manager's Play (once, after changing mods) or Mod the Show Manager's Apply, press **Rebuild league** (the banner
+offers it).
 
 **Mod the Show Manager's Apply wiped my league.**
 Expected: Apply rewrites each pack its mods touch from stock, even a mod that changes one image (a Seattle pin

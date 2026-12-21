@@ -234,6 +234,39 @@
   .facegrid input { padding: 4px 6px; }
   .pool td { padding: 5px 6px; } .pool td.n { font-variant-numeric: tabular-nums; }
   @media (max-width: 1250px) { .cgrid { grid-template-columns: 1fr; } .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .slotcard { border: 1px solid var(--line); border-radius: 8px; padding: 10px; cursor: pointer; min-height: 64px; background: var(--panel); }
+  .slotcard:hover { background: var(--panel2); }
+  .slotcard.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .slotcard.pend { border-color: var(--warn); }
+  .slotcard.empty { border-style: dashed; color: var(--dim); }
+  .slotcard .sn { font-size: 11px; color: var(--dim); }
+  .slotcard .pn { font-size: 15px; margin: 2px 0; }
+  .ratings { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 4px 8px; align-items: center; font-size: 13px; }
+  .ratings input { padding: 4px 6px; }
+  .head3d canvas { width: 100%; max-width: 380px; aspect-ratio: 1; display: block; margin: 4px auto 0; background: radial-gradient(circle at 50% 40%, var(--panel2), transparent 70%); border-radius: 8px; cursor: grab; touch-action: none; }
+  table.pitches { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.pitches th { text-align: left; font-weight: normal; color: var(--dim); padding: 2px 4px; }
+  table.pitches td { padding: 2px 4px; } table.pitches td:first-child { width: 42%; }
+  table.pitches input, table.pitches select { padding: 4px 6px; }
+  .rosterbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .rosterbar select { width: auto; min-width: 280px; }
+  @media (max-width: 1400px) { .slots { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .drawer { position: fixed; top: 0; right: 0; height: 100vh; width: min(980px, 96vw); background: var(--panel); border-left: 1px solid var(--line);
+    box-shadow: -12px 0 32px rgba(0,0,0,.35); z-index: 60; display: grid; grid-template-rows: auto 1fr; transform: translateX(102%); transition: transform .22s ease; }
+  .drawer.open { transform: none; }
+  .drawer .dhead { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  .drawer .dgrid { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); min-height: 0; }
+  .drawer .dview { padding: 16px; border-right: 1px solid var(--line); overflow: auto; }
+  .drawer .dview .head3d canvas { max-width: none; }
+  .drawer .dctl { padding: 8px 20px 24px; overflow-y: auto; }
+  .drawer details { border-bottom: 1px solid var(--line); padding: 6px 0; }
+  .drawer summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
+  .slidergrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 58px; gap: 4px 10px; align-items: center; font-size: 13px; }
+  .slidergrid input[type=number] { padding: 3px 6px; }
+  .slidergrid input[type=range] { width: 100%; accent-color: var(--blue); }
+  .slidergrid input[type=range].unset { opacity: .35; }
+  @media (max-width: 820px) { .drawer .dgrid { grid-template-columns: 1fr; } .drawer .dview { border-right: 0; } }
 </style>
 </head>
 <body>
@@ -245,6 +278,7 @@
   <nav>
     <button data-tab="farm" class="on">League</button>
     <button data-tab="coaches">Coaches</button>
+    <button data-tab="players">Players</button>
     <button data-tab="settings">Settings</button>
   </nav>
   <span id="watch" class="watch off" title="">●</span>
@@ -256,6 +290,7 @@
   <div id="flash"></div>
   <section id="farm"></section>
   <section id="coaches" hidden></section>
+  <section id="players" hidden></section>
   <section id="settings" hidden></section>
 </main>
 <footer><img class="cats" src="/cats" alt=""><span id="ver"></span></footer>
@@ -314,7 +349,7 @@ function renderOutside() {
   const L = S.league;
   if (!L || !L.outside || !L.outside.length) { el.innerHTML = ""; return; }
   el.innerHTML = `<div class="msg outside"><b>${L.outside.length} game file${L.outside.length === 1 ? " was" : "s were"} changed by another tool</b>
-    (for example Mod the Show Manager's Apply) since your last change here, so some or all of your league's changes may be gone.
+    (for example a mod manager's Play or Apply) since your last change here, so some or all of your league's changes may be gone.
     <button class="primary slim" id="o_rebuild">Rebuild league</button>
     <details><summary>Which files?</summary><ol class="steps">${L.outside.map(f => `<li>${esc(f)}</li>`).join("")}</ol>
     <p class="note">Rebuild makes your ${L.steps.length} recorded change${L.steps.length === 1 ? "" : "s"} again: the files the other tool rewrote are kept as the base, so its mods stay, and the rest start from stock.
@@ -349,7 +384,9 @@ setInterval(async () => {  // keep the launch button in step with the game
 function show(tab) {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== tab);
+  closeLooks();
   if (tab === "coaches") renderCoaches();
+  if (tab === "players") renderPlayers();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   show(b.dataset.tab);
@@ -533,7 +570,7 @@ function relocation(t) {
       <select id="b_impkind"><option value="alth">as an alternate</option><option value="alta">as a road alternate</option>
         <option value="home">as its home</option><option value="away">as its road</option><option value="bp">as batting practice</option></select>
       <button class="second" id="b_impgo">Import</button></div>
-    <p class="note">Pick UNIFORM.TEX, CAPHELMET.TEX and PANTS.TEX from a uniform folder (from Mod the Show Manager, say). A missing
+    <p class="note">Pick UNIFORM.TEX, CAPHELMET.TEX and PANTS.TEX from a uniform folder (from a mod, say). A missing
       cap or pants file uses the team's own. As home or road, the team's old one stays as an alternate.</p>`;
   const logoTools = `<label>Logos from <span class="tag ${isClub ? "u" : "t"}">${isClub ? "in testing" : "tested"}</span></label>
     <div class="pickrow"><img class="logo mid gone" id="b_logoprev" alt=""><select id="b_logos"><option value="">Choose a team…</option>${logoOpts}</select></div>`;
@@ -795,7 +832,7 @@ function leagueSection() {
     <div class="inline"><input id="l_name" value="${esc(L.name)}" placeholder="My league"><button class="second" id="l_export" ${L.steps.length ? "" : "disabled"}>Export</button></div>
     <div style="margin-top:10px;display:flex;gap:8px"><button class="second" id="l_import">Load a league file…</button>
       ${L.steps.length ? `<button class="second" id="l_rebuild" title="After applying mods in another tool">Rebuild league</button>` : ""}</div>
-    <p class="note">Rebuild league puts the game files back to stock (keeping files another tool rewrote since, and the High-A pack's art) and makes the recorded changes again. Use it after applying mods in Mod the Show Manager, or if the league looks wrong.</p>
+    <p class="note">Rebuild league puts the game files back to stock (keeping files another tool rewrote since, and the High-A pack's art) and makes the recorded changes again. Use it after a mod manager puts mods in (Fastball Mod Manager's Play, Mod the Show Manager's Apply), or if the league looks wrong.</p>
     <input type="file" id="l_file" accept=".league,.showleague,.json" hidden>`;
 }
 
@@ -875,7 +912,7 @@ function renderSettings() {
     if (waiting()) return;
     const i = +b.dataset.rm;
     if (!confirm(`Remove "${S.league.steps[i]}"?\n\nThe game files go back to stock and every other change is made again. ` +
-                 "Mods from other tools (Mod the Show Manager) in the same files are reset too: apply them again afterwards, then Rebuild league.")) return;
+                 "Mods from a mod manager in the same files are reset too: put them in again afterwards (Play in Fastball Mod Manager, Apply in Mod the Show Manager), then Rebuild league.")) return;
     const r = await api("/api/league/remove", {index: i});
     await load(); show("settings");
     flash(r.error || `Removed. ${r.applied} changes made again.`, r.error ? "bad" : "ok");
@@ -986,6 +1023,7 @@ function cplan() {
 function renderCoaches() {
   const el = $("#coaches");
   if (!el || el.hidden) return;
+  looksRenderStart();
   if (!S?.settings?.save_root) { el.innerHTML = '<div class="card"><p class="dim">Set the game save folder in Settings, then pick a franchise in the bar above.</p></div>'; return; }
   if (!FR.folder) { el.innerHTML = '<div class="card"><h2>Coaches</h2><p class="dim">Pick a franchise in the bar above to edit its coaching staffs. Coaches live in a franchise save, so there\'s nothing to change for a new franchise.</p></div>'; return; }
   if (CLoading) { el.innerHTML = '<div class="card"><p class="dim">Reading the franchise\'s coaches…</p></div>'; return; }
@@ -1077,14 +1115,6 @@ function coachEditor(v, num, role) {
     ${c.abilities[g].map(([id, m], k) => `<div class="abil">
       <select data-ab="${g}" data-k="${k}" data-part="id">${CS.groups[g].map(x => `<option value="${x}" ${x === id ? "selected" : ""}>${esc(abName(x))}</option>`).join("")}</select>
       <select data-ab="${g}" data-k="${k}" data-part="mod">${CS.mods.map(x => `<option value="${x}" ${x === m ? "selected" : ""}>${x > 0 ? "+" + x : x}</option>`).join("")}</select></div>`).join("")}</details>`).join("");
-  const L = c.looks;
-  const look = k => `<label>${LOOK_LABELS[k] || k}<input type="number" data-look="${k}" value="${L[k]}" min="${CS.looks[k][0]}" max="${CS.looks[k][1]}"></label>`;
-  const faceGroups = {};
-  for (const [i, [g, nm]] of Object.entries(CS.face)) (faceGroups[g] ??= []).push([i, nm]);
-  const face = Object.entries(faceGroups).map(([g, list]) => `<details><summary>Face: ${esc(g)}</summary><div class="facegrid">${list.map(([i, nm]) => {
-    const val = L.face[i];
-    return `<span>${esc(nm)}</span><input type="number" min="0" max="100" data-face="${i}" value="${val === 255 || val == null ? "" : val}" placeholder="unset">`;
-  }).join("")}</div></details>`).join("");
   return `${roleLine}
     <div class="row2"><label>First name<input data-f="FIRST_NAME" maxlength="15" value="${esc(c.FIRST_NAME)}"></label>
       <label>Last name<input data-f="LAST_NAME" maxlength="15" value="${esc(c.LAST_NAME)}"></label></div>
@@ -1098,15 +1128,9 @@ function coachEditor(v, num, role) {
     <div class="row2">${num_("CAREER_WINS", "Wins")}${num_("CAREER_LOSSES", "Losses")}</div>
     <div class="row4">${num_("PLAYOFF_APP", "Playoffs")}${num_("DIV_SERIES_VIC", "Div series won")}${num_("CHAMP_SERIES_VIC", "LCS won")}${num_("WRLD_SERIES_VIC", "World Series")}</div>
     <h3>Abilities</h3>
-    <p class="note">Four abilities in each group, each from −3 to +3. Abilities shown by number aren't named yet.</p>
+    <p class="note">Four abilities in each group, each from −3 to +3. The game's staff screen shows the group that goes with his role.</p>
     ${groups}
-    <h3>Looks</h3>
-    <div class="row3">${look("HAIR_STYLE")}${look("HEAD_SHAPE")}${look("WEIGHT_ADJUST")}</div>
-    <div class="row4">${L.FACE_HAIR_STYLE.map((x, k) => `<label>Facial hair ${k + 1}<input type="number" min="0" max="255" data-fh="${k}" value="${x}"></label>`).join("")}</div>
-    <details><summary>Colours</summary><div class="row2">${["SKIN_U", "SKIN_V", "HAIR_COLOR_U", "HAIR_COLOR_V", "BROW_COLOR_U", "BROW_COLOR_V", "FACIAL_H_COLOR_U", "FACIAL_H_COLOR_V"].map(look).join("")}</div></details>
-    <details><summary>Body (128 is normal)</summary><div class="row2">${["HEAD_SCALE", "NECK_SCALE", "SHOULDERS_SCALE", "SPINE_SCALE", "ARMS_SCALE", "HIPS_SCALE", "THIGHS_SCALE"].map(look).join("")}</div></details>
-    ${face}
-    <p class="note">Face sliders go from 0 to 100; leave one empty to keep the game's default.</p>`;
+    ${looksHTML(c.looks, CS)}`;
 }
 function wireCoachEditor(v, num, role) {
   const ed = $("#ceditor");
@@ -1126,21 +1150,87 @@ function wireCoachEditor(v, num, role) {
     if (new Set(pairs.map(p => p[0])).size !== 4) { flash(`${who} already has ${abName(+s.value)} in that group.`, "bad"); return renderCoaches(); }
     edit({abilities: {[g]: pairs}}, `${GROUP_LABELS[g].toLowerCase()} abilities`);
   });
-  const rng = (i, lo, hi) => { const x = Number(i.value); if (!Number.isInteger(x) || x < lo || x > hi) { flash(`That goes from ${lo} to ${hi}.`, "bad"); renderCoaches(); return null; } return x; };
-  ed.querySelectorAll("[data-look]").forEach(i => i.onchange = () => {
-    const k = i.dataset.look, x = rng(i, ...CS.looks[k]); if (x == null) return;
+  wireLooks(ed, c.looks, CS, edit, renderCoaches, cName(c));
+}
+// ---------- looks (appearance block), shared by coaches and players ----------
+// The looks editor lives in a drawer that slides in from the right: the 3D head on one side, the controls on the
+// other. The editor panel only shows a short summary and the button that opens it.
+let LD = {open: false, gen: 0, claim: -1, scroll: 0, openGroups: new Set(["Basics"])};
+function looksRenderStart() {
+  LD.gen++;
+  const g = LD.gen;
+  setTimeout(() => { if (LD.claim !== g) closeLooks(); }, 0);
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape" && LD.open) closeLooks(); });
+function closeLooks() {
+  LD.open = false;
+  const d = $("#looksdrawer"); if (d) d.classList.remove("open");
+}
+function looksHTML(L, M) {
+  const face = Object.keys(M.face).filter(i => L.face[i] != null && L.face[i] !== 255).length;
+  return `<h3>Looks</h3>
+    <p class="dim" style="margin:4px 0 8px">Hair style ${L.HAIR_STYLE} · head shape ${L.HEAD_SHAPE} · facial hair ${L.FACE_HAIR_STYLE.filter(x => x).length ? L.FACE_HAIR_STYLE.join("/") : "none"} · ${face ? face + " face sliders set" : "face sliders at the game's defaults"}</p>
+    <button class="primary slim" data-openlooks>Edit looks…</button>`;
+}
+function drawerHTML(L, M, who) {
+  const look = k => `<label>${LOOK_LABELS[k] || k}<input type="number" data-look="${k}" value="${L[k]}" min="${M.looks[k][0]}" max="${M.looks[k][1]}"></label>`;
+  const grp = (name, body) => `<details data-g="${esc(name)}" ${LD.openGroups.has(name) ? "open" : ""}><summary>${esc(name)}</summary>${body}</details>`;
+  const faceGroups = {};
+  for (const [i, [g, nm]] of Object.entries(M.face)) (faceGroups[g] ??= []).push([i, nm]);
+  const face = Object.entries(faceGroups).map(([g, list]) => grp(`Face: ${g}`, `<div class="slidergrid">${list.map(([i, nm]) => {
+    const val = L.face[i], unset = val === 255 || val == null;
+    return `<span>${esc(nm)}</span><input type="range" min="0" max="100" data-facer="${i}" value="${unset ? 50 : val}" class="${unset ? "unset" : ""}">
+      <input type="number" min="0" max="100" data-face="${i}" value="${unset ? "" : val}" placeholder="–">`;
+  }).join("")}</div>`)).join("");
+  return `<div class="dhead"><div><div class="dim" style="font-size:12px;text-transform:uppercase;letter-spacing:.05em">Looks</div><h2 style="margin:0">${esc(who)}</h2></div>
+      <button class="second slim" data-closelooks>Done</button></div>
+    <div class="dgrid">
+      <div class="dview"><div class="head3d"></div></div>
+      <div class="dctl">
+        ${grp("Basics", `<div class="row3">${look("HAIR_STYLE")}${look("HEAD_SHAPE")}${look("WEIGHT_ADJUST")}</div>
+          <div class="row4">${L.FACE_HAIR_STYLE.map((x, k) => `<label>Facial hair ${k + 1}<input type="number" min="0" max="255" data-fh="${k}" value="${x}"></label>`).join("")}</div>`)}
+        ${grp("Colours", `<div class="row2">${["SKIN_U", "SKIN_V", "HAIR_COLOR_U", "HAIR_COLOR_V", "BROW_COLOR_U", "BROW_COLOR_V", "FACIAL_H_COLOR_U", "FACIAL_H_COLOR_V"].map(look).join("")}</div>`)}
+        ${grp("Body (128 is normal)", `<div class="row2">${["HEAD_SCALE", "NECK_SCALE", "SHOULDERS_SCALE", "SPINE_SCALE", "ARMS_SCALE", "HIPS_SCALE", "THIGHS_SCALE"].map(look).join("")}</div>`)}
+        ${face}
+        <p class="note">Face sliders go from 0 to 100. Clear a number to leave that slider unset (the game's default). Changes join the waiting list like any other; Apply saves them.</p>
+      </div>
+    </div>`;
+}
+function wireLooks(ed, L, M, edit, rerender, who) {
+  LD.claim = LD.gen;
+  const btn = ed.querySelector("[data-openlooks]");
+  if (btn) btn.onclick = () => { LD.open = true; LD.scroll = 0; rerender(); };
+  if (!LD.open) return;
+  let d = $("#looksdrawer");
+  if (!d) { d = document.createElement("aside"); d.id = "looksdrawer"; d.className = "drawer"; document.body.appendChild(d); }
+  const ctl = d.querySelector(".dctl"); if (ctl) LD.scroll = ctl.scrollTop;
+  d.innerHTML = drawerHTML(L, M, who || "");
+  requestAnimationFrame(() => d.classList.add("open"));
+  d.querySelector(".dctl").scrollTop = LD.scroll;
+  d.querySelector("[data-closelooks]").onclick = closeLooks;
+  d.querySelectorAll("details[data-g]").forEach(x => x.ontoggle = () => { if (x.open) LD.openGroups.add(x.dataset.g); else LD.openGroups.delete(x.dataset.g); });
+  mountHead(d, L);
+  const rng = (i, lo, hi) => { const x = Number(i.value); if (!Number.isInteger(x) || x < lo || x > hi) { flash(`That goes from ${lo} to ${hi}.`, "bad"); rerender(); return null; } return x; };
+  d.querySelectorAll("[data-look]").forEach(i => i.onchange = () => {
+    const k = i.dataset.look, x = rng(i, ...M.looks[k]); if (x == null) return;
     edit({looks: {[k]: x}}, (LOOK_LABELS[k] || k).toLowerCase());
   });
-  ed.querySelectorAll("[data-fh]").forEach(i => i.onchange = () => {
+  d.querySelectorAll("[data-fh]").forEach(i => i.onchange = () => {
     const x = rng(i, 0, 255); if (x == null) return;
-    const fh = [...c.looks.FACE_HAIR_STYLE]; fh[+i.dataset.fh] = x;
+    const fh = [...L.FACE_HAIR_STYLE]; fh[+i.dataset.fh] = x;
     edit({looks: {FACE_HAIR_STYLE: fh}}, "facial hair");
   });
-  ed.querySelectorAll("[data-face]").forEach(i => i.onchange = () => {
+  const faceEdit = (k, x) => edit({looks: {face: {[k]: x}}}, `face (${M.face[k][1].toLowerCase()})`);
+  d.querySelectorAll("[data-face]").forEach(i => i.onchange = () => {
     const k = i.dataset.face;
     const x = i.value.trim() === "" ? null : rng(i, 0, 100);
     if (x == null && i.value.trim() !== "") return;
-    edit({looks: {face: {[k]: x}}}, `face (${CS.face[k][1].toLowerCase()})`);
+    faceEdit(k, x);
+  });
+  d.querySelectorAll("[data-facer]").forEach(r => {
+    const num = d.querySelector(`[data-face="${r.dataset.facer}"]`);
+    r.oninput = () => { num.value = r.value; r.classList.remove("unset"); };
+    r.onchange = () => faceEdit(r.dataset.facer, +r.value);
   });
 }
 async function applyCoaches(question) {
@@ -1155,6 +1245,334 @@ async function applyCoaches(question) {
   CQ = []; CPick = null;
   await loadCoaches();
   flash(`Coaches saved${bits.length ? ": " + bits.join("; ") : ""}. Load the franchise in the game to see them.`, "ok");
+}
+
+// ---------- Players: created-player slots in a saved roster; changes wait in PQ until Apply ----------
+let PL = {list: null, folder: null, data: null, loading: false}, PQ = [], PSel = null, EX = {};   // EX: exported players read so far
+const isX = k => typeof k === "string";        // a key is a slot number, or "x:" + an export's folder
+const pName = x => `${x.first} ${x.last}`.trim() || "(no name)";
+async function loadPlayerList() {
+  const r = await api("/api/players/list", {});
+  PL.list = r.error ? {error: r.error} : r;
+  if (!r.error && (!PL.folder || !r.rosters.some(x => x.folder === PL.folder))) PL.folder = r.rosters[0]?.folder || null;
+  PL.data = null; EX = {}; renderPlayers();
+}
+async function loadExport(f) {
+  const r = await api("/api/players/export/load", {folder: f});
+  if (r.error) { flash(r.error, "bad"); PSel = null; }
+  else EX[f] = {...r.player, slot: "x:" + f, used: true, export: true, folder: f};
+  renderPlayers();
+}
+async function loadRoster() {
+  if (!PL.folder) return;
+  PL.loading = true; renderPlayers();
+  const r = await api("/api/players/load", {folder: PL.folder});
+  PL.loading = false;
+  PL.data = r.error ? {error: r.error, folder: PL.folder} : {...r, folder: PL.folder};
+  renderPlayers();
+}
+function pview() {        // slots as they'll be once PQ is applied
+  const slots = Object.fromEntries(PL.data.slots.map(x => [x.slot, JSON.parse(JSON.stringify(x))]));
+  for (const [f, x] of Object.entries(EX)) slots["x:" + f] = JSON.parse(JSON.stringify(x));
+  const pend = new Set(), edits = {}, imports = {}, clear = new Set();
+  for (const o of PQ) {
+    pend.add(o.slot);
+    if (o.op === "import") { slots[o.slot] = {slot: o.slot, used: true, pending: true, first: o.name, last: "", pos_name: o.pos}; imports[o.slot] = o.folder; clear.delete(o.slot); delete edits[o.slot]; }
+    else if (o.op === "clear") { slots[o.slot] = {slot: o.slot, used: false}; clear.add(o.slot); delete imports[o.slot]; delete edits[o.slot]; }
+    else if (o.op === "edit") {
+      deepMerge(edits[o.slot] ??= {}, o.changes);
+      const x = slots[o.slot], {ratings, looks, ...rest} = o.changes;
+      Object.assign(x, rest);
+      if ("pos" in rest) x.pos_name = PL.data.positions[rest.pos];
+      if (ratings) Object.assign(x.ratings, ratings);
+      if (looks) { const {face, ...l} = looks; Object.assign(x.looks, l); if (face) Object.assign(x.looks.face, face); }
+    }
+  }
+  return {slots, pend, edits, imports, clear};
+}
+function pqueue(o) {
+  const last = PQ[PQ.length - 1];
+  if (o.op === "edit" && last?.op === "edit" && last.slot === o.slot) { deepMerge(last.changes, o.changes); last.fields = [...new Set([...last.fields, ...o.fields])]; }
+  else PQ.push(o);
+  const e = PQ[PQ.length - 1];
+  if (e.op === "edit") e.desc = `${e.who}: ${e.fields.join(", ")}`;
+  renderPlayers();
+}
+function renderPlayers() {
+  const el = $("#players");
+  if (!el || el.hidden) return;
+  looksRenderStart();
+  if (!S?.settings?.save_root) { el.innerHTML = '<div class="card"><p class="dim">Set the game save folder in Settings first.</p></div>'; return; }
+  if (PL.list == null) { el.innerHTML = '<div class="card"><p class="dim">Looking for saved rosters…</p></div>'; loadPlayerList(); return; }
+  if (PL.list.error) { el.innerHTML = `<div class="card"><p class="msg bad">${esc(PL.list.error)}</p></div>`; return; }
+  const L = PL.list;
+  if (!L.rosters.length) {
+    el.innerHTML = `<div class="card"><h2>Players</h2><p>No saved roster yet. In the game, go to <b>Roster Control → Save Roster</b>, save, close the game, then press Refresh.</p>
+      <button class="second" id="p_refresh">Refresh</button></div>`;
+    $("#p_refresh").onclick = loadPlayerList; return;
+  }
+  const bar = `<div class="rosterbar"><span class="lbl" style="font-family:Team,'Segoe UI',sans-serif;text-transform:uppercase;color:var(--blue)">Roster</span>
+    <select id="p_roster">${L.rosters.map(r => `<option value="${esc(r.folder)}" ${r.folder === PL.folder ? "selected" : ""}>${esc(r.label)} (${esc(r.folder.split(/[\\/]/).pop())})</option>`).join("")}</select>
+    <button class="second slim" id="p_refresh" title="Look for saved rosters and exported players again">Refresh</button>
+    <span class="dim" style="font-size:13px">${L.exports.length} exported player${L.exports.length === 1 ? "" : "s"} to import</span></div>`;
+  if (PL.loading) { el.innerHTML = bar + '<div class="card"><p class="dim">Reading the roster…</p></div>'; wirePlayerBar(); return; }
+  if (!PL.data || PL.data.folder !== PL.folder) { el.innerHTML = bar; wirePlayerBar(); loadRoster(); return; }
+  if (PL.data.error) { el.innerHTML = bar + `<div class="card"><p class="msg bad">${esc(PL.data.error)}</p></div>`; wirePlayerBar(); return; }
+  const v = pview(), n = PQ.length;
+  const card = x => `<div class="slotcard ${x.used ? "" : "empty"} ${PSel === x.slot ? "sel" : ""} ${v.pend.has(x.slot) ? "pend" : ""}" data-slot="${x.slot}">
+      <div class="sn">Slot ${x.slot - 3309}</div>
+      ${x.used ? `<div class="pn">${esc(pName(x))}</div><div class="sn">${esc(x.pos_name || "")}${x.pending ? " · imported on Apply" : ` · #${x.jersey} · B/T ${PL.data.hands[x.bats] || "?"}/${x.throws ? "L" : "R"}`}</div>` : '<div class="pn">Empty</div>'}
+    </div>`;
+  const sel = PSel != null ? v.slots[PSel] : null;
+  const xcard = e => { const k = "x:" + e.folder, x = v.slots[k];
+    return `<div class="slotcard ${PSel === k ? "sel" : ""} ${v.pend.has(k) ? "pend" : ""}" data-x="${esc(e.folder)}">
+      <div class="sn">Export${e.time ? " · " + new Date(e.time * 1000).toLocaleDateString(undefined, {month: "short", day: "numeric"}) : ""}</div><div class="pn">${esc(x ? pName(x) : e.name)}</div><div class="sn">${esc(x ? x.pos_name : e.pos || "")}</div></div>`; };
+  el.innerHTML = bar + `<div class="topbar">
+      ${n ? `<div class="savebar"><span><details class="qlist"><summary>${n} change${n === 1 ? "" : "s"} waiting</summary><ol class="steps">${
+          PQ.map(o => `<li>${esc(o.desc)}</li>`).join("")}</ol></details></span>
+        <button class="second" id="p_undo">Undo last</button><button class="second" id="p_discard">Discard all</button><button class="primary slim" id="p_apply">Apply</button></div>`
+      : `<p class="dim" style="margin:0;flex:1">The game keeps 25 slots for created players. Click one to edit or fill it, then press <b>Apply</b> (the roster is backed up first).
+          In the game, load this roster (<b>Roster Control → Load Roster</b>) to play with them; they're free agents until signed.</p>`}
+    </div>
+    <div class="cgrid">
+      <div><div class="card"><h3 style="margin-top:0">Created players in this roster</h3><div class="slots">${PL.data.slots.map(x => card(v.slots[x.slot])).join("")}</div></div>
+        <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Exported players</h3>
+          <p class="dim" style="margin-top:0">The files the game's <b>Import Player</b> reads to put a created player on a team. Edit one here, or export a created player from a slot above.</p>
+          ${L.exports.length ? `<div class="slots">${L.exports.filter(e => !e.error).map(xcard).join("")}</div>` : '<p class="dim">None yet.</p>'}</div></div>
+      <div class="card" id="peditor">${sel == null ? '<h2>Created players</h2><p class="dim">Click a slot to edit its player, import an exported player into it, or empty it.</p>' : playerEditor(v, sel)}</div>
+    </div>`;
+  wirePlayerBar();
+  el.querySelectorAll(".slotcard[data-slot]").forEach(c => c.onclick = () => { PSel = +c.dataset.slot; renderPlayers(); });
+  el.querySelectorAll(".slotcard[data-x]").forEach(c => c.onclick = () => {
+    const f = c.dataset.x; PSel = "x:" + f;
+    if (EX[f]) renderPlayers(); else loadExport(f);
+  });
+  if ($("#p_undo")) $("#p_undo").onclick = () => { PQ.pop(); renderPlayers(); };
+  if ($("#p_discard")) $("#p_discard").onclick = () => { if (confirm(`Discard all ${n} waiting changes?`)) { PQ = []; renderPlayers(); } };
+  if ($("#p_apply")) $("#p_apply").onclick = applyPlayers;
+  if (sel) wirePlayerEditor(v, sel);
+  else if (isX(PSel)) {
+    $("#peditor").innerHTML = '<p class="dim">Reading the export…</p>';
+    if (!EX[PSel.slice(2)]) loadExport(PSel.slice(2));
+  }
+}
+function wirePlayerBar() {
+  if ($("#p_refresh")) $("#p_refresh").onclick = () => { if (PQ.length && !confirm("Discard the waiting changes?")) return; PQ = []; PSel = null; loadPlayerList(); };
+  if ($("#p_roster")) $("#p_roster").onchange = () => {
+    if (PQ.length && !confirm("Discard the waiting changes?")) { $("#p_roster").value = PL.folder; return; }
+    PQ = []; PSel = null; PL.folder = $("#p_roster").value; PL.data = null; renderPlayers();
+  };
+}
+function importPicker() {
+  const ex = PL.list.exports;
+  if (!ex.length) return '<p class="dim">No exported players found. In the game\'s Create a Player, finish with <b>Free Agent Pool and Export Player</b> to make one.</p>';
+  return `<div class="pickteam"><select id="p_export">${ex.map(e => `<option value="${esc(e.folder)}">${esc(e.name)}${e.pos ? " (" + esc(e.pos) + ")" : ""}${e.time ? ", " + new Date(e.time * 1000).toLocaleDateString(undefined, {month: "short", day: "numeric"}) : ""}</option>`).join("")}</select>
+    <button class="primary slim" id="p_import">Import</button></div>`;
+}
+function playerEditor(v, x) {
+  const head = `<div class="edhead"><h2>${x.export ? "Exported player" : `Slot ${x.slot - 3309}`}</h2></div>`;
+  if (!x.used) return `${head}<p class="dim">Empty. Import an exported player into this slot:</p>${importPicker()}`;
+  if (x.pending) return `${head}<p><b>${esc(x.first)}</b> is imported here on Apply. Apply first to edit him.</p>`;
+  const D = PL.data;
+  const num = (k, label, lo, hi) => `<label>${label}<input type="number" data-p="${k}" min="${lo}" max="${hi}" value="${x[k]}"></label>`;
+  const opt = (k, label, list) => `<label>${label}<select data-p="${k}">${list.map((t, i) => `<option value="${i}" ${i === x[k] ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+  const groups = Object.entries(D.rating_groups).map(([g, keys]) => `<details ${g === (x.pos === 0 ? "Pitching" : "Hitting") ? "open" : ""}><summary>${esc(g)}</summary><div class="ratings">${
+    keys.map(k => `<span>${esc(D.ratings[k])}</span><input type="number" min="0" max="${D.rating_top}" data-r="${k}" value="${x.ratings[k]}">`).join("")}</div></details>`).join("");
+  return `${head}
+    <div class="row2"><label>First name<input data-p="first" maxlength="15" value="${esc(x.first)}"></label>
+      <label>Last name<input data-p="last" maxlength="15" value="${esc(x.last)}"></label></div>
+    <div class="row4">${opt("pos", "Position", D.positions)}${num("jersey", "Number", 0, 99)}${opt("bats", "Bats", D.hands)}${opt("throws", "Throws", ["R", "L"])}</div>
+    <div class="row4">${num("height", `Height (in) <span class="dim">${feet(x.height)}</span>`, D.height[0], D.height[1])}</div>
+    <h3>Ratings</h3>
+    <p class="note">0 to ${D.rating_top}. The game may work out the overall again from the rest.</p>
+    ${groups}
+    <h3>Pitches</h3>
+    <p class="note">Velocity, control and break are ratings (0 to ${D.rating_top}); the game turns velocity into mph for each pitch type. Usage is a share and has to add up to 100%.</p>
+    <table class="pitches"><tr><th>Pitch</th><th>Velocity</th><th>Control</th><th>Break</th><th>Usage %</th></tr>${
+      x.pitches.map((pt, n) => `<tr data-pn="${n}"><td><select data-pt="type"><option value="${D.no_pitch}" ${pt.type === D.no_pitch ? "selected" : ""}>None</option>${
+        D.pitch_types.map((t, i) => `<option value="${i}" ${pt.type === i ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></td>${
+        ["velocity", "control", "movement", "usage"].map(k => `<td><input type="number" min="0" max="${k === "usage" ? 100 : D.rating_top}" data-pt="${k}" value="${pt.type === D.no_pitch ? "" : pt[k]}" ${pt.type === D.no_pitch ? "disabled" : ""}></td>`).join("")}</tr>`).join("")}</table>
+    <p class="note" id="p_pitchnote"></p>
+    ${looksHTML(x.looks, D)}
+    ${x.export ? `<h3>Using him</h3><p class="dim">Save your changes with <b>Apply</b>. In the game, <b>Import Player</b> puts a copy of him on a team (replacing a player there); copies already on teams don't change.</p>`
+    : `<h3>Export</h3>${v.pend.has(x.slot) ? '<p class="dim">Apply the waiting changes first, then export him.</p>'
+      : '<p class="dim">Save him as an exported player, so the game\'s <b>Import Player</b> can put him on a team with these ratings and looks.</p><p><button class="primary slim" id="p_exportnew">Export to a file</button></p>'}
+    <h3>Replace or empty</h3>
+    ${x.team === 255 ? `<p class="dim">Put an exported player in this slot instead:</p>${importPicker()}
+      <p style="margin-top:10px"><button class="second slim" id="p_clear">Empty this slot</button></p>`
+      : '<p class="dim">He\'s on a team: release him to free agency in the game before replacing or removing him here.</p>'}`}`;
+}
+function wirePlayerEditor(v, x) {
+  const ed = $("#peditor");
+  if ($("#p_import")) $("#p_import").onclick = () => {
+    const f = $("#p_export").value, e = PL.list.exports.find(y => y.folder === f);
+    pqueue({op: "import", slot: x.slot, folder: f, name: e.name, pos: e.pos, desc: `Slot ${x.slot - 3309}: import ${e.name}${x.used && !x.pending ? `, replacing ${pName(x)}` : ""}`});
+  };
+  if ($("#p_exportnew")) $("#p_exportnew").onclick = async () => {
+    const r = await api("/api/players/export/new", {folder: PL.folder, slot: x.slot});
+    if (r.error) return flash(r.error, "bad");
+    const keep = PL.folder;
+    await loadPlayerList(); PL.folder = keep; PSel = x.slot;
+    flash(`Exported ${pName(x)}. In the game, Import Player can now put him on a team.`, "ok");
+  };
+  if ($("#p_clear")) $("#p_clear").onclick = () => pqueue({op: "clear", slot: x.slot, desc: `Slot ${x.slot - 3309}: empty (${pName(x)})`});
+  if (!x.used || x.pending) return;
+  const who = pName(x);
+  const edit = (changes, field) => pqueue({op: "edit", slot: x.slot, who, changes, fields: [field]});
+  ed.querySelectorAll("[data-p]").forEach(i => i.onchange = () => {
+    const k = i.dataset.p, txt = k === "first" || k === "last";
+    const val = txt ? i.value.trim() : Number(i.value);
+    if (txt ? !val : !Number.isInteger(val)) { flash(txt ? "A player needs a first and last name." : "Whole numbers only.", "bad"); return renderPlayers(); }
+    edit({[k]: val}, {first: "first name", last: "last name", pos: "position", jersey: "number", bats: "bats", throws: "throws", height: "height"}[k]);
+  });
+  ed.querySelectorAll("[data-r]").forEach(i => i.onchange = () => {
+    const k = i.dataset.r, val = Number(i.value);
+    if (!Number.isInteger(val) || val < 0 || val > PL.data.rating_top) { flash(`Ratings go from 0 to ${PL.data.rating_top}.`, "bad"); return renderPlayers(); }
+    edit({ratings: {[k]: val}}, PL.data.ratings[k].toLowerCase());
+  });
+  ed.querySelectorAll("[data-pt]").forEach(i => i.onchange = () => {
+    const D = PL.data, rows = [...ed.querySelectorAll("tr[data-pn]")];
+    const arr = rows.map(r => {
+      const t = +r.querySelector('[data-pt="type"]').value, o = {type: t};
+      for (const k of ["velocity", "control", "movement", "usage"]) {
+        const inp = r.querySelector(`[data-pt="${k}"]`);
+        inp.disabled = t === D.no_pitch;
+        o[k] = t === D.no_pitch ? 0 : (inp.value === "" ? (inp.value = 0, 0) : Number(inp.value));
+      }
+      return o;
+    });
+    const note = $("#p_pitchnote"), used = arr.filter(o => o.type !== D.no_pitch);
+    const say = m => { note.textContent = m; note.style.color = "var(--warn)"; };
+    const firstGap = arr.findIndex(o => o.type === D.no_pitch);
+    if (firstGap >= 0 && arr.slice(firstGap).some(o => o.type !== D.no_pitch)) return say("List the pitches without gaps (a None can only be followed by None).");
+    if (new Set(used.map(o => o.type)).size !== used.length) return say("Each pitch type can only be listed once.");
+    if (arr.some(o => [o.velocity, o.control, o.movement].some(v => !Number.isInteger(v) || v < 0 || v > D.rating_top) || !Number.isInteger(o.usage) || o.usage < 0 || o.usage > 100))
+      return say(`Ratings go from 0 to ${D.rating_top}, usage from 0 to 100.`);
+    const total = used.reduce((a, o) => a + o.usage, 0);
+    if (used.length && total !== 100) return say(`Usage adds up to ${total}%; the change is kept once it's 100%.`);
+    edit({pitches: arr}, "pitches");
+  });
+  wireLooks(ed, x.looks, PL.data, edit, renderPlayers, (x.export ? "Export: " : "") + pName(x));
+}
+async function applyPlayers() {
+  const n = PQ.length;
+  if (!confirm(`Apply ${n} change${n === 1 ? "" : "s"}? Each file is backed up first. Close the game before applying.`)) return;
+  const v = pview();
+  const redits = {}, xedits = {};
+  for (const [k, e] of Object.entries(v.edits)) { if (k.startsWith("x:")) xedits[k.slice(2)] = e; else redits[k] = e; }
+  const bits = [];
+  for (const [f, e] of Object.entries(xedits)) {
+    const r = await api("/api/players/export/apply", {folder: f, edits: e});
+    if (r.error) return flash(r.error, "bad");
+    bits.push(`export of ${r.edited} saved`);
+    PQ = PQ.filter(o => o.slot !== "x:" + f);
+  }
+  const roster = Object.keys(v.imports).length || v.clear.size || Object.keys(redits).length;
+  if (roster) {
+    const r = await api("/api/players/apply", {folder: PL.folder, plan: {imports: v.imports, clear: [...v.clear], edits: redits}});
+    if (r.error) return flash(r.error, "bad");
+    if (r.imported.length) bits.push(`imported ${r.imported.join(", ")}`);
+    if (r.cleared) bits.push(`${r.cleared} slot${r.cleared === 1 ? "" : "s"} emptied`);
+    if (r.edited.length) bits.push(`edited ${r.edited.join(", ")}`);
+  }
+  PQ = []; EX = {};
+  const keep = PL.folder, sel = PSel;
+  await loadPlayerList(); PL.folder = keep; PL.data = null; PSel = sel;
+  renderPlayers();
+  flash(`Saved: ${bits.join("; ")}.${roster ? " Load the roster in the game with Roster Control → Load Roster." : ""}`, "ok");
+}
+
+// ---------- 3D head preview (the game's create-a-player head and its face shapes; approximate) ----------
+let HEAD = null, HEADLOAD = null, HEADCAM = {yaw: 0.35, pitch: 0.05, dist: 1.6};
+function b64arr(b64, T) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new T(u.buffer); }
+function loadHead() {
+  if (HEADLOAD) return HEADLOAD;
+  HEADLOAD = fetch("/api/head3d", {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"}).then(r => r.json()).then(j => {
+    if (j.error) throw new Error(j.error);
+    const meshes = j.meshes.map(m => ({name: m.name, base: b64arr(m.pos, Float32Array), tri: b64arr(m.tri, Uint16Array)}));
+    const shapes = {};
+    for (const [n, parts] of Object.entries(j.shapes)) shapes[n] = parts.map(e => ({mesh: e.mesh, idx: b64arr(e.idx, Uint16Array), d: b64arr(e.d, Int16Array), scale: e.scale}));
+    HEAD = {meshes, shapes, presets: j.presets, sliders: j.sliders, dflt: j.default, gain: j.gain || {}};
+    return HEAD;
+  }).catch(e => { HEADLOAD = null; throw e; });
+  return HEADLOAD;
+}
+function headWeights(L) {
+  const w = {}, add = (n, x) => { if (x && HEAD.shapes[n]) w[n] = (w[n] || 0) + x; };
+  const ps = HEAD.presets[L.HEAD_SHAPE]; if (ps) add(ps, 1);
+  for (const [i, spec] of Object.entries(HEAD.sliders)) {
+    const v = L.face?.[i]; if (v == null || v === 255) continue;
+    const x = (v - (HEAD.dflt[i] ?? 50)) / 50 * (HEAD.gain[i] ?? 1);
+    if (spec.length === 2) { if (x < 0) add(spec[0], -x); else add(spec[1], x); } else add(spec[0], x);
+  }
+  return w;
+}
+const HEADCOL = {"head01 (1)": [0.80, 0.62, 0.50], "head01 (2)": [0.80, 0.62, 0.50], allTeeth: [0.93, 0.92, 0.88], allEyeLashes: [0.12, 0.10, 0.09], eyes: [0.92, 0.92, 0.92], insideMouth: [0.45, 0.15, 0.15]};
+function headView(canvas, L) {
+  const gl = canvas.getContext("webgl", {antialias: true});
+  if (!gl) { canvas.replaceWith(Object.assign(document.createElement("p"), {className: "dim", textContent: "This browser can't draw 3D."})); return; }
+  const vs = `attribute vec3 p; attribute vec3 n; uniform mat4 m; varying vec3 vn; void main(){ vn = n; gl_Position = m * vec4(p, 1.0); }`;
+  const fs = `precision mediump float; varying vec3 vn; uniform vec3 c; uniform vec3 l1; uniform vec3 l2;
+    void main(){ vec3 N = normalize(vn); float d = max(dot(N, l1), 0.0) * 0.75 + max(dot(N, l2), 0.0) * 0.25 + 0.22; gl_FragColor = vec4(c * d, 1.0); }`;
+  const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
+  const aP = gl.getAttribLocation(pr, "p"), aN = gl.getAttribLocation(pr, "n"), uM = gl.getUniformLocation(pr, "m"), uC = gl.getUniformLocation(pr, "c");
+  gl.uniform3fv(gl.getUniformLocation(pr, "l1"), [0.35, 0.45, 0.82]); gl.uniform3fv(gl.getUniformLocation(pr, "l2"), [-0.6, 0.2, -0.3]);
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+  // morph once for these looks
+  const w = headWeights(L);
+  const meshes = HEAD.meshes.map(m => ({...m, pos: Float32Array.from(m.base)}));
+  for (const [n, x] of Object.entries(w)) for (const e of HEAD.shapes[n]) {
+    const P = meshes[e.mesh].pos, k = x * e.scale;
+    for (let j = 0; j < e.idx.length; j++) { const v = 3 * e.idx[j]; P[v] += k * e.d[3 * j]; P[v + 1] += k * e.d[3 * j + 1]; P[v + 2] += k * e.d[3 * j + 2]; }
+  }
+  for (const m of meshes) {
+    const N = new Float32Array(m.pos.length), P = m.pos, T = m.tri;
+    for (let t = 0; t < T.length; t += 3) {
+      const a = 3 * T[t], b = 3 * T[t + 1], c = 3 * T[t + 2];
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      for (const q of [a, b, c]) { N[q] += nx; N[q + 1] += ny; N[q + 2] += nz; }
+    }
+    m.bp = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.bp); gl.bufferData(gl.ARRAY_BUFFER, P, gl.STATIC_DRAW);
+    m.bn = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.bn); gl.bufferData(gl.ARRAY_BUFFER, N, gl.STATIC_DRAW);
+    m.bi = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.bi); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, T, gl.STATIC_DRAW);
+  }
+  const draw = () => {
+    const W = canvas.width, Hh = canvas.height; gl.viewport(0, 0, W, Hh);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const {yaw, pitch, dist} = HEADCAM, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const tx = 0, ty = 0.40, tz = 0.12, f = 1 / Math.tan(0.35), near = 0.05, far = 10, A = (far + near) / (near - far), B = 2 * far * near / (near - far);
+    // view = rotate yaw about y, pitch about x, then move back by dist
+    const m = new Float32Array(16);
+    // column-major MVP: proj * view * translate(-target)
+    const rows = [[cy, 0, sy], [sy * sp, cp, -cy * sp], [-sy * cp, sp, cy * cp]];
+    const t = [-(rows[0][0] * tx + rows[0][1] * ty + rows[0][2] * tz), -(rows[1][0] * tx + rows[1][1] * ty + rows[1][2] * tz), -(rows[2][0] * tx + rows[2][1] * ty + rows[2][2] * tz) - dist];
+    const P = [[f * Hh / W, 0, 0, 0], [0, f, 0, 0], [0, 0, A, B], [0, 0, -1, 0]];
+    const V = [[...rows[0], t[0]], [...rows[1], t[1]], [...rows[2], t[2]], [0, 0, 0, 1]];
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let x = 0; for (let k = 0; k < 4; k++) x += P[i][k] * V[k][j]; m[j * 4 + i] = x; }
+    gl.uniformMatrix4fv(uM, false, m);
+    for (const me of meshes) {
+      gl.uniform3fv(uC, HEADCOL[me.name] || [0.8, 0.6, 0.5]);
+      gl.bindBuffer(gl.ARRAY_BUFFER, me.bp); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, me.bn); gl.enableVertexAttribArray(aN); gl.vertexAttribPointer(aN, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, me.bi); gl.drawElements(gl.TRIANGLES, me.tri.length, gl.UNSIGNED_SHORT, 0);
+    }
+  };
+  let drag = null;
+  canvas.onpointerdown = e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); };
+  canvas.onpointermove = e => { if (!drag) return; HEADCAM.yaw += (e.clientX - drag[0]) * 0.01; HEADCAM.pitch = Math.max(-1.2, Math.min(1.2, HEADCAM.pitch + (e.clientY - drag[1]) * 0.01)); drag = [e.clientX, e.clientY]; draw(); };
+  canvas.onpointerup = () => drag = null;
+  canvas.onwheel = e => { e.preventDefault(); HEADCAM.dist = Math.max(0.5, Math.min(3, HEADCAM.dist * (e.deltaY > 0 ? 1.1 : 0.9))); draw(); };
+  canvas.ondblclick = () => { HEADCAM = {yaw: 0.35, pitch: 0.05, dist: 1.6}; draw(); };
+  draw();
+}
+function mountHead(root, L) {
+  const box = root.querySelector(".head3d"); if (!box) return;
+  const show = () => { box.innerHTML = '<canvas width="760" height="760"></canvas><p class="note">Drag to turn, scroll to zoom, double-click to reset. Face shape only, read from the game\'s files; close to the game, not exact. Hair, beards and skin colour aren\'t drawn.</p>'; headView(box.querySelector("canvas"), L); };
+  if (HEAD) return show();
+  box.innerHTML = '<p class="dim">Loading the 3D head…</p>';
+  loadHead().then(() => { if (box.isConnected) show(); }).catch(e => { if (box.isConnected) box.innerHTML = `<p class="dim">No 3D preview: ${esc(e.message)}</p>`; });
 }
 load();
 </script>

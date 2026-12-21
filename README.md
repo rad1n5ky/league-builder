@@ -9,18 +9,23 @@ A free, fan-made league tool for **MLB The Show 26 franchise mode** on the PC po
 - **Choose farm systems:** every team's Triple-A, Double-A and High-A clubs.
 - **League files:** save the whole setup to one small, shareable file and rebuild it on any install.
 - **Between seasons:** carry relocations, club swaps, farm systems and realignment into a franchise already under way.
-- **Works alongside Mod the Show Manager** for custom art.
+- **Coaches:** edit any MLB coaching staff in a franchise (names, contracts, records, abilities, looks), swap roles
+  and sign unemployed coaches.
+- **Created players:** edit the game's created-player slots and exported players (ratings, pitches, looks), and
+  import or export them, the way the online Vault would.
+- **3D face preview** of a coach's or created player's looks, read from the game's own head model.
+- **Works alongside a mod manager** (Fastball Mod Manager or Mod the Show Manager) for custom art.
 
 It changes the game's own roster and presentation files (backed up first, with a one-click return to stock), and
-writes to franchise saves only to give a new franchise its home parks and for the between-seasons changes you ask
-for.
+writes to saves only for what you ask: a new franchise's home parks, between-seasons changes, coaches, and created
+players in a saved roster or an exported player (each backed up first).
 
-> **Version 1.3.** A local app that runs in your browser (a Windows exe, or from the source), plus a small command line.
+> **Version 1.4.** A local app that runs in your browser (a Windows exe, or from the source), plus a small command line.
 
 ## Documentation
 
 - **[User guide](docs/GUIDE.md):** every feature, tab by tab, and the workflows: a new league, between seasons,
-  custom art with Mod the Show Manager, and keeping a franchise safe.
+  custom art with a mod manager, and keeping a franchise safe.
 - **[FAQ](docs/FAQ.md):** quick answers to common questions.
 - **[File formats](docs/FORMATS.md):** what the app reads and writes, for the curious and for other tool makers.
 
@@ -69,11 +74,15 @@ Full walkthroughs are in the [user guide](docs/GUIDE.md).
 | Relocation swap with a minor-league club (e.g. the Cardinals become the Nashville Sounds and the Sounds' Triple-A slot becomes St. Louis): names, logos (the MLB slot gets the club's logo everywhere the majors have one), uniforms, park and rally name swap; rosters, broadcast ids, videos and the club's parent stay put | League | **Tested in-game** |
 | Between seasons: relocate, rename, club swaps and farm-system changes carried into a franchise under way | Franchise bar | **Tested in-game** (rename and park in a franchise at spring training) |
 | Between seasons: realign two teams in a franchise under way (players, contracts, farm systems, staff, finances, draft, history) | League | **Tested in-game** (Mariners ↔ Diamondbacks: standings, logos, farm systems, budget and contracts, control of your team, save and reload). The Franchise Home background colour, stadium select tiles and crowd colours stay with the slot |
-| Coaches: edit the six coaches of any MLB staff in a franchise (name, number, contract, career record, abilities, looks and face sliders), swap roles, sign unemployed coaches | Coaches | New in 1.4.0; checked on a real save, not yet tested in-game |
+| Coaches: edit the six coaches of any MLB staff in a franchise (name, number, contract, career record, abilities, looks and face sliders), swap roles, sign unemployed coaches | Coaches | New in 1.4.0. **Tested in-game** (Mariners staff: edits and role changes on the staff screen; all 23 abilities named from it) |
+| Players: the 25 created-player slots of a saved roster; import players exported from the game's Create a Player, edit name, position, number, bats/throws, height, ratings and looks, empty a slot | Players | New in 1.4.0. **Tested in-game** (imported player and edited ratings in a loaded roster) |
+| Exported players: edit them, or export a slot player, for the game's Import Player to put on a team | Players | New in 1.4.0. **Tested in-game** (an export made here, imported onto a team with its ratings and hair) |
+| Pitches: a pitcher's six pitches (type, velocity, control, break, usage) | Players | New in 1.4.0; checked on a real saved roster, not yet tested in-game |
+| 3D face preview: the game's create-a-player head with the preset face and face sliders (face shape only; no hair, beard or skin colour) | Coaches, Players → Edit looks | New in 1.4.0; close to the game, not exact (slider strength checked against in-game screenshots) |
 | Themes: dark, light, colour-blind friendly | Settings | Working |
 | Packaged Windows app (`LeagueBuilder.exe`), built by GitHub for each release | Releases | Working (built and checked by GitHub for each release) |
 | Restore stock files | Franchise bar | Working |
-| Works alongside Mod the Show Manager: spots when its Apply resets the files and rebuilds the league on top | Every tab (banner), Settings | **Tested in-game** (MTSM menus, uniforms and stadium branding with a full league) |
+| Works alongside a mod manager: spots when its Apply or Play rewrites game files and rebuilds the league on top | Every tab (banner), Settings | **Tested in-game** with Mod the Show Manager (menus, uniforms and stadium branding with a full league); Fastball Mod Manager not yet tested with a full league |
 
 ## How it works
 

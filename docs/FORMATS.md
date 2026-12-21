@@ -105,8 +105,55 @@ both: before 1.4.0 it moved only the staffs).
 
 Abilities: `{BATTING,PITCHING,MISC,MANAGER}_ATTR[4]` ability ids and `_MODS[4]` signed modifiers (−3…+3, never 0).
 Ids seen: batting 5, 6, 7, 8, 9, 59, 60; pitching 24, 25, 28, 31, 57, 58, 61, 62; misc 11, 12, 13, 15, 16, 17, 22,
-63; the manager group draws on all of them. No coach repeats an id within a group. Named so far: 7 Drag Bunting,
-59 Power, 61 H/9, 63 Reaction (the ids aren't `D_PLAYER_ATTS` field order).
+63; the manager group draws on all of them. No coach repeats an id within a group. Names, from the staff screen (it shows
+the coach's own group in stored order: manager → MANAGER, hitting → BATTING, pitching → PITCHING, base coaches →
+MISC): 5 Clutch, 6 Bunting, 7 Drag Bunting, 8 Plate Vision, 9 Plate Discipline, 59 Power, 60 Contact; 24 Stamina,
+25 Pitching Clutch, 28 HR/9, 31 Control, 57 Velocity, 58 Break, 61 H/9, 62 K/9; 11 Durability, 12 Speed,
+13 Stealing, 15 Arm Strength, 16 Arm Accuracy, 17 Fielding, 22 Blocking, 63 Reaction. The ids aren't `D_PLAYER_ATTS` field order.
+
+## Saved rosters and created players (Mapped from saves)
+
+A saved roster (`ROST…` slot) and an exported player (`CPLY…` slot, from Create a Player's **Free Agent Pool and
+Export Player**) use the franchise save's container: `SAVE_000` is zlib-compressed, `SAVEINFO` 0x88–0xA8 is the
+SHA-256 of it. A roster is one LE90 database (about 12.6 MB unpacked, the whole league: players, coaches, teams,
+uniforms); an export is one small database holding one player.
+
+- `D_PLR_PROFILE` has 3,335 rows; **rows 3310–3334 are the 25 created-player slots**, filled in order. An empty
+  slot has blank names and name ids 65535. A typed name has name id 65533. `DATABASE_INDEX` = the row.
+- A player is his profile row (89 bytes, with child blocks `D_PLYR_CONTRACT`, `D_PLYR_ANIMS`, `D_PLYR_AUDIO`,
+  `D_PLYR_FLAGS`, `D_QUIRKS`, `D_STANCE_DATA`: 261 bytes in all), plus one row each of `D_PLAYER_ACC`,
+  `D_PLAYER_APP` (same layout as coaches'), `D_PLAYER_ATTS`, `D_PLAYER_STATS`, `D_PITCHER_STATS`,
+  `D_CAREER_TOTALS`, and 28 rows of `D_CAREER_STATS` (each with a `D_CAREER_AWARDS` block). An export's rows are
+  byte for byte the roster's rows for that player. `D_PROG_ATTRS` (295 bytes) isn't in an export; created players
+  all have the same row.
+- An export's `SAVEINFO`: label (128 bytes, the player's name or what was typed), Unix time at 0x80, hash at
+  0x88. The folder name is `CPLY00000000` plus 8 hex digits; League Builder picks them at random for new exports.
+  The game's **Import Player** copies an export onto a team, taking over an existing player's row.
+- Ratings: the game shows `D_PLAYER_ATTS`. Created players also carry `D_PROG_ATTRS` (`INIT_VALUES` 59 bytes,
+  `CURR_VALUES` 59 floats), entry k mirroring the ATTS field `RANK`+k (to `POP_TIME`) and then `STAMINA`.. on;
+  League Builder keeps both in step.
+- Packed fields (positions from Fastball Mod Manager, MIT): `UNSIGNED_PACK` (7 × u32 read as one number) bits 9–15
+  height in inches, 23–24 bats (R, L, S), 128–134 and 135–141 jersey number; `SIGNED_PACK` byte 0 the team (255 =
+  free agent), bit 30 throws left.
+
+## The create-a-player head (Mapped)
+
+`AND/CREATEPLAYER/CREATEPLAYERHEAD_2017.MOD` + `.0.MOD`, read with Fastball Mod Manager's model reader
+(`fmlib/fmm_models`, MIT). Meshes: head01 (two parts), allTeeth, allEyeLashes, eyes, insideMouth. `STRG BSHP` names
+335 blendshapes: the face sliders and 169 preset faces (Black1–23, Latin1–30, Asian1–12, White, White2–50,
+Female1–54, in that order; `HEAD_SHAPE` picks one).
+
+Blendshapes are the layout's `Blendshapes` buffer (stride 1), bit-packed per mesh:
+- Mesh record (VOIDDRBL): +0x10 u16 = blendshape count + 1; +0x18 u32 = offset of the component table from the
+  record; +0x60 u16 per blendshape = its number in `STRG BSHP`.
+- The mesh's Blendshapes stream record: from +8, one 20-byte entry per blendshape: u16 6, u16 bits per moved vertex,
+  u32 X, u32 0, u32 end (byte offset in the buffer; each entry starts where the last ended, the first at the
+  stream's first byte), u32. Twelve bytes after the entries: 48 bytes per blendshape, 6 × (vertex count, its bit
+  length), one per level of detail, full detail first.
+- Component table: 16-byte records (f32 scale, i32 bias, u16 width, u16 bit offset, f32 0); entry X uses records
+  X..X+4 = x, y, z delta, vertex index, occlusion. Each moved vertex is a `bits`-bit little-endian field;
+  component = (field >> offset & mask) + bias, deltas × scale.
+- The eyes have no blendshapes (joints move them).
 
 ## Profile settings `SETT…` (Mapped)
 

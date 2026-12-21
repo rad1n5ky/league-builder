@@ -61,9 +61,29 @@ def resolve_folder(folder: str) -> str:
     return max(slots, key=lambda d: os.path.getmtime(os.path.join(d, "SAVEINFO")))
 
 
-class FranchiseSave:
+def save_slots(folder: str, prefix: str) -> list[str]:
+    """Every save slot folder of one kind (ROST..., CPLY...) at or under this folder (a few levels deep)."""
+    folder = os.path.normpath(folder.strip().strip('"'))
+    slots = []
+    for dp, dn, fn in os.walk(folder):
+        dn[:] = [d for d in dn if not d.lower().endswith("_backups")]
+        base = os.path.basename(dp).upper()
+        if base.startswith(prefix) and "_" not in base and "SAVEINFO" in fn and "SAVE_000" in fn:
+            slots.append(dp)
+        if dp.count(os.sep) - folder.count(os.sep) >= 3:
+            dn[:] = []
+    return slots
+
+
+class SaveSlot:
+    """Any save slot folder (franchise, roster, exported player): SAVE_000 + SAVEINFO."""
+
     def __init__(self, folder: str):
-        folder = resolve_folder(folder)
+        self._open(os.path.normpath(folder))
+
+    def _open(self, folder: str) -> None:
+        if not os.path.exists(os.path.join(folder, "SAVE_000")):
+            raise SaveError(f"No save in {folder}.")
         self.folder = folder
         self.data_path = os.path.join(folder, "SAVE_000")
         self.info_path = os.path.join(folder, "SAVEINFO")
@@ -117,3 +137,8 @@ class FranchiseSave:
                 f.write(data)
             os.replace(tmp, os.path.join(out, name))
         self.info = info
+
+
+class FranchiseSave(SaveSlot):
+    def __init__(self, folder: str):
+        self._open(resolve_folder(folder))
