@@ -18,8 +18,9 @@ the minor number for new features or content, the patch number for fixes and art
   Exported players can be edited too, and any created player can be **exported to a file**: the game's **Import
   Player** reads those files to put a copy of him on a team. A **Pitches** section edits a pitcher's six pitches
   (type, velocity, control, break, usage).
-- **3D head preview** in the looks section of the Coaches and Players tabs: the game's own create-a-player head with
-  its preset face and face sliders applied, redrawn as you edit. Turn it, zoom it. Face shape only (no hair, beard
+- **Looks editor** in a panel that slides in from the right (**Edit looks…** in the Coaches and Players tabs), with
+  face sliders as sliders and a **3D head preview** beside them: the game's own create-a-player head with its preset
+  face and face sliders applied, redrawn as you edit. Turn it, zoom it. Face shape only (no hair, beard
   or skin colour yet), and close to the game rather than exact. The head model is read with Fastball Mod Manager's
   model reader (MIT, included); the face shapes' packed format was worked out for League Builder.
 - **Docs:** custom art with Fastball Mod Manager as well as Mod the Show Manager.
