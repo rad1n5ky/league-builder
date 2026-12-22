@@ -13,7 +13,7 @@ Everything the app does, tab by tab, and the workflows that tie it together. For
 - [League tab](#league-tab)
 - [Franchise bar](#franchise-bar)
 - [Coaches tab](#coaches-tab)
-- [Players tab](#players-tab)
+- [Created players tab](#created-players-tab)
 - [Settings tab](#settings-tab)
 - [League files](#league-files)
 - [Header: launch button and save watcher](#header-launch-button-and-save-watcher)
@@ -336,39 +336,49 @@ game before pressing Apply.
     scales (128 is normal) and every face slider (0–100: drag the slider or type a number; clear the number to
     leave it unset, the game's default, which is how most stock coaches are).
 - **Replace with an unemployed coach…** lists the coaches out of work (most experienced first; type to find one).
-  **Sign** puts him in that role: he takes over the contract of the coach he replaces (or the role's usual salary
+  **Sign** puts them in that role: they take over the contract of the coach they replace (or the role's usual salary
   for 2 years if the role was empty), and that coach goes to the unemployed list with no contract.
 - Changes wait in the bar at the top: **Undo last**, **Discard all**, **Apply**. Apply backs the save up to
   `%APPDATA%\LeagueBuilder\backups`, writes it and reads it back to check.
 - If a franchise was started after a realign in an older version, its staffs and coach records can disagree; a
   note names the teams, and any Apply (or **Fix now**) puts them right.
 
-## Players tab
+## Created players tab
 
-The players made with the game's **Create a Player**, in a saved roster. The game keeps 25 slots for them at the
-end of its player list. League Builder works on a roster you've saved in the game (**Roster Control → Save
-Roster**); pick it at the top (newest first). **Refresh** looks again after saving or exporting in the game.
+Created players only. To change the rest of the league's players, use the ROSTERS screen in Fastball Mod Manager.
 
+**Created players** (top) are player files for the game's **Import Player**; they need no saved roster. **Roster
+slots** (below) are the 25 created-player slots of a roster you've saved in the game (**Roster Control → Save
+Roster**); pick the roster there (newest first). **Refresh** looks again after saving or exporting in the game.
+
+- **New player:** click an empty slot, type a first and last name, pick a position and **Male** or **Female**, and press
+  **Create**. They start as the game's Create a Player makes them (look, body, stance and gear), with every rating
+  at 50 and the game's three starting pitches, and can be edited straight away. No player from the game is needed.
+  **Remove this new player** drops them before Apply.
 - **Import:** the game has no import without the online Vault, so League Builder does it. In Create a Player,
   finish with **Free Agent Pool and Export Player**: the export is saved next to your other saves. Click an
-  empty slot (or a free agent's slot to replace him), pick the export and press **Import**. The player arrives as
+  empty slot (or a free agent's slot to replace that player), pick the export and press **Import**. The player arrives as
   a free agent, exactly as exported.
-- **Edit:** click a player for his name (15 letters), position, number, bats and throws, height (inches),
+- **Edit:** click a player for their name (15 letters), position (and SP, RP or CP for a pitcher), number, bats and throws, height (inches),
   ratings (0–125) and looks (the same controls as the Coaches tab). A typed name has no announcer call.
 - **Pitches:** up to six, in order: type, velocity, control and break (ratings, 0–125; the game turns velocity into
   mph for each pitch type) and usage (a share; the pitches' usage has to add up to 100%). No gaps, and each type
   once.
 - **Empty this slot:** puts a free agent's slot back to empty.
-- **Exported players** (below the slots): the files the game's **Import Player** reads when you put a created
+- **Created players** (at the top; these are exported players): the files the game's **Import Player** reads when you put a created
   player on a team. The game copies the export onto the team, replacing a player there, and leaves the original in
-  his slot, so team copies don't change when you edit the slot later. To put an edited player on a team, edit him
-  here (or in his slot and then **Export to a file**), Apply, then use Import Player in the game. Click an export
-  to edit it the same way as a slot. **Export to a file** (on a slot player) saves him as a new export, named
-  after him.
-- A player on a team can be edited but not replaced or removed: release him to free agency in the game first.
+  their slot, so team copies don't change when you edit the slot later. To put an edited player on a team, edit them
+  here (or in their slot and then **Export to a file**), Apply, then use Import Player in the game. Click an export
+  to edit it the same way as a slot. **Export to a file** (on a slot player) saves them as a new export, named
+  after them.
+- **Create a player** makes a player straight into an export file, with no saved roster.
+  Edit them, Apply, then use Import Player in the game.
+- **Delete this player** (on a player under Created players) removes the file after keeping a copy in the backups folder. To get
+  one back, copy that folder into the save folder and remove the date from the end of its name.
+- A player on a team can be edited but not replaced or removed: release them to free agency in the game first.
 - Changes wait in the bar at the top (**Undo last**, **Discard all**, **Apply**). Apply backs the roster up to
   `%APPDATA%\LeagueBuilder\backups`, writes it and reads it back to check. Close the game first.
-- In the game, load the roster (**Roster Control → Load Roster**) to play with them, or start a franchise with it.
+- In the game, load the roster (**Settings → File Management → Load → Rosters → Saved Rosters**) to play with them, or start a franchise with it.
 
 ## Settings tab
 

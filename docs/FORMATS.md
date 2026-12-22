@@ -75,7 +75,7 @@ files leave them blank. A new franchise resolves an unset park (65535) to the sl
 ## Franchise tables tied to team slots (Mapped from saves)
 
 Moving a team between slots inside a franchise (realign between seasons) means moving all of these; a player's
-number in the roster lists is his row in the 3,335-row `D_PLR_PROFILE` plus one.
+number in the roster lists is their row in the 3,335-row `D_PLR_PROFILE` plus one.
 
 | Kind | Tables |
 |---|---|
@@ -120,7 +120,7 @@ uniforms); an export is one small database holding one player.
 
 - `D_PLR_PROFILE` has 3,335 rows; **rows 3310–3334 are the 25 created-player slots**, filled in order. An empty
   slot has blank names and name ids 65535. A typed name has name id 65533. `DATABASE_INDEX` = the row.
-- A player is his profile row (89 bytes, with child blocks `D_PLYR_CONTRACT`, `D_PLYR_ANIMS`, `D_PLYR_AUDIO`,
+- A player is their profile row (89 bytes, with child blocks `D_PLYR_CONTRACT`, `D_PLYR_ANIMS`, `D_PLYR_AUDIO`,
   `D_PLYR_FLAGS`, `D_QUIRKS`, `D_STANCE_DATA`: 261 bytes in all), plus one row each of `D_PLAYER_ACC`,
   `D_PLAYER_APP` (same layout as coaches'), `D_PLAYER_ATTS`, `D_PLAYER_STATS`, `D_PITCHER_STATS`,
   `D_CAREER_TOTALS`, and 28 rows of `D_CAREER_STATS` (each with a `D_CAREER_AWARDS` block). An export's rows are
@@ -134,7 +134,9 @@ uniforms); an export is one small database holding one player.
   League Builder keeps both in step.
 - Packed fields (positions from Fastball Mod Manager, MIT): `UNSIGNED_PACK` (7 × u32 read as one number) bits 9–15
   height in inches, 23–24 bats (R, L, S), 128–134 and 135–141 jersey number; `SIGNED_PACK` byte 0 the team (255 =
-  free agent), bit 30 throws left.
+  free agent), bits 21–23 the pitcher role (0 SP, 1 RP, 2 CP; 3–5 on position players, 7 on created ones; a pitcher
+  with 7 shows no position), bit 30 throws left.
+- `REACTION_TIME` is the game's Reaction Left; `REACTION_RIGHT`, `REACTION_FORWARD` and `REACTION_BACK` are the others.
 
 ## The create-a-player head (Mapped)
 

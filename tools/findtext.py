@@ -13,7 +13,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from findparks2 import load_nso  # noqa: E402
+from findparks import load_nso  # noqa: E402
 
 SKIP = {".SKX", ".BK2", ".TEX", ".MOD", ".AT9", ".WEBP", ".FBN", ".CB"}
 LIMIT = 64 * 1024 * 1024

@@ -721,7 +721,8 @@ def _players_list(self) -> dict:
     root = self.settings.get("save_root", "")
     if not root or not os.path.isdir(root):
         return {"error": "Set the game save folder in Settings first."}
-    return {"ok": True, "rosters": created.rosters(root), "exports": created.exports(root)}
+    return {"ok": True, "rosters": created.rosters(root), "exports": created.exports(root),
+            "meta": {**created.load_meta(), "new_player": {b: created.new_summary(b) for b in created.BODIES}}}
 
 
 def _open_players(self, folder: str):
@@ -782,20 +783,39 @@ def _export_apply(self, folder: str, edits: dict) -> dict:
     return {"ok": True, "backup": backup, **summary}
 
 
+def _export_delete(self, folder: str) -> dict:
+    from . import created
+    running = game_running()
+    if running:
+        raise SaveError(f"Close the game first ({running} is running).")
+    root = self.settings.get("save_root", "")
+    if not root or not os.path.isdir(root):
+        raise SaveError("Set the game save folder in Settings first.")
+    return {"ok": True, **created.delete_export(root, folder, backup_root())}
+
+
+def _export_create(self, body: str, edits: dict) -> dict:
+    from . import created
+    running = game_running()
+    if running:
+        raise SaveError(f"Close the game first ({running} is running).")
+    root = self.settings.get("save_root", "")
+    if not root or not os.path.isdir(root):
+        raise SaveError("Set the game save folder in Settings first.")
+    return {"ok": True, **created.new_export(root, body, edits or {})}
+
+
 def _export_slot(self, folder: str, slot: int) -> dict:
     from . import created
     s = self._open_players(folder)
-    root = self.settings.get("save_root", "")
-    ex = [e for e in created.exports(root) if not e.get("error")] if root else []
-    if not ex:
-        raise SaveError("League Builder needs one export made by the game to copy its layout from: in Create a "
-                        "Player, finish with Free Agent Pool and Export Player once.")
-    out = created.export_slot(s, int(slot), ex[0]["folder"])
+    out = created.export_slot(s, int(slot), os.path.dirname(os.path.normpath(s.folder)))
     return {"ok": True, "folder": out}
 
 
 State.export_load = _export_load
 State.export_apply = _export_apply
+State.export_delete = _export_delete
+State.export_create = _export_create
 State.export_slot = _export_slot
 
 
@@ -1113,6 +1133,10 @@ def make_handler(state: State):
                         return self._send(200, state.export_load(str(body.get("folder", ""))))
                     if self.path == "/api/players/export/apply":
                         return self._send(200, state.export_apply(str(body.get("folder", "")), body.get("edits") or {}))
+                    if self.path == "/api/players/export/delete":
+                        return self._send(200, state.export_delete(str(body.get("folder", ""))))
+                    if self.path == "/api/players/export/create":
+                        return self._send(200, state.export_create(str(body.get("body", "")), body.get("edits") or {}))
                     if self.path == "/api/players/export/new":
                         return self._send(200, state.export_slot(str(body.get("folder", "")), body.get("slot", 0)))
                     if self.path == "/api/players/list":

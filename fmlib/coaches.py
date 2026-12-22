@@ -273,7 +273,7 @@ def apply(save: FranchiseSave, plan: dict) -> dict:
         for role, n in enumerate(nums):
             if n in pool:
                 gone = old[role] if old[role] is not None and old[role] not in nums else None
-                if gone is not None:                  # takes on the contract of the coach he replaces
+                if gone is not None:                  # takes on the contract of the coach they replace
                     contract[n] = (s.prof.rows[gone]["SALARY_VAL"], s.prof.rows[gone]["YRS_REMAINING"])
                 else:
                     contract[n] = (_role_salary(s, role), 2)
@@ -320,7 +320,7 @@ def _role_salary(s: Staffs, role: int) -> int:
 
 
 def repair(s: Staffs) -> list[str]:
-    """Each coach on a Major League or farm-club staff gets that team in his own record (an older realign left some
+    """Each coach on a Major League or farm-club staff gets that team in their own record (an older realign left some
     disagreeing). Special teams (All-Stars, Futures) borrow coaches and are left alone. Returns teams fixed."""
     where: dict[int, list[int]] = {}
     for t in s.org_slots():
