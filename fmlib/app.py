@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import __version__, audio, league
 from .parks import HIDDEN, NOTES as PARK_NOTES, PARKS, status as park_status
 from .save import SaveError, franchise_slots, save_root
-from .paths import EXE_NAMES, GAME_PROCESSES, backup_root, data_dir, game_running, settings_path  # noqa: F401
+from .paths import EXE_NAMES, GAME_PROCESSES, backup_root, check_backup_folder, default_backup_root, data_dir, game_running, settings_path  # noqa: F401
 from .rosters import Rosters
 from .teams import DIVISIONS, LEAGUES
 
@@ -100,7 +100,7 @@ class State:
         exe = st.get("game_exe") or find_game_exe(st.get("game_folder", ""))
         parks = [p | {"status": park_status(p["id"]), "note": PARK_NOTES.get(p["id"], "")}
                  for p in PARKS if p["id"] not in HIDDEN]
-        out = {"version": __version__, "has_icon": bool(icon_file()), "settings": st, "parks": parks, "divisions": DIVISIONS, "leagues": LEAGUES,
+        out = {"version": __version__, "has_icon": bool(icon_file()), "settings": st, "default_backups": default_backup_root(), "parks": parks, "divisions": DIVISIONS, "leagues": LEAGUES,
                "game_exe": exe if exe and os.path.isfile(exe) else None, "game_running": game_running(),
                "game_found": bool(romfs)}
         if not romfs:
@@ -1061,7 +1061,18 @@ def make_handler(state: State):
             try:
                 body = self._body()
                 with state.lock:
+                    if self.path == "/api/open-backups":
+                        folder = backup_root()
+                        os.makedirs(folder, exist_ok=True)
+                        if os.name != "nt":
+                            return self._send(200, {"error": f"Your backups are in {folder}"})
+                        os.startfile(folder)
+                        return self._send(200, {"ok": True})
                     if self.path == "/api/settings":
+                        if "backup_folder" in body:              # first: a folder that won't do saves nothing
+                            clean = lambda k: str(body.get(k, state.settings.get(k)) or "").strip().strip('"')
+                            state.settings["backup_folder"] = check_backup_folder(
+                                str(body["backup_folder"] or ""), [clean("game_folder"), clean("save_root")])
                         if "save_root" in body:
                             root = str(body["save_root"]).strip().strip('"')
                             root = save_root(root) if root else ""

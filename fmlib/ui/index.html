@@ -849,6 +849,9 @@ function renderSettings() {
     <input id="s_exe" value="${esc(st.game_exe || "")}" placeholder="${esc(S.game_exe || "…\\Fastball.exe or mlb.exe")}">
     <label>Heading font file (optional): a .ttf/.otf/.woff on your PC, e.g. a team font you own. Blank uses Anton.</label>
     <input id="s_font" value="${esc(st.team_font || "")}" placeholder="C:\\Windows\\Fonts\\…">
+    <label>Backup folder (optional). Blank uses League Builder's own.</label>
+    <input id="s_backup" value="${esc(st.backup_folder || "")}" placeholder="${esc(S.default_backups || "")}">
+    <p class="note">New backups go here. Ones you already have stay where they are. <button class="second slim" id="s_openbackups">Open backup folder</button></p>
     <label>Theme</label>
     <select id="s_theme">${[["dark", "Dark"], ["light", "Light"], ["cb", "Colour-blind friendly (blue/orange)"]].map(([v, n]) =>
       `<option value="${v}" ${(st.theme || "dark") === v ? "selected" : ""}>${n}</option>`).join("")}</select>
@@ -885,12 +888,14 @@ function renderSettings() {
     S.settings.theme = $("#s_theme").value;
   };
   $("#s_go").onclick = async () => {
-    await api("/api/settings", {game_folder: $("#s_game").value, game_exe: $("#s_exe").value, team_font: $("#s_font").value,
+    const r = await api("/api/settings", {game_folder: $("#s_game").value, backup_folder: $("#s_backup").value, game_exe: $("#s_exe").value, team_font: $("#s_font").value,
                                 save_root: $("#s_root").value, auto_parks: $("#s_auto").checked});
+    if (r.error) return flash(r.error, "bad");
     await load();
     if (!S.error) { flash("Settings saved.", "ok"); show("farm"); }
     document.fonts && location.reload();
   };
+  $("#s_openbackups").onclick = async () => { const r = await api("/api/open-backups", {}); if (r.error) flash(r.error, "bad"); };
   $("#s_parks").onclick = async () => {
     const folder = $("#s_root").value.trim();
     if (!folder) return flash("Enter the game save folder first.", "bad");

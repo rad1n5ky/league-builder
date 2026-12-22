@@ -420,6 +420,11 @@ Every change you make in the app is recorded as you go, per game folder. **Setti
 
 ## Backups, stock copies and undo
 
+Backups go to `%APPDATA%\LeagueBuilder\backups` unless you pick another **Backup folder** in Settings. It has to be outside
+the game and its saves. Backups you already have stay where they were; move them yourself if you want them together. If
+the folder can't be reached (an unplugged drive, say), League Builder stops before changing anything. The stock copies
+always stay in `%APPDATA%\LeagueBuilder\originals`.
+
 - **Game files:** the first time the app changes a file, it keeps a stock copy in
   `%APPDATA%\LeagueBuilder\originals`; every change also backs up the file first to `…\backups\game-files`.
 - **Saves:** backed up to `%APPDATA%\LeagueBuilder\backups\FRAN…_<date-time>` before every write, never inside the

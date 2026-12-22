@@ -11,7 +11,7 @@ import os
 import shutil
 import time
 
-from .paths import backup_root, data_dir, game_running
+from .paths import backup_root, default_backup_root, data_dir, game_running
 
 
 class GameRunning(RuntimeError):
@@ -23,10 +23,8 @@ def originals_root() -> str:
 
 
 def _oldest_backup(rel: tuple[str, ...]) -> str | None:
-    root = os.path.join(backup_root(), "game-files")
-    if not os.path.isdir(root):
-        return None
-    for name in sorted(os.listdir(root)):
+    roots = {os.path.join(d, "game-files") for d in (default_backup_root(), backup_root())}
+    for name, root in sorted((n, r) for r in roots if os.path.isdir(r) for n in os.listdir(r)):
         p = os.path.join(root, name, *rel)
         if os.path.isfile(p):
             return p

@@ -62,10 +62,10 @@ RATING_GROUPS = {
     "Overall": ("RANK", "POTENTIAL")}
 RATING_TOP = 125
 # pitch type ids (the order Fastball Mod Manager's pitch-types mod uses; 0 four-seam, 2 curveball and 6 changeup
-# confirmed against the game's player card). 255 = no pitch in that slot.
+# confirmed against the game's player card, and 14 screwball, 16 sweeping curve, 18 vulcan change). 255 = no pitch.
 PITCH_TYPES = ("Four-seam fastball", "Sinker", "Curveball", "Slider", "Slurve", "Splitter", "Changeup", "Knuckleball",
                "Two-seam fastball", "Cutter", "Circle change", "Palmball", "Forkball", "Knuckle curve", "Screwball",
-               "12-6 curve", "Slow curve", "Sweeper", "Vulcan change")
+               "12-6 curve", "Sweeping curve", "Sweeper", "Vulcan change")
 NO_PITCH = 255
 PITCH_SLOTS = 6
 PITCH_FIELDS = {"velocity": "VELOCITY_%d", "control": "CCONTROL_%d", "movement": "PITCH_MOVEMENT_%d",

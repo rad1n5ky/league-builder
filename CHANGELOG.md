@@ -15,9 +15,12 @@ the minor number for new features or content, the patch number for fixes and art
 - **Pitcher role** (SP, RP or CP) in the Created players tab, and all four fielding reactions (forward, back, right, left)
   instead of left alone. A position player changed to a pitcher used to show no position in the game (since 1.4.0):
   open them and pick a role.
+- **Backup folder** in Settings: choose where backups are saved, with a button that opens the folder. Blank keeps them in
+  League Builder's own folder. If the chosen folder can't be reached, nothing is changed.
 - The Players tab is now called **Created players**: it edits created players only, not the full rosters.
 - Fixed: editing a value in the Coaches or Created players tab closed the open section and lost your place. Sections stay
   as you left them and Tab moves to the next box.
+- Fixed: the pitch listed as Slow curve is now **Sweeping curve**, the game's name for it.
 - Fixed: `tools/findtext.py` failed to start.
 - Fixed: on a first run, with no game folder set yet, part of the page didn't finish loading.
 
