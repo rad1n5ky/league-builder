@@ -427,6 +427,8 @@ always stay in `%APPDATA%\LeagueBuilder\originals`.
 
 - **Game files:** the first time the app changes a file, it keeps a stock copy in
   `%APPDATA%\LeagueBuilder\originals`; every change also backs up the file first to `…\backups\game-files`.
+  The last 3 changes are kept there. **Clear old backups** in Settings deletes them all, including older ones; the stock
+  copies and the backups of your saves stay.
 - **Saves:** backed up to `%APPDATA%\LeagueBuilder\backups\FRAN…_<date-time>` before every write, never inside the
   game's folders. To restore one, close the game and copy the backup's `SAVE_000` and `SAVEINFO` back into the
   franchise's `FRAN…` folder.

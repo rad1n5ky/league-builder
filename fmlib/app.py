@@ -1050,6 +1050,12 @@ def make_handler(state: State):
             if self.path == "/api/status":
                 notes, state.notices[:] = list(state.notices), []
                 return self._send(200, {"game_running": game_running(), "notices": notes, "watch": state.watch})
+            if self.path == "/api/backup-usage":
+                from . import gamefiles
+                try:
+                    return self._send(200, gamefiles.usage())
+                except OSError as e:
+                    return self._send(200, {"error": str(e)})
             if self.path == "/api/state":
                 with state.lock:
                     return self._send(200, state.snapshot())
@@ -1058,9 +1064,12 @@ def make_handler(state: State):
         def do_POST(self):
             if not self._local():
                 return self._send(403, {"error": "forbidden"})
+            from . import gamefiles
             try:
                 body = self._body()
-                with state.lock:
+                with state.lock, gamefiles.action():
+                    if self.path == "/api/clear-backups":
+                        return self._send(200, {"ok": True, **gamefiles.clear_backups()})
                     if self.path == "/api/open-backups":
                         folder = backup_root()
                         os.makedirs(folder, exist_ok=True)

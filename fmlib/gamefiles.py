@@ -1,21 +1,117 @@
 """Changing the game's own files safely.
 
-Before a file is changed it is copied to backups\\game-files\\<time>\\ (every change) and, the first time, to
+Before a file is changed it is copied to backups\\game-files\\<time>\\ (one folder per action; the last KEEP are kept) and, the first time, to
 originals\\ (the stock copy, kept for good). If an earlier backup already holds the file, the oldest one is
 taken as the stock copy, since the file may have been changed before this existed. restore_stock() puts every
 stock copy back.
 """
 from __future__ import annotations
 
+import contextlib
 import os
+import re
 import shutil
+import stat
+import sys
 import time
 
 from .paths import backup_root, default_backup_root, data_dir, game_running
 
 
+KEEP = 3                                       # game-file backups kept: the last few actions
+_STAMP = re.compile(r"(\d{8}-\d{6})(_\d+)?(_added)?$")
+_action: dict | None = None                    # {"dest": folder or None} while one user action runs
+
+
 class GameRunning(RuntimeError):
     pass
+
+
+@contextlib.contextmanager
+def action():
+    """Everything changed inside belongs to one user action and shares one backup folder, holding each file as it was
+    before the action (a league rebuild changes the same files once per recorded step). Older backups go afterwards."""
+    global _action
+    if _action is not None:
+        yield
+        return
+    _action = {"dest": None}
+    try:
+        yield
+    finally:
+        made, _action = _action["dest"], None
+        if made:
+            prune(os.path.dirname(made))
+
+
+def _new_folder(suffix: str = "") -> str:
+    base = os.path.join(backup_root(), "game-files", time.strftime("%Y%m%d-%H%M%S"))
+    dest, n = base + suffix, 1
+    while os.path.exists(dest):
+        n += 1
+        dest = f"{base}_{n}{suffix}"
+    return dest
+
+
+def _keep_stock(folder: str) -> None:
+    """Before a backup goes: any file in it that has no stock copy yet becomes one (what backup() would have done)."""
+    for dp, _, files in os.walk(folder):
+        for f in files:
+            src = os.path.join(dp, f)
+            rel = os.path.relpath(src, folder)
+            stock = os.path.join(originals_root(), rel)
+            if rel != "calls-changed.txt" and not os.path.exists(stock):
+                os.makedirs(os.path.dirname(stock), exist_ok=True)
+                shutil.copy2(src, stock)
+
+
+def _remove(folder: str) -> None:
+    def again(fn, path, _):                    # Windows won't delete a read-only file
+        with contextlib.suppress(OSError):
+            os.chmod(path, stat.S_IWRITE)
+            fn(path)
+    shutil.rmtree(folder, **{"onexc" if sys.version_info >= (3, 12) else "onerror": again})
+
+
+def prune(root: str, keep: int = KEEP) -> None:
+    """Delete all but the newest `keep` game-file backups in this game-files folder, oldest first. Only folders this
+    app named are touched, and never save backups. A problem here is never worth failing the change over."""
+    with contextlib.suppress(OSError):
+        names = sorted(n for n in os.listdir(root) if _STAMP.match(n) and os.path.isdir(os.path.join(root, n)))
+        times = sorted({_STAMP.match(n)[1] for n in names})
+        gone = set(times[:len(times) - keep] if keep else times)
+        for n in names:
+            if _STAMP.match(n)[1] in gone:
+                if not n.endswith("_added"):
+                    _keep_stock(os.path.join(root, n))
+                _remove(os.path.join(root, n))
+
+
+def _backup_roots() -> list[str]:
+    """The backup folder in use and the app's own, which may still hold older backups."""
+    return list(dict.fromkeys(os.path.normpath(d) for d in (backup_root(), default_backup_root())))
+
+
+def usage() -> dict:
+    """How much space backups use, in bytes: copies of game files, and everything else (saves, players)."""
+    def size(d):
+        total = 0
+        for dp, _, files in os.walk(d):
+            for f in files:
+                with contextlib.suppress(OSError):
+                    total += os.path.getsize(os.path.join(dp, f))
+        return total
+    roots = _backup_roots()
+    game = sum(size(os.path.join(r, "game-files")) for r in roots)
+    return {"game": game, "other": sum(size(r) for r in roots) - game}
+
+
+def clear_backups() -> dict:
+    """Delete every game-file backup in both backup folders. Save backups and the stock copies stay."""
+    before = usage()["game"]
+    for r in _backup_roots():
+        prune(os.path.join(r, "game-files"), 0)
+    return {"freed": before - usage()["game"], **usage()}
 
 
 def originals_root() -> str:
@@ -36,11 +132,11 @@ def backup(romfs: str, rels: list[tuple[str, ...]]) -> str:
     running = game_running()
     if running:
         raise GameRunning(f"Close the game first ({running} is running).")
-    base = os.path.join(backup_root(), "game-files", time.strftime("%Y%m%d-%H%M%S"))
-    dest, n = base, 1
-    while os.path.exists(dest):
-        n += 1
-        dest = f"{base}_{n}"
+    if _action is None:
+        with action():
+            return backup(romfs, rels)
+    dest = _action["dest"] = _action["dest"] or _new_folder()
+    os.makedirs(dest, exist_ok=True)
     for rel in rels:
         src = os.path.join(romfs, *rel)
         if not os.path.isfile(src):
@@ -49,8 +145,9 @@ def backup(romfs: str, rels: list[tuple[str, ...]]) -> str:
         if not os.path.exists(stock):
             os.makedirs(os.path.dirname(stock), exist_ok=True)
             shutil.copy2(_oldest_backup(rel) or src, stock)
-        os.makedirs(os.path.join(dest, *rel[:-1]), exist_ok=True)
-        shutil.copy2(src, os.path.join(dest, *rel))
+        if not os.path.exists(os.path.join(dest, *rel)):             # already there: as it was before this action
+            os.makedirs(os.path.join(dest, *rel[:-1]), exist_ok=True)
+            shutil.copy2(src, os.path.join(dest, *rel))
     return dest
 
 
@@ -121,7 +218,7 @@ def _remove_added(romfs: str) -> list[str]:
     import json
     rels = added_files(romfs)
     if rels:
-        dest = os.path.join(backup_root(), "game-files", time.strftime("%Y%m%d-%H%M%S") + "_added")
+        dest = _new_folder("_added")
         for rel in rels:
             src = os.path.join(romfs, *rel)
             os.makedirs(os.path.join(dest, *rel[:-1]), exist_ok=True)

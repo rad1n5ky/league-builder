@@ -3,6 +3,12 @@
 Versions: the major number changes when league files or backups from an older version can no longer be read,
 the minor number for new features or content, the patch number for fixes and art corrections.
 
+## 1.5.1
+
+- Fixed: backups of game files piled up without limit (a heavily edited league could reach 100 GB). Each action now makes one
+  backup instead of one per step, and only the last 3 are kept. Backups of saves, rosters and players are all kept.
+  Settings shows the space used, with **Clear old backups**.
+
 ## 1.5.0
 
 - **New player** in the Created players tab: click an empty slot, type a name, pick a position and male or female, and
