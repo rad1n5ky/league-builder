@@ -852,7 +852,7 @@ function renderSettings() {
     <label>Backup folder (optional). Blank uses League Builder's own.</label>
     <input id="s_backup" value="${esc(st.backup_folder || "")}" placeholder="${esc(S.default_backups || "")}">
     <p class="note">New backups go here. Ones you already have stay where they are. <button class="second slim" id="s_openbackups">Open backup folder</button></p>
-    <p class="note"><span id="s_usage">Working out how much space backups use…</span> <button class="second slim" id="s_clearbackups" hidden>Clear old backups</button></p>
+    <p class="note"><span id="s_usage">Working out how much space backups use…</span> <button class="second slim" id="s_clearbackups" disabled title="No copies of game files to clear">Clear old backups</button></p>
     <label>Theme</label>
     <select id="s_theme">${[["dark", "Dark"], ["light", "Light"], ["cb", "Colour-blind friendly (blue/orange)"]].map(([v, n]) =>
       `<option value="${v}" ${(st.theme || "dark") === v ? "selected" : ""}>${n}</option>`).join("")}</select>
@@ -863,7 +863,6 @@ function renderSettings() {
       <p class="note">If this install is untouched and these files came from another tool's mods in an earlier install, make this install's copies the stock ones:</p>
       <button class="second" id="s_adopt">These are stock: use this install's copies</button></details>` : ""}
     <p class="dim">To put back the stock files, use <b>Restore stock files</b> in the franchise bar.</p>
-    <p class="dim">Version ${esc(S.version)}. Made for MLB The Show 26 Switch 1.0.20 on the PC port.</p>
   </div><div class="card">
     <h3>Home parks in new franchises</h3>
     <p class="dim">The game ignores your home parks when it creates a franchise. Create it, close the game, and the app
@@ -899,7 +898,8 @@ function renderSettings() {
   const size = b => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : b >= 1e6 ? Math.round(b / 1e6) + " MB" : b ? "under 1 MB" : "none";
   const showUsage = u => { if (!$("#s_usage")) return;
     $("#s_usage").textContent = u.error || `Copies of game files: ${size(u.game)} (the last 3 changes are kept). Saves, rosters and players: ${size(u.other)}.`;
-    $("#s_clearbackups").hidden = !u.game; };
+    $("#s_clearbackups").disabled = !u.game;
+    $("#s_clearbackups").title = u.game ? "" : "No copies of game files to clear"; };
   api("/api/backup-usage").then(showUsage);
   $("#s_clearbackups").onclick = async () => {
     if (!confirm("Delete all backup copies of game files?\n\nBackups of saves, rosters and players stay, and so do the stock game files, so Restore stock files still works.")) return;
