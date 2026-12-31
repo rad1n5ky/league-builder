@@ -29,7 +29,8 @@ import os
 import re
 import struct
 
-from . import branding, farm, gamefiles
+from .builds import at
+from . import branding, farm, gamefiles, overlay
 from . import commentary as C
 from . import uniforms as U
 from .le90 import LE90File
@@ -41,7 +42,7 @@ DEFAULT_PARK = 65535
 
 
 def _files(romfs: str, names) -> list[tuple[str, ...]]:
-    return [(*STATS, n) for n in names if os.path.exists(os.path.join(romfs, *STATS, n))]
+    return [(*STATS, n) for n in names if os.path.exists(at(romfs, *STATS, n))]
 
 
 def _swap_bytes(raw: bytearray, a: int, b: int, n: int) -> None:
@@ -151,8 +152,8 @@ def team_file_pairs(romfs: str, a: int, b: int) -> list[tuple[tuple[str, ...], t
     ca, cb = FILE_CODES[a], FILE_CODES[b]
     pairs = []
     for top in TEAM_FILE_DIRS:
-        root = os.path.join(romfs, *top)
-        for dirpath, _, files in os.walk(root):
+        root = at(romfs, *top)
+        for dirpath, _, files in os.walk(root, followlinks=True):
             have = {f.upper(): f for f in files}
             for f in files:
                 stem, ext = os.path.splitext(f)
@@ -161,14 +162,16 @@ def team_file_pairs(romfs: str, a: int, b: int) -> list[tuple[tuple[str, ...], t
                     continue
                 other = "_".join(cb if p == ca else p for p in parts) + ext.upper()
                 if other in have:
-                    rel = tuple(os.path.relpath(dirpath, romfs).split(os.sep))
+                    rel = top + tuple(x for x in os.path.relpath(dirpath, root).split(os.sep) if x != ".")
                     pairs.append(((*rel, f), (*rel, have[other])))
     return pairs
 
 
 def swap_files(romfs: str, pairs) -> None:
     for x, y in pairs:
-        px, py = os.path.join(romfs, *x), os.path.join(romfs, *y)
+        px, py = at(romfs, *x), at(romfs, *y)
+        overlay.guard(px)
+        overlay.guard(py)
         tmp = px + ".swap"
         os.replace(px, tmp)
         os.replace(py, px)
@@ -231,7 +234,7 @@ def swap(romfs: str, a: int, b: int) -> dict:
     org = farm.org_perm(a, b)
     dbs = {}
     for rel in rosters + players:                                   # read and change everything in memory first
-        with open(os.path.join(romfs, *rel), "rb") as f:
+        with open(at(romfs, *rel), "rb") as f:
             dbs[rel] = LE90File(f.read())
     names = {}
     for rel in rosters:
@@ -248,21 +251,19 @@ def swap(romfs: str, a: int, b: int) -> dict:
         farm.move_coaches(dbs[rel], {a: b, b: a} | org)
 
     # everything else that will change, for the backup
-    tex = os.path.join(romfs, *LOGO_DIR)
+    tex = at(romfs, *LOGO_DIR)
     tex_files = [(*LOGO_DIR, n) for n in sorted(os.listdir(tex)) if n.upper().endswith(".TEX")] if os.path.isdir(tex) else []
     audio_folder = C.banks_folder(romfs)
     tbls = [(*C.AUDIO_DIR, n + ".TBL") for n in C.present(audio_folder)] if os.path.isdir(audio_folder) else []
-    unis = [r for r in (U.UNIS, U.RULES) if os.path.exists(os.path.join(romfs, *r))]
-    rally = [branding.RALLY_FILE] if os.path.exists(os.path.join(romfs, *branding.RALLY_FILE)) else []
+    unis = [r for r in (U.UNIS, U.RULES) if os.path.exists(at(romfs, *r))]
+    rally = [branding.RALLY_FILE] if os.path.exists(at(romfs, *branding.RALLY_FILE)) else []
     file_pairs = team_file_pairs(romfs, a, b)
     dest = gamefiles.backup(romfs, rosters + players + tex_files + tbls + unis + rally
                             + [p for pair in file_pairs for p in pair])
 
     for rel, db in dbs.items():
-        path = os.path.join(romfs, *rel)
-        with open(path + ".tmp", "wb") as f:
-            f.write(db.raw)
-        os.replace(path + ".tmp", path)
+        path = at(romfs, *rel)
+        gamefiles.save(path, db.raw)
     summary = {"a": names["a"], "b": names["b"], "players": moved, "prospects": prospects, "backup": dest}
     if tex_files:
         summary["logo_pairs"] = len(swap_logos(tex, a, b)[1])

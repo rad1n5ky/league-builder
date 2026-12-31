@@ -16,6 +16,7 @@ import json
 import os
 import time
 
+from .builds import at
 from .paths import data_dir
 
 FORMAT = 1
@@ -64,9 +65,9 @@ def _file_states(romfs: str) -> dict[str, list[int]]:
     """Size and modified time of every game file this app has ever changed, as they are in this install now."""
     from . import gamefiles
     out = {}
-    for rel in gamefiles.stock_files():
+    for rel in gamefiles.stock_files(romfs):
         try:
-            st = os.stat(os.path.join(romfs, *rel))
+            st = os.stat(at(romfs, *rel))
         except OSError:
             continue
         out["/".join(rel)] = [st.st_size, st.st_mtime_ns]
@@ -173,7 +174,7 @@ EXPECTS = {"teams": "FRONTEND/STATS/ROSTERS.BIN", "realign": "FRONTEND/STATS/ROS
 def _missing(romfs: str, steps: list[dict]) -> list[str]:
     from . import gamefiles
     changed = {"/".join(r) for r in gamefiles.changed_files(romfs)}
-    stock = {"/".join(r) for r in gamefiles.stock_files()}
+    stock = {"/".join(r) for r in gamefiles.stock_files(romfs)}
     want = {EXPECTS.get(s.get("action") if s.get("op") == "branding" else s.get("op")) for s in steps}
     return sorted(f for f in want if f and f in stock and f not in changed)
 

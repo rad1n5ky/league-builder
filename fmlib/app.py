@@ -12,9 +12,9 @@ import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import __version__, audio, league
+from . import __version__, audio, builds, league
 from .parks import HIDDEN, NOTES as PARK_NOTES, PARKS, status as park_status
-from .save import SaveError, franchise_slots, save_root
+from .save import SaveError, franchise_slots, save_root, slot_time
 from .paths import EXE_NAMES, GAME_PROCESSES, backup_root, check_backup_folder, default_backup_root, data_dir, game_running, settings_path  # noqa: F401
 from .rosters import Rosters
 from .teams import DIVISIONS, LEAGUES
@@ -23,7 +23,8 @@ UI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui", "index.html"
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
 PACK_FIRST = {"/api/branding", "/api/clubswap", "/api/uniimport", "/api/franchise/realign", "/api/realign",
               "/api/levelswap", "/api/farm", "/api/teams", "/api/team"}
-LEAGUE_LOGOS = {f"/league/{k}" for k in ("il", "pcl", "el", "sl", "tl", "mwl", "nwl", "sal", "milb")}
+ARTWORK = {"/icon": "icon", "/banner": "banner", "/cats": "cats",      # address -> file name in assets
+           **{f"/league/{k}": f"league_{k}" for k in ("il", "pcl", "el", "sl", "tl", "mwl", "nwl", "sal", "milb")}}
 ICON_TYPES = {".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon"}
 
 
@@ -69,10 +70,13 @@ def find_game_exe(game_folder: str) -> str | None:
     """Find the PC port's exe under the game folder (a few levels deep), skipping the game data."""
     if not game_folder or not os.path.isdir(game_folder):
         return None
+    x = builds.install_root(game_folder)          # FastballX: its launcher starts the game (never mlb26.exe itself)
+    if x:
+        return os.path.join(x, "FastballX.exe")
     found = {}
     root_depth = os.path.normpath(game_folder).count(os.sep)
     for dp, dn, fn in os.walk(game_folder):
-        dn[:] = [d for d in dn if d.lower() not in ("romfs", "exefs", "profile", "save", "logs")]
+        dn[:] = [d for d in dn if d.lower() not in ("romfs", "exefs", "profile", "save", "logs", "app0", "_sd", "engine")]
         if os.path.normpath(dp).count(os.sep) - root_depth >= 3:
             dn[:] = []
         for f in fn:
@@ -94,8 +98,18 @@ class State:
         self.notices: list[dict] = []
         self.watch: dict = {"kind": "off", "text": "Starting…", "at": ""}
 
+    def ps5(self) -> bool:
+        return builds.is_ps5(audio.find_romfs(self.settings.get("game_folder", "")))
+
+    def ps5_stock(self) -> bool:
+        """A PS5 install without league changes of its own. A franchise there may come from a relocated Switch league."""
+        romfs = audio.find_romfs(self.settings.get("game_folder", ""))
+        return builds.is_ps5(romfs) and not league.load(romfs)["steps"]
+
     def snapshot(self) -> dict:
         st = self.settings
+        from . import overlay
+        overlay.recover(st.get("game_folder", ""))
         romfs = audio.find_romfs(st.get("game_folder", "")) if st.get("game_folder") else None
         exe = st.get("game_exe") or find_game_exe(st.get("game_folder", ""))
         parks = [p | {"status": park_status(p["id"]), "note": PARK_NOTES.get(p["id"], "")}
@@ -104,7 +118,7 @@ class State:
                "game_exe": exe if exe and os.path.isfile(exe) else None, "game_running": game_running(),
                "game_found": bool(romfs)}
         if not romfs:
-            out["error"] = "Choose your game folder in Settings (the folder with game\\romfs inside)."
+            out["error"] = "Choose your game folder in Settings (Fastball or FastballX's own folder)."
             return out
         try:
             r = Rosters(romfs)
@@ -112,6 +126,7 @@ class State:
             out["error"] = f"Couldn't read the game's roster files: {e}"
             return out
         out["teams"] = [t.__dict__ | {"full": t.full, "level": t.level()} for t in r.teams.teams]
+        out["ps5"] = builds.is_ps5(romfs)
         out["branding"] = branding_info(romfs, r.teams.teams)
         from . import farm
         j = league.load(romfs)
@@ -207,13 +222,13 @@ class State:
         romfs = audio.find_romfs(self.settings.get("game_folder", ""))
         from . import singlea
         rest = [x for x in steps if x.get("op") != "pack"]
-        return [dict(self.PACK_STEP)] + rest if romfs and singlea.available(romfs) else rest
+        return [dict(self.PACK_STEP)] + rest if romfs and not builds.is_ps5(romfs) and singlea.available(romfs) else rest
 
     def ensure_pack(self) -> dict:
         """Put the pack in if it isn't (a rebuild: stock, the pack, then every recorded change). {} when nothing to do."""
         from . import singlea
         romfs = audio.find_romfs(self.settings.get("game_folder", ""))
-        if not romfs or singlea.installed(romfs) or not singlea.available(romfs) or game_running():
+        if not romfs or builds.is_ps5(romfs) or singlea.installed(romfs) or not singlea.available(romfs) or game_running():
             return {}
         return self.set_pack(True)
 
@@ -229,6 +244,12 @@ class State:
                 return out
             romfs = audio.find_romfs(self.settings.get("game_folder", ""))
             league.mark_current(romfs)
+        if self.ps5():
+            from . import overlay
+            left = overlay.close(audio.find_romfs(self.settings.get("game_folder", "")))
+            if left:
+                r["note"] = ("These folders also hold files changed by something else, so they weren't linked back to your copy of "
+                             "the game: " + ", ".join(left))
         return r
 
     def restore(self, keep_added: bool = False) -> dict:
@@ -305,7 +326,11 @@ class State:
         return {"error": f"Unknown step {op!r}."}
 
     def _replay(self, steps: list[dict]) -> dict:
+        skipped = []
         for n, step in enumerate(steps, 1):
+            if self.ps5() and (step.get("op") == "pack" or (step.get("op") == "uniimport" and not self._ps5_uniform(step))):
+                skipped.append(step.get("label", step.get("op")))
+                continue
             try:
                 out = self.run_step(step)
             except Exception as e:                       # report it; never stop half-way without saying so
@@ -313,7 +338,12 @@ class State:
             if out.get("error"):
                 return {"error": f"Step {n} ({step.get('label', step.get('op'))}) failed: {out['error']}. "
                                  f"The first {n - 1} steps were applied.", "applied": n - 1}
-        return {"ok": True, "applied": len(steps)}
+        return {"ok": True, "applied": len(steps) - len(skipped)} | ({"skipped": skipped} if skipped else {})
+
+    @staticmethod
+    def _ps5_uniform(step: dict) -> bool:
+        from . import uniimport
+        return uniimport.is_ps5_set(str(step.get("uid", "")))
 
     def import_league(self, preset: dict) -> dict:
         """Load a league file. If this install's own league changes are in place, they're removed first (back to
@@ -469,7 +499,7 @@ def _follow_game_folder(self, old_game: str) -> None:
         self.settings["game_exe"] = ""                      # found automatically in the new folder
     root = self.settings.get("save_root", "")
     if not root or _inside(root, old_game):
-        _set_save_root(self, os.path.join(new_game, "profile", "save"))   # watched once the game creates it
+        _set_save_root(self, builds.saves_folder(new_game))   # watched once the game creates it
 
 
 def _set_save_root(self, root: str) -> None:
@@ -504,6 +534,8 @@ def _watch_once(self) -> None:
     def status(kind, text, short=None):
         self.watch = {"kind": kind, "text": text, "short": short or text, "at": _t.strftime("%H:%M:%S")}
 
+    if self.ps5_stock():
+        return status("off", "No league changes on this PS5 install, so new franchises keep the game's own parks", "PS5 version")
     if not self.settings.get("auto_parks", True):
         return status("off", "Automatic home parks are off", "Auto parks off")
     if not root:
@@ -518,7 +550,7 @@ def _watch_once(self) -> None:
         status("busy", "Checking franchises…", "Checking saves…")
     for slot in slots:
         try:
-            mtime = os.path.getmtime(os.path.join(slot, "SAVEINFO"))
+            mtime = slot_time(slot)
         except OSError:
             continue
         if seen.get(slot) == mtime:
@@ -533,7 +565,7 @@ def _watch_once(self) -> None:
         except (OSError, ValueError, KeyError) as e:
             r = {"error": str(e)}
         try:
-            seen[slot] = os.path.getmtime(os.path.join(slot, "SAVEINFO"))
+            seen[slot] = slot_time(slot)
         except OSError:
             pass
         if r.get("error"):
@@ -551,7 +583,7 @@ def _watch_once(self) -> None:
 
 def _mtime(slot: str) -> float | None:
     try:
-        return os.path.getmtime(os.path.join(slot, "SAVEINFO"))
+        return slot_time(slot)
     except OSError:
         return None
 
@@ -614,6 +646,8 @@ def _open_franchise(self, folder: str):
 def _franchise_update(self, folder: str, apply: bool) -> dict:
     """Bring a franchise's teams in line with the league: names, cities, abbreviations, parks."""
     from . import franchise as FR
+    if self.ps5_stock():                              # its stock files would undo a league brought from the Switch version
+        return {"ok": True, "changes": [], "applied": False}
     romfs, s = self._open_franchise(folder)
     before = FR.nicknames(s)
     changes = FR.relocate(s, Rosters(romfs).dbs[0])
@@ -826,7 +860,7 @@ def _head3d(self) -> bytes:
     if not romfs:
         raise SaveError("Set the game folder in Settings first.")
     try:
-        return head3d.cached(romfs, os.path.join(data_dir(), "cache")).encode()
+        return head3d.cached(romfs, os.path.join(data_dir(), "cache"), self.ps5()).encode()
     except (FileNotFoundError, ValueError) as e:
         raise SaveError(str(e)) from None
 
@@ -1019,8 +1053,9 @@ def make_handler(state: State):
             if self.path in ("/", "/index.html"):
                 with open(UI, "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
-            if self.path.split("?")[0] in ("/icon", "/banner", "/cats") or self.path.split("?")[0] in LEAGUE_LOGOS:
-                path = asset_file(self.path.split("?")[0][1:].replace("/", "_"))
+            artwork = ARTWORK.get(self.path.split("?")[0])
+            if artwork:
+                path = asset_file(artwork)
                 if not path:
                     return self._send(404, b"", "image/png")
                 with open(path, "rb") as f:

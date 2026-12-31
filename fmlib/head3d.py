@@ -225,9 +225,17 @@ def build(romfs: str) -> dict:
             "gain": {str(k): v for k, v in GAIN.items()}}
 
 
-def cached(romfs: str, cache_dir: str) -> str:
-    """The head as JSON text, built once per game install and kept in cache_dir."""
+def cached(romfs: str, cache_dir: str, ps5: bool = False) -> str:
+    """The head as JSON text, built once per game install and kept in cache_dir. The PS5 version's model
+    (PS4/CREATEPLAYER) stores its face shapes another way, so it gets the head last read from a Switch install."""
     found = files(romfs)
+    if not found and ps5:
+        old = sorted(f for f in (os.listdir(cache_dir) if os.path.isdir(cache_dir) else []) if f.startswith("head3d-") and f.endswith("-v4.json"))
+        if not old:
+            raise FileNotFoundError("The 3D preview isn't available for the PS5 version yet. If you also have the Switch version, "
+                                    "open Edit looks once with it and the preview works here too.")
+        with open(os.path.join(cache_dir, old[-1]), encoding="utf-8") as f:
+            return f.read()
     if not found:
         raise FileNotFoundError("The game's create-a-player head isn't in the game folder.")
     st = os.stat(found[1])

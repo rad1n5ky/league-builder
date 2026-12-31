@@ -1,5 +1,12 @@
 # File formats
 
+**PS5 version:** saves differ only in the label. `SAVEINFO` (168 bytes) is split into `TITLE` (the label with its final zero)
+and `META` (the SHA-256 of `SAVE_000`). They lie directly in `game\_sd\savedata`. Game files keep their names, with
+`PS5/` for `NSW/` and `.PS5_EN` for `.NSW_EN`. Texture packs are `TX12PS5`: the same table, images stored uncompressed, and
+blocks in 256-byte tiles (4x4 blocks of 16 bytes, tile after tile in rows; inside a tile the block number is y0 y1 x0 x1, lowest
+bit first). The logos are the very same BC7 blocks as on Switch. `FILELIST_PS5.BIN` lists every file: count, longest name,
+then name, size and a carriage return, sorted. The rest of this page is the Switch version.
+
 Game: MLB The Show 26, Nintendo Switch version 1.0.20, on the PC port. Status tags:
 **Confirmed** = tested in-game. **Mapped** = read from the files, not yet tested in-game.
 

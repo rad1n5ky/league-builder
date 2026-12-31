@@ -1,5 +1,8 @@
-"""Franchise save container: a slot folder holding SAVE_000 (zlib-compressed LE90 databases)
-and SAVEINFO (168 bytes: label, timestamp, SHA-256 of the compressed SAVE_000)."""
+"""Franchise save container: a slot folder holding SAVE_000 (zlib-compressed LE90 databases) and its label.
+
+Switch version: SAVEINFO, 168 bytes: label, timestamp, SHA-256 of the compressed SAVE_000.
+PS5 version:    TITLE, the label with its final zero, and META, the same SHA-256. SAVE_000 is the same in both.
+"""
 from __future__ import annotations
 
 import hashlib
@@ -20,6 +23,17 @@ class SaveError(Exception):
     pass
 
 
+def is_slot(files) -> bool:
+    """Whether a folder with these file names has a save's label, in either version's form."""
+    return "SAVEINFO" in files or ("TITLE" in files and "META" in files)
+
+
+def slot_time(folder: str) -> float:
+    """When the game (or League Builder) last wrote this save."""
+    info = os.path.join(folder, "SAVEINFO")
+    return os.path.getmtime(info if os.path.exists(info) else os.path.join(folder, "META"))
+
+
 KINDS = {"CARR": "a Road to the Show save", "ROST": "a saved roster", "SETT": "your settings",
          "PLYA": "your player/audio settings"}
 
@@ -31,7 +45,7 @@ def franchise_slots(folder: str) -> list[str]:
     for dp, dn, fn in os.walk(folder):
         dn[:] = [d for d in dn if not d.lower().endswith("_backups")]
         base = os.path.basename(dp).upper()
-        if base.startswith("FRAN") and "_" not in base and "SAVEINFO" in fn:
+        if base.startswith("FRAN") and "_" not in base and is_slot(fn):
             slots.append(dp)
         if dp.count(os.sep) - folder.count(os.sep) >= 3:
             dn[:] = []
@@ -41,8 +55,11 @@ def franchise_slots(folder: str) -> list[str]:
 def save_root(folder: str) -> str:
     """The folder to watch for franchises: a FRAN... folder's parent, or the folder itself."""
     folder = os.path.normpath(folder.strip().strip('"'))
-    if os.path.basename(folder).upper().startswith("FRAN") and os.path.exists(os.path.join(folder, "SAVEINFO")):
+    if os.path.basename(folder).upper().startswith("FRAN") and os.path.exists(os.path.join(folder, "SAVE_000")):
         return os.path.dirname(folder)
+    for rel in (("_sd", "savedata"), ("game", "_sd", "savedata")):         # FastballX's folder, or its game folder
+        if os.path.isdir(os.path.join(folder, *rel)):
+            return os.path.join(folder, *rel)
     return folder
 
 
@@ -58,7 +75,7 @@ def resolve_folder(folder: str) -> str:
     slots = franchise_slots(folder)
     if not slots:
         raise SaveError("No franchise save (FRAN... folder) found there.")
-    return max(slots, key=lambda d: os.path.getmtime(os.path.join(d, "SAVEINFO")))
+    return max(slots, key=slot_time)
 
 
 def save_slots(folder: str, prefix: str) -> list[str]:
@@ -68,15 +85,24 @@ def save_slots(folder: str, prefix: str) -> list[str]:
     for dp, dn, fn in os.walk(folder):
         dn[:] = [d for d in dn if not d.lower().endswith("_backups")]
         base = os.path.basename(dp).upper()
-        if base.startswith(prefix) and "_" not in base and "SAVEINFO" in fn and "SAVE_000" in fn:
+        if base.startswith(prefix) and "_" not in base and is_slot(fn) and "SAVE_000" in fn:
             slots.append(dp)
         if dp.count(os.sep) - folder.count(os.sep) >= 3:
             dn[:] = []
     return slots
 
 
+def _bytes(folder: str, name: str) -> bytes:
+    try:
+        with open(os.path.join(folder, name), "rb") as f:
+            return f.read()
+    except FileNotFoundError:
+        raise SaveError(f"{os.path.basename(folder)} is incomplete: {name} is missing.") from None
+
+
 class SaveSlot:
-    """Any save slot folder (franchise, roster, exported player): SAVE_000 + SAVEINFO."""
+    """Any save slot folder (franchise, roster, exported player). `info` always has the SAVEINFO form; `ps5` says
+    whether the label is written as TITLE + META."""
 
     def __init__(self, folder: str):
         self._open(os.path.normpath(folder))
@@ -86,11 +112,10 @@ class SaveSlot:
             raise SaveError(f"No save in {folder}.")
         self.folder = folder
         self.data_path = os.path.join(folder, "SAVE_000")
-        self.info_path = os.path.join(folder, "SAVEINFO")
+        self.ps5 = not os.path.exists(os.path.join(folder, "SAVEINFO"))
         with open(self.data_path, "rb") as f:
             packed = f.read()
-        with open(self.info_path, "rb") as f:
-            self.info = bytearray(f.read())
+        self.info = self._read_ps5(folder) if self.ps5 else bytearray(_bytes(folder, "SAVEINFO"))
         if len(self.info) != SAVEINFO_SIZE:
             raise SaveError(f"SAVEINFO is {len(self.info)} bytes, expected {SAVEINFO_SIZE}")
         if hashlib.sha256(packed).digest() != bytes(self.info[HASH_AT:HASH_AT + 32]):
@@ -99,6 +124,14 @@ class SaveSlot:
         raw = zlib.decompress(packed)
         self.unpacked_size = len(raw)
         self.db = LE90File(raw)
+
+    @staticmethod
+    def _read_ps5(folder: str) -> bytearray:
+        title, meta = _bytes(folder, "TITLE"), _bytes(folder, "META")
+        if b"\0" not in title or title.index(b"\0") >= LABEL_SIZE or len(meta) != 32:
+            raise SaveError("this save's label isn't in a form League Builder knows")
+        when = int(os.path.getmtime(os.path.join(folder, "META")))
+        return bytearray(title[:title.index(b"\0")].ljust(LABEL_SIZE, b"\0") + struct.pack("<II", when, 0) + meta)
 
     @property
     def label(self) -> str:
@@ -131,7 +164,8 @@ class SaveSlot:
         info[HASH_AT:HASH_AT + 32] = hashlib.sha256(packed).digest()
         out = folder or self.folder
         os.makedirs(out, exist_ok=True)
-        for name, data in (("SAVE_000", packed), ("SAVEINFO", bytes(info))):
+        label = [("TITLE", bytes(info[:LABEL_SIZE]).split(b"\0")[0] + b"\0"), ("META", bytes(info[HASH_AT:]))]
+        for name, data in [("SAVE_000", packed)] + (label if self.ps5 else [("SAVEINFO", bytes(info))]):
             tmp = os.path.join(out, name + ".tmp")
             with open(tmp, "wb") as f:
                 f.write(data)

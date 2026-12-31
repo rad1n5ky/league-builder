@@ -343,6 +343,8 @@ def lz4_compress(src: bytes) -> bytes:
 # ---------- write ----------
 def write(pack: Pack, name: str, img: np.ndarray) -> None:
     """Replace entry `name` with an RGBA image of the same size: all mip levels and the small copy are rebuilt."""
+    if pack.ps5:
+        raise ValueError("Not supported on the PS5 version.")
     w, h, fmt = pack.info(name)
     if fmt not in WRITABLE:
         raise ValueError(f"{name}: format {fmt:#x} not supported")
@@ -363,6 +365,10 @@ def blank(pack: Pack, name: str) -> None:
     w, h, fmt = pack.info(name)
     if fmt not in BLOCK_BYTES:
         raise ValueError(f"{name}: format {fmt:#x} not supported")
+    if pack.ps5:
+        if fmt != BC7 or pack.d[pack.entries[name.lower()] + 0x6C] != 1:
+            raise ValueError(f"{name}: not supported on the PS5 version")
+        return pack.place(name, bytes(pack.raw_size(name)))
     bpb = BLOCK_BYTES[fmt]
     nmip = pack.d[pack.entries[name.lower()] + 0x6C]
     zero = lambda lw, lh: bytes(max(block_addresses_len((lw + 3) // 4, (lh + 3) // 4, bpb), 512))
@@ -377,6 +383,8 @@ def blank(pack: Pack, name: str) -> None:
 
 
 def _write_levels(pack: Pack, name: str, enc: list[bytes], small: bytes) -> None:
+    if pack.ps5:
+        return pack.place(name, b"".join(enc))               # one level only, stored as it is
     o = pack.entries[name.lower()]
     old = chunks(pack, name)
     if old[2][0]:                                         # top, next, rest

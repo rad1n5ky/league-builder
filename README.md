@@ -33,6 +33,8 @@ players in a saved roster or an exported player (each backed up first).
 
 - MLB The Show 26 for Nintendo Switch, **version 1.0.20**, dumped from your own copy and running on the PC port
   ([Fastball / mlbts-native](https://github.com/sam110411/fastball)).
+  The PS5 version on [FastballX](https://github.com/sam110411/fastballx) works too, but isn't tested in-game yet
+  (see the [guide](docs/GUIDE.md#ps5-version-fastballx)).
 - Windows. The exe needs nothing else; from the source, Python 3.10 or newer and no other packages.
 - **A separate copy of the game for each league.** Logos, uniforms and the broadcast change in every mode of the
   install the app points at.

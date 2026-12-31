@@ -95,7 +95,7 @@ class BackupFolder(unittest.TestCase):
                 os.makedirs(d)
                 with open(os.path.join(d, "OLD.BIN" if not tail else "ADDED.BIN"), "w") as f:
                     f.write(str(n))
-        os.chmod(os.path.join(root, "20250101-000000", "OLD.BIN"), 0o444)
+        os.chmod(os.path.join(root, "20250101-000000", "OLD.BIN"), 0o400)
         self.write("A.BIN", "x")
         new = os.path.basename(gamefiles.backup(self.game, [("A.BIN",)]))
         self.assertEqual(sorted(os.listdir(root)), ["20250104-000000", "20250104-000000_added", "20250105-000000",
@@ -105,6 +105,15 @@ class BackupFolder(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(stock)), ["A.BIN", "OLD.BIN"])  # added files have no stock copy
         self.assertGreater(gamefiles.clear_backups()["freed"], 0)
         self.assertEqual((os.listdir(root), os.path.isdir(save)), (["my own copy"], True))
+
+    def test_three_actions_are_kept_from_the_start(self):
+        self.write("A.BIN", "x")
+        root = os.path.join(paths.backup_root(), "game-files")
+        for n in range(1, 6):
+            with unittest.mock.patch("time.strftime", return_value=f"2026010{n}-000000"):
+                gamefiles.backup(self.game, [("A.BIN",)])
+            self.assertEqual(len(os.listdir(root)), min(n, 3))
+        self.assertEqual(sorted(os.listdir(root))[0], "20260103-000000")
 
     def test_failed_action_leaves_the_next_one_clean(self):
         self.write("A.BIN", "x")

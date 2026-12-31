@@ -9,13 +9,15 @@ import glob
 import os
 import re
 
+from .builds import at, is_ps5
+
 
 def lang_files(romfs: str) -> list[str]:
     """Layout text (*.LANG_EN) and display text (DISPLAYTEXT/*.NSW_EN, e.g. the "Go, Redbirds!" rally names).
     Both find each string through an offset table, so shortening a string in place is safe."""
-    ui = os.path.join(romfs, "NSW", "UI")
+    ui = at(romfs, "NSW", "UI")
     return sorted(glob.glob(os.path.join(ui, "**", "*.LANG_EN"), recursive=True)
-                  + glob.glob(os.path.join(ui, "**", "*.NSW_EN"), recursive=True))
+                  + glob.glob(os.path.join(ui, "**", "*.PS5_EN" if is_ps5(romfs) else "*.NSW_EN"), recursive=True))
 
 
 def strings_with(data: bytes, word: str) -> list[tuple[int, str]]:

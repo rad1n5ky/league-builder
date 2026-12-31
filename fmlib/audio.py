@@ -38,9 +38,6 @@ def load(romfs: str | None) -> tuple[dict[int, str], dict[int, str]]:
 
 
 def find_romfs(game_folder: str) -> str | None:
-    """Accept the install folder, its game folder or romfs itself."""
-    for cand in (game_folder, os.path.join(game_folder, "romfs"), os.path.join(game_folder, "game", "romfs"),
-                 os.path.join(game_folder, "MLBTS", "game", "romfs")):
-        if os.path.isdir(os.path.join(cand, "FRONTEND")):
-            return cand
-    return None
+    """The game's data folder, from the install folder, its game folder or the data folder itself (either version)."""
+    from .builds import find_data
+    return find_data(game_folder)

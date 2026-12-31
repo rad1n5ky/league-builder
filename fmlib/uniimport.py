@@ -11,6 +11,7 @@ import json
 import os
 import shutil
 
+from .builds import PS5_ART, at, is_ps5
 from . import gamefiles
 from . import uniforms as U
 from .logos import Pack
@@ -54,12 +55,20 @@ def save_upload(files: dict[str, bytes]) -> str:
     return uid
 
 
+def is_ps5_set(uid: str) -> bool:
+    """Whether an imported uniform's files are the PS5 version's kind."""
+    path = os.path.join(store(), uid, "UNIFORM.TEX")
+    return os.path.isfile(path) and Pack(path).ps5
+
+
 def install(romfs: str, slot: int, uid: str, name: str, kind: str) -> dict:
     if kind not in KINDS:
         raise ValueError("Choose home, road, alternate, road alternate or batting practice.")
     src = os.path.join(store(), uid)
     if not os.path.isfile(os.path.join(src, "UNIFORM.TEX")):
         raise ValueError("The imported uniform's files aren't on this computer any more (import them again).")
+    if is_ps5_set(uid) != is_ps5(romfs):
+        raise ValueError(PS5_ART if is_ps5(romfs) else "That uniform was made for the PS5 version of the game; this is the Switch version.")
     up, _ = U.paths(romfs)
     unis = U.load(up)
     own = U.owned(unis, slot)
@@ -71,17 +80,19 @@ def install(romfs: str, slot: int, uid: str, name: str, kind: str) -> dict:
     folder_id = uid.upper()
     asset = f"x{uid[:4]}{kind}"          # short, like the game's own (alth, tb3altA1)
     have = {f for f in FILES if os.path.isfile(os.path.join(src, f))}
-    tsrc = os.path.join(romfs, *UNI_DIR, *template["uniform_path"].split("/"), template["assetname"].upper())
+    tsrc = at(romfs, *UNI_DIR, *template["uniform_path"].split("/"), template["assetname"].upper())
     gamefiles.backup(romfs, [U.UNIS])
+    if is_ps5(romfs):
+        gamefiles.open_for(romfs, [(*UNI_DIR, "LB", folder_id, asset.upper(), f) for f in FILES])
     added = []
     for f in FILES:                       # missing cap or pants: the template's own
         rel = (*UNI_DIR, "LB", folder_id, asset.upper(), f)
         s = os.path.join(src, f) if f in have else os.path.join(tsrc, f)
         if not os.path.isfile(s):
             continue
-        dst = os.path.join(romfs, *rel)
+        dst = at(romfs, *rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copy2(s, dst)
+        gamefiles.put(s, dst)
         added.append(rel)
     gamefiles.record_added(romfs, added)
     if unitype == 0:                      # the new one is the team's home (or road); the old one stays as an alternate

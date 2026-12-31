@@ -13,6 +13,7 @@ Everything the app does, tab by tab, and the workflows that tie it together. For
 - [League tab](#league-tab)
 - [Franchise bar](#franchise-bar)
 - [Coaches tab](#coaches-tab)
+- [PS5 version (FastballX)](#ps5-version-fastballx)
 - [Created players tab](#created-players-tab)
 - [Settings tab](#settings-tab)
 - [League files](#league-files)
@@ -342,6 +343,31 @@ game before pressing Apply.
   `%APPDATA%\LeagueBuilder\backups`, writes it and reads it back to check.
 - If a franchise was started after a realign in an older version, its staffs and coach records can disagree; a
   note names the teams, and any Apply (or **Fix now**) puts them right.
+
+## PS5 version (FastballX)
+
+League Builder works with the Switch version ([Fastball](https://github.com/sam110411/fastball)) and the PS5 version
+([FastballX](https://github.com/sam110411/fastballx)). In Settings, set **Game folder** to FastballX's own folder (the one with
+`FastballX.exe`), not to your copy of the game. The saves folder (`game\_sd\savedata`) is found from it, and **Launch game**
+opens FastballX.
+
+| | Switch | PS5 |
+|---|---|---|
+| League tab: teams, logos, names, parks, broadcast, the game's own uniforms | Yes | Yes |
+| League files, home parks in new franchises, Restore stock files | Yes | Yes |
+| Coaches, created players, roster slots | Yes | Yes |
+| High-A uniform pack | Yes | No |
+| Import a uniform | Yes | Only files made for the PS5 version (untested) |
+| 3D head preview | Yes | After opening it once with the Switch version on the same PC |
+
+**Your copy of the game is never changed.** FastballX's folder is made of links to it. For a change, League Builder turns the
+links on the way to that file into real folders (still sharing every other file, so it takes no extra space) and puts the
+changed file there. **Restore stock files** turns them back into links.
+
+**Before you use Repair or update FastballX, press Restore stock files.** FastballX stops with an error if it finds a real folder
+where it expects a link. Export your league file first, then load it again afterwards.
+
+A league file works in both versions. On PS5, uniforms made for the Switch version are left out.
 
 ## Created players tab
 

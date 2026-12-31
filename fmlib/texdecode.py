@@ -69,6 +69,26 @@ def block_addresses(wb: int, hb: int, bpb: int = 16):
             yield (base_y + (xb // 64) * bh) * 512 + ((xb % 64) // 32) * 256 + in_gob_y + ((xb % 32) // 16) * 32 + (xb % 16)
 
 
+def ps5_addresses(wb: int, hb: int):
+    """Byte offset of each 16-byte block (row-major order) on PS5: 256-byte tiles of 4x4 blocks, tile after tile, row
+    after row; inside a tile the order is down, then across, by bits (y0 y1 x0 x1). Worked out by matching the blocks of
+    all 227 logos in LOGO1-LOGO5 with the Switch version's, which are the same blocks."""
+    across = (wb + 3) // 4
+    for y in range(hb):
+        for x in range(wb):
+            yield ((y // 4) * across + x // 4) * 256 + ((x & 3) << 2 | y & 3) * 16
+
+
+def addresses(pack, wb: int, hb: int):
+    """The block order of a pack's 16-byte-block images."""
+    return ps5_addresses(wb, hb) if pack.ps5 else block_addresses(wb, hb)
+
+
+def image(pack, name: str) -> bytes:
+    """An entry's top chunk, unpacked."""
+    return pack.data(name) if pack.ps5 else lz4_block(pack.data(name), pack.raw_size(name))
+
+
 # ---------- BC7 ----------
 # per mode: subsets, partition bits, rotation bits, index-selection bit, colour bits, alpha bits,
 #           endpoint p-bits, shared p-bits, index bits, second index bits
@@ -212,11 +232,11 @@ def decode(pack, name: str) -> tuple[int, int, bytearray]:
     w, h, fmt = pack.info(name)
     if fmt != BC7:
         raise ValueError(f"{name}: format {fmt:#x} isn't supported")
-    raw = lz4_block(pack.data(name), pack.raw_size(name))
+    raw = image(pack, name)
     wb, hb = (w + 3) // 4, (h + 3) // 4
     stride = wb * 4 * 4
     rgba = bytearray(stride * hb * 4)
-    for n, a in enumerate(block_addresses(wb, hb)):
+    for n, a in enumerate(addresses(pack, wb, hb)):
         bx, by = n % wb, n // wb
         pixels = bc7_block(raw[a:a + 16])
         for py in range(4):

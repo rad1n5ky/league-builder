@@ -14,6 +14,8 @@ import os
 import re
 import struct
 
+from .builds import at
+
 ENTRY = 0x140
 DESC = slice(0x60, ENTRY)       # the part of an entry that describes and locates the image
 PACKS = [f"LOGO{n}.TEX" for n in range(1, 6)] + ["LOGONORMALMAP3.TEX", "LOGONORMALMAP5.TEX"]
@@ -28,8 +30,9 @@ class Pack:
         self.path = path
         with open(path, "rb") as f:
             self.d = bytearray(f.read())
-        if self.d[:7] != b"TX12NSW":
-            raise ValueError(f"{path}: not a TX12NSW texture pack")
+        self.ps5 = self.d[:7] == b"TX12PS5"          # same table; images stored as they are, tiled another way
+        if not self.ps5 and self.d[:7] != b"TX12NSW":
+            raise ValueError(f"{path}: not a TX12NSW or TX12PS5 texture pack")
         self.entries: dict[str, int] = {}           # lower-case name -> entry position
         o, first = 0x20, len(self.d)
         while o + ENTRY <= first:
@@ -40,6 +43,7 @@ class Pack:
             first = min(first, off)
             self.entries[name.lower()] = o
             o += ENTRY
+        self.first = len(self.d) - struct.unpack_from("<I", self.d, 0x0C)[0]    # where the image data starts
 
     def info(self, name: str) -> tuple[int, int, int]:
         o = self.entries[name.lower()]
@@ -63,6 +67,39 @@ class Pack:
     def raw_size(self, name: str) -> int:
         return struct.unpack_from("<I", self.d, self.entries[name.lower()] + 0xD0)[0]
 
+    def _span(self, o: int) -> tuple[int, int]:
+        """Where an entry's data lies in the file (PS5: the image, and a small copy after it in some entries)."""
+        u = lambda k: struct.unpack_from("<I", self.d, o + k)[0]
+        off, end = u(0x134), u(0xD4)
+        for comp, rel in ((0xE8, 0xEC), (0xFC, 0x100), (0x110, 0x114)):
+            if u(comp):
+                end = max(end, u(rel) + u(comp))
+        return off, off + end
+
+    def place(self, name: str, data: bytes) -> None:
+        """PS5: store an entry's image. In its own place if no other entry shows it, else in a place no entry uses any
+        more (moving logos leaves one for every shared image), so the file keeps its size."""
+        o = self.entries[name.lower()]
+        if len(data) != self.raw_size(name):
+            raise ValueError(f"{name}: {len(data)} bytes, the game's is {self.raw_size(name)}")
+        off = struct.unpack_from("<I", self.d, o + 0x134)[0]
+        spans = sorted({self._span(x) for x in self.entries.values()})
+        if sum(struct.unpack_from("<I", self.d, x + 0x134)[0] == off for x in self.entries.values()) > 1:
+            first, at_, free = spans[0][0], 0x20 + ENTRY * len(self.entries), None
+            at_ = min(self.first, first)
+            for a, b in spans + [(len(self.d), 0)]:
+                if a - at_ >= len(data):
+                    free = at_
+                    break
+                at_ = max(at_, b)
+            if free is None:
+                free = len(self.d)
+                self.d.extend(bytes(len(data)))
+                struct.pack_into("<I", self.d, 0x0C, len(self.d) - self.first)
+            off = free
+        self.d[off:off + len(data)] = data
+        struct.pack_into("<I", self.d, o + 0x134, off)
+
     def import_image(self, src: "Pack", src_name: str, dst: str) -> bool:
         """Make entry dst show an image from another pack: its data is appended to this pack and dst's
         description is pointed at it. Needs the same size and format. False if dst already shows it."""
@@ -71,6 +108,15 @@ class Pack:
         data = src.data(src_name)
         if self.data(dst) == data:
             return False
+        if self.ps5 != src.ps5:
+            raise ValueError("Those packs are from different versions of the game.")
+        if self.ps5:
+            self.place(dst, data)
+            t, s_ = self.entries[dst.lower()], src.entries[src_name.lower()]
+            off = bytes(self.d[t + 0x134:t + 0x138])
+            self.d[t + DESC.start:t + DESC.stop] = src.d[s_ + DESC.start:s_ + DESC.stop]
+            self.d[t + 0x134:t + 0x138] = off
+            return True
         first = min(struct.unpack_from("<I", self.d, o + 0x134)[0] for o in self.entries.values())
         self.d.extend(b"\0" * (-len(self.d) % 16))
         new_off = len(self.d)
@@ -84,8 +130,8 @@ class Pack:
         return True
 
     def save(self, path: str | None = None) -> None:
-        with open(path or self.path, "wb") as f:
-            f.write(self.d)
+        from .gamefiles import save
+        save(path or self.path, self.d)
 
 
 MLB_CODES = ["bal", "bos", "nyy", "tb", "tor", "cws", "cle", "det", "kc", "min", "hou", "laa", "ath", "sea", "tex",
@@ -206,4 +252,4 @@ def import_logos(folder: str, src: str, dst_code: str) -> tuple[list[tuple[str, 
 
 
 def pack_paths_unused(romfs: str) -> list[str]:
-    return [os.path.join(romfs, *LOGO_DIR, n) for n in PACKS]
+    return [at(romfs, *LOGO_DIR, n) for n in PACKS]

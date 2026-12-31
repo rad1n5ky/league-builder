@@ -19,6 +19,7 @@ import json
 import os
 import shutil
 
+from .builds import at
 from . import farm, gamefiles, unipatch
 from .logos import Pack
 from . import uniforms as U
@@ -91,7 +92,7 @@ def available(romfs: str) -> bool:
     unis = U.load(up)
     for p in range(30):
         for u in U.owned(unis, farm.AFFILIATES["aa"][p]):
-            src = os.path.join(romfs, *UNI_DIR, *str(u.get("uniform_path", "")).split("/"), str(u.get("assetname", "")).upper())
+            src = at(romfs, *UNI_DIR, *str(u.get("uniform_path", "")).split("/"), str(u.get("assetname", "")).upper())
             if u.get("unitype") == 0 and all(os.path.isfile(os.path.join(src, f)) for f in FILES):
                 return True
     return False
@@ -122,7 +123,7 @@ def install(romfs: str) -> dict:
             t = templates.get(base)
             if not t:
                 continue
-            src = os.path.join(romfs, *UNI_DIR, *t["uniform_path"].split("/"), base.upper())
+            src = at(romfs, *UNI_DIR, *t["uniform_path"].split("/"), base.upper())
             if not all(os.path.isfile(os.path.join(src, f)) for f in FILES):
                 continue
             e = dict(t)
@@ -137,10 +138,10 @@ def install(romfs: str) -> dict:
     gamefiles.backup(romfs, [U.UNIS])
     added, painted = [], 0
     for src, rel in copies:
-        dst = os.path.join(romfs, *rel)
+        dst = at(romfs, *rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         if not os.path.exists(dst):            # keep art already there (yours, from an earlier install of the pack)
-            shutil.copy2(src, dst)
+            gamefiles.put(src, dst)
             if _patch(dst, rel[-3], rel[-2]):     # finished art shipped for this club
                 painted += 1
         added.append(rel)

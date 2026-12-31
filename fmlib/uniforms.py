@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 import os
 
+from .builds import at
+
 UNIS = ("FRONTEND", "UNIFORMS", "MLBUNIS.JSON")
 RULES = ("FRONTEND", "UNIFORMS", "MLBUNIRULES.JSON")
 
@@ -23,8 +25,8 @@ def load(path: str) -> dict:
 def dump(doc: dict, path: str) -> None:
     """Same shape the game ships: 4-space indent, CRLF, UTF-8 without BOM."""
     text = json.dumps(doc, indent=4, ensure_ascii=False).replace("\n", "\r\n")
-    with open(path, "wb") as f:
-        f.write(text.encode("utf-8"))
+    from .gamefiles import save
+    save(path, text.encode("utf-8"))
 
 
 def owned(unis: dict, slot: int) -> list[dict]:
@@ -47,4 +49,4 @@ def swap_slots(unis: dict, rules: dict, a: int, b: int) -> tuple[int, int]:
 
 
 def paths(romfs: str) -> tuple[str, str]:
-    return os.path.join(romfs, *UNIS), os.path.join(romfs, *RULES)
+    return at(romfs, *UNIS), at(romfs, *RULES)

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 
+from .builds import at
 from . import branding, farm, gamefiles
 from . import uniforms as U
 from .le90 import LE90File
@@ -62,27 +63,25 @@ def swap(romfs: str, mlb: int, club: int) -> dict:
         raise ValueError("Choose a Major League team.")
     if farm.level_of(club) is None:
         raise ValueError("Choose a minor-league club.")
-    rels = [(*STATS, n) for n in ROSTER_FILES if os.path.exists(os.path.join(romfs, *STATS, n))]
+    rels = [(*STATS, n) for n in ROSTER_FILES if os.path.exists(at(romfs, *STATS, n))]
     if not rels:
         raise FileNotFoundError("The game's roster files (FRONTEND/STATS) weren't found.")
-    dbs = {rel: LE90File(open(os.path.join(romfs, *rel), "rb").read()) for rel in rels}
+    dbs = {rel: LE90File(open(at(romfs, *rel), "rb").read()) for rel in rels}
     prof = dbs[rels[0]].table("D_TEAM_PROF")
     mlb_name = f"{prof.rows[mlb]['CITY_NAME']} {prof.rows[mlb]['TEAM_NAME']}".strip()
     club_name = f"{prof.rows[club]['CITY_NAME']} {prof.rows[club]['TEAM_NAME']}".strip()
     club_nick = prof.rows[club]["TEAM_NAME"].strip()
 
-    folder = os.path.join(romfs, *LOGO_DIR)
+    folder = at(romfs, *LOGO_DIR)
     packs = [n for n in PACKS if os.path.exists(os.path.join(folder, n))]
-    unis = [r for r in (U.UNIS, U.RULES) if os.path.exists(os.path.join(romfs, *r))]
+    unis = [r for r in (U.UNIS, U.RULES) if os.path.exists(at(romfs, *r))]
     gamefiles.backup(romfs, rels + [(*LOGO_DIR, n) for n in packs] + unis)
 
     # roster files
     for rel, db in dbs.items():
         _swap_profiles(db, mlb, club)
-        path = os.path.join(romfs, *rel)
-        with open(path + ".tmp", "wb") as f:
-            f.write(db.raw)
-        os.replace(path + ".tmp", path)
+        path = at(romfs, *rel)
+        gamefiles.save(path, db.raw)
 
     # logos: keep the MLB team's main art, give the MLB slot the club's art everywhere, then hand the kept art down
     code, ckey = MLB_CODES[mlb], club_key(club)

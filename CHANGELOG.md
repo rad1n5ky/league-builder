@@ -3,6 +3,16 @@
 Versions: the major number changes when league files or backups from an older version can no longer be read,
 the minor number for new features or content, the patch number for fixes and art corrections.
 
+## 1.6.0
+
+- **PS5 version ([FastballX](https://github.com/sam110411/fastballx)):** pick FastballX's folder as the game folder and League
+  Builder finds the rest. The League tab, Coaches, Created players, home parks and league files all work with it. Your own copy
+  of the game is never changed: League Builder changes files in FastballX's folder only. Before FastballX's Repair or an update,
+  press **Restore stock files**. Not included for PS5: the High-A uniform pack and uniforms made for the Switch version (its
+  uniform art has other sizes). Import Player works in the PS5 game; **the League tab isn't tested there yet.**
+  FastballX being set up again while changes are in, and mods from other tools in the same install, are handled.
+- Fixed: only the latest backup of game files was kept instead of the last 3 (since 1.5.1).
+
 ## 1.5.1
 
 - Fixed: backups of game files piled up without limit (a heavily edited league could reach 100 GB). Each action now makes one

@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 import struct
 
+from .builds import at
 from . import audio
 from . import commentary as C
 from . import gamefiles
@@ -18,12 +19,12 @@ RALLY_HASH = 0x80657B75          # the display-text section with the 30 "Go, ___
 
 # ---------- logos ----------
 def logo_sources(romfs: str) -> list[dict]:
-    p = os.path.join(romfs, *LOGO_DIR, "LOGO1.TEX")
+    p = at(romfs, *LOGO_DIR, "LOGO1.TEX")
     return sources(Pack(p)) if os.path.exists(p) else []
 
 
 def apply_logos(romfs: str, slot: int, src_key: str) -> list[tuple[str, str]]:
-    folder = os.path.join(romfs, *LOGO_DIR)
+    folder = at(romfs, *LOGO_DIR)
     names = [n for n in PACKS if os.path.exists(os.path.join(folder, n))]
     packs = [Pack(os.path.join(folder, n)) for n in names]
     if slot < 30:
@@ -167,7 +168,7 @@ RALLY_MAX = 24        # characters (bytes) allowed per rally name; the section i
 
 def rally_names(romfs: str) -> list[dict]:
     """[{text, max}] for the 30 teams, in slot order."""
-    path = os.path.join(romfs, *RALLY_FILE)
+    path = at(romfs, *RALLY_FILE)
     if not os.path.exists(path):
         return []
     with open(path, "rb") as f:
@@ -223,15 +224,14 @@ def _rebuild_rally(d: bytes, texts: list[str]) -> bytes:
 
 
 def _write_rally(romfs: str, values: dict[int, str]) -> None:
-    path = os.path.join(romfs, *RALLY_FILE)
+    path = at(romfs, *RALLY_FILE)
     with open(path, "rb") as f:
         d = f.read()
     texts = _rally_texts(d)
     for slot, text in values.items():
         texts[slot] = text
     out = _rebuild_rally(d, texts)
-    with open(path, "wb") as f:
-        f.write(out)
+    gamefiles.save(path, out)
 
 
 def swap_rally_nobackup(romfs: str, a: int, b: int) -> str:

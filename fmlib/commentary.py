@@ -26,6 +26,8 @@ import os
 import re
 import struct
 
+from .builds import at
+
 AUDIO_DIR = ("NSW", "AUDIO")
 BANKS = ("PXP", "PXP_RF", "PXP_MILB", "PA", "PA_BEN")   # broadcast booths and the two PA announcers
 # (PA_BEN is the second ballpark announcer: same sample list as PA, used at some parks)
@@ -164,10 +166,8 @@ class Bank:
         self.t[0x64 + dst * REC:0x64 + (dst + 1) * REC] = rec
 
     def save(self) -> None:
-        tmp = self.tbl_path + ".tmp"
-        with open(tmp, "wb") as f:
-            f.write(self.t)
-        os.replace(tmp, self.tbl_path)
+        from .gamefiles import save
+        save(self.tbl_path, self.t)
 
     def find(self, pattern: str, folder: str | None = None) -> int | None:
         rx = re.compile(pattern, re.I)
@@ -321,7 +321,7 @@ def script(bank: Bank, i: int | None) -> str:
 
 
 def banks_folder(romfs: str) -> str:
-    return os.path.join(romfs, *AUDIO_DIR)
+    return at(romfs, *AUDIO_DIR)
 
 
 def relocate(audio_folder: str, slot: int, new_city: str, new_name: str, loc_id: int | None,

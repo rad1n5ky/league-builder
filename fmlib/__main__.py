@@ -26,6 +26,7 @@ import os
 import re
 import sys
 
+from .builds import at
 from .parks import BY_ID, PARKS
 from .save import FranchiseSave
 from .teams import DIVISIONS, Teams, park_name
@@ -99,7 +100,7 @@ def cmd_list_logos(game_folder, *codes):
     from .logos import LOGO_DIR, Pack
     romfs = find_romfs_or_exit(game_folder)
     rx = re.compile(r"(^|[_\-])(" + "|".join(re.escape(c.lower()) for c in codes) + r")($|[_\-.\d])")
-    for path in sorted(glob.glob(os.path.join(romfs, *LOGO_DIR, "*.TEX"))):
+    for path in sorted(glob.glob(at(romfs, *LOGO_DIR, "*.TEX"))):
         try:
             p = Pack(path)
         except (ValueError, OSError) as e:

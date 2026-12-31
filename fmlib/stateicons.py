@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 
+from .builds import at
 from . import gamefiles
 from .logos import LOGO_DIR, Pack
 
@@ -49,7 +50,7 @@ def slot_states(romfs: str) -> list[str | None]:
     """Home state of the team in each major-league slot now, from the city name in the roster files (so renames
     count; Columbus is the Ohio one). The Athletics' stock city is blank: California."""
     from .le90 import LE90File
-    prof = LE90File(open(os.path.join(romfs, "FRONTEND", "STATS", "ROSTERS.BIN"), "rb").read()).table("D_TEAM_PROF")
+    prof = LE90File(open(at(romfs, "FRONTEND", "STATS", "ROSTERS.BIN"), "rb").read()).table("D_TEAM_PROF")
     out = []
     for slot in range(30):
         r = prof.rows[slot]
@@ -84,10 +85,10 @@ def update(romfs: str, steps: list[dict] | None = None) -> list[str]:
     """Teams moving between league positions makes the state icons wrong (they're tied to the position), so once
     teams move, every state icon is blanked. Returns the icons blanked."""
     from . import texwrite
-    path = os.path.join(romfs, *REL)
+    path = at(romfs, *REL)
     if not os.path.exists(path):
         return []
-    stock = os.path.join(gamefiles.originals_root(), *REL)
+    stock = os.path.join(gamefiles.originals_root(romfs), *REL)
     gamefiles.backup(romfs, [REL])
     p = Pack(stock if os.path.exists(stock) else path)
     done = []

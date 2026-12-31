@@ -17,8 +17,9 @@ import os
 
 import re
 
+from .builds import at
 from .logos import LOGO_DIR, MLB_CODES, Pack
-from .texdecode import BC7, block_addresses, decode, halve
+from .texdecode import BC7, addresses, block_addresses, decode, halve
 
 W4 = (0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64)
 
@@ -73,12 +74,13 @@ def encode_block(px: list[tuple[int, int, int, int]]) -> bytes:
     return bits.to_bytes(16, "little")
 
 
-def encode(w: int, h: int, rgba: bytes) -> bytes:
-    """An RGBA image -> one BC7 level in the Switch block-linear layout."""
+def encode(w: int, h: int, rgba: bytes, pack: Pack | None = None) -> bytes:
+    """An RGBA image -> one BC7 level, in the block order of `pack`'s version (Switch without one)."""
     wb, hb = (w + 3) // 4, (h + 3) // 4
     from .texwrite import _level_bytes
-    out = bytearray(_level_bytes(w, h, 16))
-    for n, a in enumerate(block_addresses(wb, hb)):
+    ps5 = pack is not None and pack.ps5
+    out = bytearray(((wb + 3) // 4) * ((hb + 3) // 4) * 256 if ps5 else _level_bytes(w, h, 16))
+    for n, a in enumerate(addresses(pack, wb, hb) if ps5 else block_addresses(wb, hb)):
         bx, by = n % wb, n // wb
         px = []
         for y in range(4):
@@ -90,7 +92,7 @@ def encode(w: int, h: int, rgba: bytes) -> bytes:
 
 def _put(pack: Pack, name: str, w: int, h: int, rgba: bytes) -> None:
     from .texwrite import _write_levels
-    _write_levels(pack, name, [encode(w, h, rgba)], b"")
+    _write_levels(pack, name, [encode(w, h, rgba, pack)], b"")
 
 
 def _centre(sw: int, sh: int, src: bytes, w: int, h: int) -> bytes:
@@ -119,7 +121,7 @@ def _placeholders(pack: Pack, prefix: str) -> list[str]:
 
 def run(romfs: str) -> int:
     """Give every placeholder in LOGO1/4/5 its team's own logo. Returns how many entries changed."""
-    folder = os.path.join(romfs, *LOGO_DIR)
+    folder = at(romfs, *LOGO_DIR)
     path = lambda k: os.path.join(folder, f"LOGO{k}.TEX")
     if not all(os.path.exists(path(k)) for k in (1, 2, 3, 4, 5)):
         return 0

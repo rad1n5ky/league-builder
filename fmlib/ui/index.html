@@ -488,7 +488,7 @@ async function applyAll() {
   const fr = realignTarget(), n = Q.length;
   if (!n) return;
   if (!confirm(`Apply ${n} change${n === 1 ? "" : "s"}?\n\n${Q.map((o, i) => `${i + 1}. ${o.desc}`).join("\n")}\n\n` +
-               (S.farm.pack ? "" : "The High-A uniform pack goes in first (the league is rebuilt with it; this can take a minute).\n\n") +
+               (S.farm.pack || S.ps5 ? "" : "The High-A uniform pack goes in first (the league is rebuilt with it; this can take a minute).\n\n") +
                "Close the game first. Every change is recorded, so it can be removed later in Settings.")) return;
   $("#f_apply").disabled = true; $("#f_apply").textContent = "Applying…";
   let done = 0, err = null, inFr = false, okUnderWay = null;
@@ -566,7 +566,7 @@ function relocation(t) {
       <button class="second" id="b_unisetgo">Use</button></div>
     <p class="note">World Baseball Classic, mini battles, Negro Leagues and college sets. The team gets copies; the set
       keeps its own. As home and road, the team's own uniforms stay as alternates and its special-day uniforms stop.</p>
-    <label>Import a uniform <span class="tag u">in testing</span></label>
+    <label>Import a uniform <span class="tag u">in testing</span>${S.ps5 ? " (files made for the PS5 version)" : ""}</label>
     <input type="file" id="b_impfiles" multiple accept=".tex,.TEX">
     <div class="inline"><input id="b_impname" maxlength="40" placeholder="Name in the uniform menu">
       <select id="b_impkind"><option value="alth">as an alternate</option><option value="alta">as a road alternate</option>
@@ -790,13 +790,13 @@ function renderFranchise() {
     ${FR.list?.error ? `<span class="pend">${esc(FR.list.error)}</span>` : ""}
     ${details}`;
   if ($("#fr_refresh")) $("#fr_refresh").onclick = loadFranchises;
-  $("#fr_restore").onclick = async () => {
+  if ($("#fr_restore")) $("#fr_restore").onclick = async () => {
     if (waiting()) return;
     if (!confirm(`Put back the game's stock teams, logos, uniforms, text and broadcast (${nfiles} file${nfiles === 1 ? "" : "s"})?\n\n` +
                  "The league record is cleared too, so export the league file first if you want to keep it. Franchise saves aren't touched.")) return;
     const r = await api("/api/restore", {});
     await load();
-    flash(r.error || `Restored ${r.files.length} game files.`, r.error ? "bad" : "ok");
+    flash(r.error || `Restored ${r.files.length} game files.${r.note ? " " + r.note : ""}`, r.error ? "bad" : "ok");
   };
   if ($("#fr_pick")) $("#fr_pick").onchange = async () => {
     if (CQ.length && !confirm(`Discard the ${CQ.length} coaching change${CQ.length === 1 ? "" : "s"} waiting for ${CS?.label || "this franchise"}?`)) {
@@ -843,10 +843,10 @@ function renderSettings() {
   $("#settings").innerHTML = `<div class="setgrid"><div class="card">
     <h2>Settings</h2>
     <p class="note">Use a copy of the game set aside for this league: relocation changes show up in every mode of the install you point this at.</p>
-    <label>Game folder ${S.game_found ? '<span class="tag t">found</span>' : ""}</label>
+    <label>Game folder ${S.game_found ? `<span class="tag t">${S.ps5 ? "PS5 version" : "found"}</span>` : ""}</label>
     <input id="s_game" value="${esc(st.game_folder)}" placeholder="C:\\Games\\…">
     <label>Game exe (optional; found automatically) ${S.game_exe ? '<span class="tag t">found</span>' : ""}</label>
-    <input id="s_exe" value="${esc(st.game_exe || "")}" placeholder="${esc(S.game_exe || "…\\Fastball.exe or mlb.exe")}">
+    <input id="s_exe" value="${esc(st.game_exe || "")}" placeholder="${esc(S.game_exe || "…\\Fastball.exe, FastballX.exe or mlb.exe")}">
     <label>Heading font file (optional): a .ttf/.otf/.woff on your PC, e.g. a team font you own. Blank uses Anton.</label>
     <input id="s_font" value="${esc(st.team_font || "")}" placeholder="C:\\Windows\\Fonts\\…">
     <label>Backup folder (optional). Blank uses League Builder's own.</label>
@@ -863,12 +863,13 @@ function renderSettings() {
       <p class="note">If this install is untouched and these files came from another tool's mods in an earlier install, make this install's copies the stock ones:</p>
       <button class="second" id="s_adopt">These are stock: use this install's copies</button></details>` : ""}
     <p class="dim">To put back the stock files, use <b>Restore stock files</b> in the franchise bar.</p>
+    ${S.ps5 ? `<p class="dim"><b>PS5 version:</b> your own copy of the game is never changed. Before you use Repair or update FastballX, press <b>Restore stock files</b>, or FastballX stops with an error.</p>` : ""}
   </div><div class="card">
     <h3>Home parks in new franchises</h3>
     <p class="dim">The game ignores your home parks when it creates a franchise. Create it, close the game, and the app
       sets them (or does it the next time it starts).</p>
     <label>Game save folder (the folder your FRAN… franchise folders are in) ${st.save_root ? '<span class="tag t">watching</span>' : ""}</label>
-    <input id="s_root" value="${esc(st.save_root || "")}" placeholder="…\\profile\\save\\…">
+    <input id="s_root" value="${esc(st.save_root || "")}" placeholder="${S.ps5 ? "…\\_sd\\savedata" : "…\\profile\\save\\…"}">
     <label class="check"><input type="checkbox" id="s_auto" ${st.auto_parks === false ? "" : "checked"}> Set home parks in new franchises automatically</label>
     <div id="watchline" class="watch"></div>
     <div class="inline" style="margin-top:10px"><span class="dim">Or set them by hand in the newest franchise (or a FRAN… folder):</span><button class="second" id="s_parks">Apply home parks now</button></div>
@@ -961,7 +962,7 @@ function renderSettings() {
     const r = await api("/api/league/import", {league});
     $("#l_file").value = "";
     await load(); show("settings");
-    flash(r.error || `Loaded "${r.name}": ${r.applied} changes applied${r.on_top ? " on top of the current game files (other tools' mods kept)" : ""}. Start a new franchise to play it.`, r.error ? "bad" : "ok");
+    flash(r.error || `Loaded "${r.name}": ${r.applied} changes applied${r.on_top ? " on top of the current game files (other tools' mods kept)" : ""}.${r.skipped ? ` Left out, made for the Switch version: ${r.skipped.join(", ")}.` : ""} Start a new franchise to play it.`, r.error ? "bad" : "ok");
   };
   const ad = $("#s_adopt");
   if (ad) ad.onclick = async () => {
@@ -998,6 +999,7 @@ async function loadCoaches() {
 }
 function deepMerge(a, b) {
   for (const [k, v] of Object.entries(b)) {
+    if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
     if (v && typeof v === "object" && !Array.isArray(v)) a[k] = deepMerge(a[k] && typeof a[k] === "object" ? a[k] : {}, v);
     else a[k] = Array.isArray(v) ? [...v] : v;
   }

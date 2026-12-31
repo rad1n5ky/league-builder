@@ -6,7 +6,7 @@ import os
 import subprocess
 import tempfile
 
-GAME_PROCESSES = {"mlb.exe", "fastball.exe"}
+GAME_PROCESSES = {"mlb.exe", "fastball.exe", "mlb26.exe"}   # mlb26.exe: the PS5 version
 
 
 OLD_FOLDERS = ("ShowFranchiseManager",)
@@ -91,5 +91,5 @@ def game_running() -> str | None:
     return next((p for p in GAME_PROCESSES if f'"{p}"' in out), None)
 
 
-EXE_NAMES = ("Fastball.exe", "mlb.exe")   # launcher first, then the game itself
+EXE_NAMES = ("FastballX.exe", "Fastball.exe", "mlb.exe")   # launcher first, then the game itself
 

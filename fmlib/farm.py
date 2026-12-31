@@ -16,6 +16,7 @@ from __future__ import annotations
 import os
 import re
 
+from .builds import at
 from . import gamefiles
 from . import uniforms as U
 from .le90 import LE90File
@@ -223,11 +224,11 @@ def move_uniforms(romfs: str, perm: dict[int, int]) -> int:
 
 # ---------- what the app calls ----------
 def _rel(romfs: str, names) -> list[tuple[str, ...]]:
-    return [(*STATS, n) for n in names if os.path.exists(os.path.join(romfs, *STATS, n))]
+    return [(*STATS, n) for n in names if os.path.exists(at(romfs, *STATS, n))]
 
 
 def _art_files(romfs: str) -> list[tuple[str, ...]]:
-    tex = os.path.join(romfs, *LOGO_DIR)
+    tex = at(romfs, *LOGO_DIR)
     return [(*LOGO_DIR, n) for n in sorted(os.listdir(tex)) if n.upper().endswith(".TEX")] if os.path.isdir(tex) else []
 
 
@@ -254,21 +255,19 @@ def assign(romfs: str, wanted: dict) -> dict:
     if not rosters:
         raise FileNotFoundError("The game's roster files (FRONTEND/STATS) weren't found.")
     art = _art_files(romfs)
-    unis = [r for r in (U.UNIS, U.RULES) if os.path.exists(os.path.join(romfs, *r))]
+    unis = [r for r in (U.UNIS, U.RULES) if os.path.exists(at(romfs, *r))]
     dbs = {}
     for rel in rosters:
-        with open(os.path.join(romfs, *rel), "rb") as f:
+        with open(at(romfs, *rel), "rb") as f:
             dbs[rel] = LE90File(f.read())
         move_identities(dbs[rel], perm)
     dest = gamefiles.backup(romfs, rosters + art + unis)
     for rel, db in dbs.items():
-        path = os.path.join(romfs, *rel)
-        with open(path + ".tmp", "wb") as f:
-            f.write(db.raw)
-        os.replace(path + ".tmp", path)
+        path = at(romfs, *rel)
+        gamefiles.save(path, db.raw)
     out = {"moved": len(perm), "backup": dest}
     if art:
-        out["logos"] = move_logos(os.path.join(romfs, *LOGO_DIR), perm)
+        out["logos"] = move_logos(at(romfs, *LOGO_DIR), perm)
     if unis:
         out["uniforms"] = move_uniforms(romfs, perm)
     return out
@@ -291,10 +290,10 @@ def level_swap(romfs: str, a: int, b: int) -> dict:
     if not rosters:
         raise FileNotFoundError("The game's roster files (FRONTEND/STATS) weren't found.")
     art = _art_files(romfs)
-    unis = [r for r in (U.UNIS, U.RULES) if os.path.exists(os.path.join(romfs, *r))]
+    unis = [r for r in (U.UNIS, U.RULES) if os.path.exists(at(romfs, *r))]
     dbs = {}
     for rel in rosters:
-        with open(os.path.join(romfs, *rel), "rb") as f:
+        with open(at(romfs, *rel), "rb") as f:
             dbs[rel] = LE90File(f.read())
     prof = dbs[rosters[0]].table("D_TEAM_PROF")
     names = {i: f"{prof.rows[i]['CITY_NAME']} {prof.rows[i]['TEAM_NAME']}".strip() for i in (a, b)}
@@ -302,13 +301,11 @@ def level_swap(romfs: str, a: int, b: int) -> dict:
         move_identities(db, perm)
     dest = gamefiles.backup(romfs, rosters + art + unis)
     for rel, db in dbs.items():
-        path = os.path.join(romfs, *rel)
-        with open(path + ".tmp", "wb") as f:
-            f.write(db.raw)
-        os.replace(path + ".tmp", path)
+        path = at(romfs, *rel)
+        gamefiles.save(path, db.raw)
     out = {"a": names[a], "b": names[b], "levels": (LEVEL_NAMES[la], LEVEL_NAMES[lb]), "backup": dest}
     if art:
-        out["logos"] = move_logos(os.path.join(romfs, *LOGO_DIR), perm)
+        out["logos"] = move_logos(at(romfs, *LOGO_DIR), perm)
     out["uniforms"] = 0
     if unis:
         up, _ = U.paths(romfs)

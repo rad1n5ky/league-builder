@@ -14,7 +14,10 @@ import shutil
 import stat
 import sys
 import time
+import zlib
 
+from . import overlay
+from .builds import at, is_ps5, rel_in
 from .paths import backup_root, default_backup_root, data_dir, game_running
 
 
@@ -35,17 +38,42 @@ def action():
     if _action is not None:
         yield
         return
-    _action = {"dest": None}
+    _action = {"dest": None, "ps5": {}}
     try:
         yield
     finally:
-        made, _action = _action["dest"], None
+        made, ps5, _action = _action["dest"], _action["ps5"], None
+        for app0, rels in ps5.items():
+            overlay.sync_filelist(app0, sorted(rels))
         if made:
             prune(os.path.dirname(made))
 
 
-def _new_folder(suffix: str = "") -> str:
-    base = os.path.join(backup_root(), "game-files", time.strftime("%Y%m%d-%H%M%S"))
+def _kind(romfs: str, name: str) -> str:
+    """Stock copies and backups of the two versions' files are kept apart (some files differ), and on PS5 also those of
+    each install: one may hold another tool's mods. That takes no space, a PS5 stock copy shares the game's file."""
+    if not is_ps5(romfs):
+        return name
+    return f"{name}-ps5-{zlib.crc32(os.path.normcase(os.path.abspath(romfs)).encode()):08x}"
+
+
+def save(path: str, data) -> None:
+    """Write a game file: always as a new file that takes the old one's place, and never behind a link."""
+    overlay.guard(path)
+    with open(path + ".tmp", "wb") as f:
+        f.write(data)
+    os.replace(path + ".tmp", path)
+
+
+def put(src: str, path: str) -> None:
+    """Copy a file into the game, the same way."""
+    overlay.guard(path)
+    shutil.copy2(src, path + ".tmp")
+    os.replace(path + ".tmp", path)
+
+
+def _new_folder(romfs: str, suffix: str = "") -> str:
+    base = os.path.join(backup_root(), _kind(romfs, "game-files"), time.strftime("%Y%m%d-%H%M%S"))
     dest, n = base + suffix, 1
     while os.path.exists(dest):
         n += 1
@@ -55,11 +83,12 @@ def _new_folder(suffix: str = "") -> str:
 
 def _keep_stock(folder: str) -> None:
     """Before a backup goes: any file in it that has no stock copy yet becomes one (what backup() would have done)."""
+    kind = os.path.basename(os.path.dirname(folder)).replace("game-files", "originals")
     for dp, _, files in os.walk(folder):
         for f in files:
             src = os.path.join(dp, f)
             rel = os.path.relpath(src, folder)
-            stock = os.path.join(originals_root(), rel)
+            stock = os.path.join(data_dir(), kind, rel)
             if rel != "calls-changed.txt" and not os.path.exists(stock):
                 os.makedirs(os.path.dirname(stock), exist_ok=True)
                 shutil.copy2(src, stock)
@@ -79,7 +108,7 @@ def prune(root: str, keep: int = KEEP) -> None:
     with contextlib.suppress(OSError):
         names = sorted(n for n in os.listdir(root) if _STAMP.match(n) and os.path.isdir(os.path.join(root, n)))
         times = sorted({_STAMP.match(n)[1] for n in names})
-        gone = set(times[:len(times) - keep] if keep else times)
+        gone = set(times[:max(0, len(times) - keep)])
         for n in names:
             if _STAMP.match(n)[1] in gone:
                 if not n.endswith("_added"):
@@ -92,6 +121,12 @@ def _backup_roots() -> list[str]:
     return list(dict.fromkeys(os.path.normpath(d) for d in (backup_root(), default_backup_root())))
 
 
+def _kinds(root: str) -> list[str]:
+    """The folders with backups of game files in a backup folder: game-files, game-files-ps5-..."""
+    return [n for n in (os.listdir(root) if os.path.isdir(root) else [])
+            if re.fullmatch(r"game-files(-ps5(-[0-9a-f]{8})?)?", n)]
+
+
 def usage() -> dict:
     """How much space backups use, in bytes: copies of game files, and everything else (saves, players)."""
     def size(d):
@@ -102,7 +137,7 @@ def usage() -> dict:
                     total += os.path.getsize(os.path.join(dp, f))
         return total
     roots = _backup_roots()
-    game = sum(size(os.path.join(r, "game-files")) for r in roots)
+    game = sum(size(os.path.join(r, k)) for r in roots for k in _kinds(r))
     return {"game": game, "other": sum(size(r) for r in roots) - game}
 
 
@@ -110,21 +145,30 @@ def clear_backups() -> dict:
     """Delete every game-file backup in both backup folders. Save backups and the stock copies stay."""
     before = usage()["game"]
     for r in _backup_roots():
-        prune(os.path.join(r, "game-files"), 0)
+        for k in _kinds(r):
+            prune(os.path.join(r, k), 0)
     return {"freed": before - usage()["game"], **usage()}
 
 
-def originals_root() -> str:
-    return os.path.join(data_dir(), "originals")
+def originals_root(romfs: str = "") -> str:
+    return os.path.join(data_dir(), _kind(romfs, "originals"))
 
 
-def _oldest_backup(rel: tuple[str, ...]) -> str | None:
-    roots = {os.path.join(d, "game-files") for d in (default_backup_root(), backup_root())}
+def _oldest_backup(romfs: str, rel: tuple[str, ...]) -> str | None:
+    roots = {os.path.join(d, _kind(romfs, "game-files")) for d in (default_backup_root(), backup_root())}
     for name, root in sorted((n, r) for r in roots if os.path.isdir(r) for n in os.listdir(r)):
         p = os.path.join(root, name, *rel)
         if os.path.isfile(p):
             return p
     return None
+
+
+def open_for(romfs: str, rels) -> None:
+    """PS5 version: make these files changeable without touching the player's own copy (overlay.py)."""
+    real = [rel_in(romfs, r) for r in rels]
+    overlay.prepare(romfs, real)
+    if _action is not None:
+        _action["ps5"].setdefault(romfs, set()).update(real)
 
 
 def backup(romfs: str, rels: list[tuple[str, ...]]) -> str:
@@ -135,24 +179,33 @@ def backup(romfs: str, rels: list[tuple[str, ...]]) -> str:
     if _action is None:
         with action():
             return backup(romfs, rels)
-    dest = _action["dest"] = _action["dest"] or _new_folder()
+    dest = _action["dest"] = _action["dest"] or _new_folder(romfs)
     os.makedirs(dest, exist_ok=True)
+    ps5 = is_ps5(romfs)
+    if ps5:
+        open_for(romfs, rels)
     for rel in rels:
-        src = os.path.join(romfs, *rel)
+        src = at(romfs, *rel)
         if not os.path.isfile(src):
             raise FileNotFoundError(f"Missing {src}")
-        stock = os.path.join(originals_root(), *rel)
+        stock = os.path.join(originals_root(romfs), *rel)
         if not os.path.exists(stock):
             os.makedirs(os.path.dirname(stock), exist_ok=True)
-            shutil.copy2(_oldest_backup(rel) or src, stock)
+            found = _oldest_backup(romfs, rel)
+            if ps5 and not found and os.stat(src).st_nlink > 1:
+                overlay._link_file(src, stock)               # the player's own file, no disk space: it's never written to
+            else:
+                shutil.copy2(found or src, stock)
+        if ps5 and not _differs(romfs, rel):
+            continue                                         # still stock, and the stock copy is kept
         if not os.path.exists(os.path.join(dest, *rel)):             # already there: as it was before this action
             os.makedirs(os.path.join(dest, *rel[:-1]), exist_ok=True)
             shutil.copy2(src, os.path.join(dest, *rel))
     return dest
 
 
-def stock_files() -> list[tuple[str, ...]]:
-    root = originals_root()
+def stock_files(romfs: str = "") -> list[tuple[str, ...]]:
+    root = originals_root(romfs)
     out = []
     for dirpath, _, files in os.walk(root):
         for f in files:
@@ -165,11 +218,13 @@ _same: dict[tuple, bool] = {}       # (file, size, mtime, stock size, stock mtim
 
 def _differs(romfs: str, rel: tuple[str, ...]) -> bool:
     import filecmp
-    here, stock = os.path.join(romfs, *rel), os.path.join(originals_root(), *rel)
+    here, stock = at(romfs, *rel), os.path.join(originals_root(romfs), *rel)
     try:
         a, b = os.stat(here), os.stat(stock)
     except OSError:
         return False
+    if (a.st_dev, a.st_ino) == (b.st_dev, b.st_ino) and a.st_ino:
+        return False                                         # one file, two names
     if a.st_size != b.st_size:
         return True
     key = (os.path.normcase(here), a.st_size, a.st_mtime_ns, b.st_size, b.st_mtime_ns)
@@ -180,7 +235,7 @@ def _differs(romfs: str, rel: tuple[str, ...]) -> bool:
 
 def changed_files(romfs: str) -> list[tuple[str, ...]]:
     """The game files in this install that differ from their stock copy."""
-    return [r for r in stock_files() if _differs(romfs, r)]
+    return [r for r in stock_files(romfs) if _differs(romfs, r)]
 
 
 # Files this app added to an install (the game has no stock copy); restoring stock removes them.
@@ -200,7 +255,7 @@ def _added_all() -> dict:
 def added_files(romfs: str) -> list[tuple[str, ...]]:
     key = os.path.normcase(os.path.abspath(romfs))
     return [tuple(r.split("/")) for r in _added_all().get(key, [])
-            if os.path.isfile(os.path.join(romfs, *r.split("/")))]
+            if os.path.isfile(at(romfs, *r.split("/")))]
 
 
 def record_added(romfs: str, rels: list[tuple[str, ...]]) -> None:
@@ -218,9 +273,11 @@ def _remove_added(romfs: str) -> list[str]:
     import json
     rels = added_files(romfs)
     if rels:
-        dest = _new_folder("_added")
+        dest = _new_folder(romfs, "_added")
+        if is_ps5(romfs):
+            open_for(romfs, rels)
         for rel in rels:
-            src = os.path.join(romfs, *rel)
+            src = at(romfs, *rel)
             os.makedirs(os.path.join(dest, *rel[:-1]), exist_ok=True)
             shutil.move(src, os.path.join(dest, *rel))
             d = os.path.dirname(src)
@@ -243,7 +300,7 @@ def restore_stock(romfs: str, keep_added: bool = False) -> list[str]:
     if rels:
         backup(romfs, rels)
         for rel in rels:
-            shutil.copy2(os.path.join(originals_root(), *rel), os.path.join(romfs, *rel))
+            put(os.path.join(originals_root(romfs), *rel), at(romfs, *rel))
         out = ["/".join(r) for r in rels]
     return out if keep_added else out + _remove_added(romfs)
 
@@ -257,9 +314,10 @@ def adopt_as_stock(romfs: str, rels: list[tuple[str, ...]] | None = None) -> lis
         return []
     keep = os.path.join(backup_root(), "replaced-stock-copies", time.strftime("%Y%m%d-%H%M%S"))
     for rel in rels:
-        stock = os.path.join(originals_root(), *rel)
+        stock = os.path.join(originals_root(romfs), *rel)
         os.makedirs(os.path.join(keep, *rel[:-1]), exist_ok=True)
         shutil.copy2(stock, os.path.join(keep, *rel))
-        shutil.copy2(os.path.join(romfs, *rel), stock)
+        shutil.copy2(at(romfs, *rel), stock + ".tmp")        # replaced, not written to: it may share the game's file
+        os.replace(stock + ".tmp", stock)
     _same.clear()
     return ["/".join(r) for r in rels]

@@ -22,7 +22,7 @@ import time
 
 from . import coaches as C
 from .le90 import LE90File
-from .save import SaveError, SaveSlot, save_slots
+from .save import SaveError, SaveSlot, save_slots, slot_time
 
 FIRST_SLOT, SLOT_COUNT = 3310, 25
 SLOTS = range(FIRST_SLOT, FIRST_SLOT + SLOT_COUNT)
@@ -197,7 +197,7 @@ def _row_end(t, i: int) -> int:
 # ---------- save slots ----------
 def rosters(root: str) -> list[dict]:
     out = []
-    for f in sorted(save_slots(root, "ROST"), key=lambda d: os.path.getmtime(os.path.join(d, "SAVEINFO")), reverse=True):
+    for f in sorted(save_slots(root, "ROST"), key=slot_time, reverse=True):
         try:
             s = SaveSlot(f)
             out.append({"folder": f, "label": s.label or "Saved roster", "time": s.timestamp})
@@ -208,7 +208,7 @@ def rosters(root: str) -> list[dict]:
 
 def exports(root: str) -> list[dict]:
     out = []
-    for f in sorted(save_slots(root, "CPLY"), key=lambda d: os.path.getmtime(os.path.join(d, "SAVEINFO")), reverse=True):
+    for f in sorted(save_slots(root, "CPLY"), key=slot_time, reverse=True):
         try:
             slot = SaveSlot(f)
             s = Players(slot.db).summary(0)
@@ -546,10 +546,19 @@ def export_slot(roster: SaveSlot, slot: int, root: str, label: str = "") -> str:
     return out
 
 
+def _is_ps5_saves(folder: str) -> bool:
+    up, name = os.path.split(os.path.normpath(folder))
+    return name.lower() == "savedata" and os.path.basename(up).lower() == "_sd"
+
+
 def player_folder(root: str) -> str:
-    """The folder the game keeps its saves in: <profile>/save/<32 hex digits>. `root` may be that folder or one above
-    it. A save anywhere else is invisible to the game."""
+    """The folder the game keeps its saves in: <profile>/save/<32 hex digits>, or _sd/savedata on the PS5 version.
+    `root` may be that folder or one above it. A save anywhere else is invisible to the game."""
     root = os.path.normpath(root)
+    for rel in ((), ("savedata",), ("_sd", "savedata"), ("game", "_sd", "savedata")):
+        d = os.path.join(root, *rel)
+        if _is_ps5_saves(d) and os.path.isdir(d):
+            return d
     is_id = lambda d: re.fullmatch(r"[0-9a-fA-F]{32}", os.path.basename(d)) is not None
     if is_id(root):
         return root
@@ -577,6 +586,7 @@ def _write_export(t: SaveSlot, root: str, label: str) -> str:
     info[0:128] = label[:60].encode("latin-1", "replace").ljust(128, b"\0")
     info[0x80:0x84] = int(time.time()).to_bytes(4, "little")
     t.info = info
+    t.ps5 = _is_ps5_saves(root)
     while True:
         out = os.path.join(root, "CPLY00000000%08X" % random.getrandbits(32))
         if not os.path.exists(out):

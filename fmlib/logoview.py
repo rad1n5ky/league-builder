@@ -6,6 +6,7 @@ import os
 import re
 import threading
 
+from .builds import at
 from . import farm
 from .logos import LOGO_DIR, MLB_CODES, Pack
 from .paths import data_dir
@@ -18,7 +19,7 @@ _pack: tuple[str, float, Pack] | None = None
 
 def _load(romfs: str) -> tuple[Pack, str]:
     global _pack
-    path = os.path.join(romfs, *LOGO_DIR, PACK)
+    path = at(romfs, *LOGO_DIR, PACK)
     st = os.stat(path)
     stamp = f"{st.st_mtime_ns}-{st.st_size}"
     if not _pack or _pack[0] != path or _pack[1] != stamp:
@@ -29,7 +30,7 @@ def _load(romfs: str) -> tuple[Pack, str]:
 def version(romfs: str) -> str:
     """Changes whenever the logo pack changes, so pages can ask for fresh pictures."""
     try:
-        st = os.stat(os.path.join(romfs, *LOGO_DIR, PACK))
+        st = os.stat(at(romfs, *LOGO_DIR, PACK))
         return f"{st.st_mtime_ns}-{st.st_size}"
     except OSError:
         return ""
@@ -56,7 +57,7 @@ def png(romfs: str, key: str, size: int = 96) -> bytes:
         pack, stamp = _load(romfs)
         name = entry(key)
         if name not in pack.entries:          # league logos (AL, NL, International League, Eastern League...)
-            path = os.path.join(romfs, *LOGO_DIR, LEAGUE_PACK)
+            path = at(romfs, *LOGO_DIR, LEAGUE_PACK)
             league = Pack(path) if os.path.exists(path) else None
             if not league or name not in league.entries:
                 raise KeyError(key)

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 
+from .builds import at
 from . import gamefiles
 from .le90 import LE90File
 from .teams import Team, Teams
@@ -17,7 +18,7 @@ FILES = ("ROSTERS.BIN", "ROSTERS_INJ.BIN", "ROSTERS_LIVE.BIN")
 
 
 def paths(romfs: str) -> list[tuple[str, ...]]:
-    return [(*STATS, n) for n in FILES if os.path.exists(os.path.join(romfs, *STATS, n))]
+    return [(*STATS, n) for n in FILES if os.path.exists(at(romfs, *STATS, n))]
 
 
 class Rosters:
@@ -25,10 +26,10 @@ class Rosters:
         self.romfs = romfs
         self.rels = paths(romfs)
         if not self.rels:
-            raise FileNotFoundError(f"No roster files (ROSTERS.BIN) under {os.path.join(romfs, *STATS)}")
+            raise FileNotFoundError(f"No roster files (ROSTERS.BIN) under {at(romfs, *STATS)}")
         self.dbs = []
         for rel in self.rels:
-            with open(os.path.join(romfs, *rel), "rb") as f:
+            with open(at(romfs, *rel), "rb") as f:
                 self.dbs.append(LE90File(f.read()))
         self.teams = Teams(self.dbs[0])             # what the app shows: ROSTERS.BIN
 
@@ -45,8 +46,5 @@ class Rosters:
                 t.set(t.teams[index], **changes)
         gamefiles.backup(self.romfs, self.rels)
         for rel, db in zip(self.rels, self.dbs):
-            path = os.path.join(self.romfs, *rel)
-            tmp = path + ".tmp"
-            with open(tmp, "wb") as f:
-                f.write(db.raw)
-            os.replace(tmp, path)
+            path = at(self.romfs, *rel)
+            gamefiles.save(path, db.raw)

@@ -10,7 +10,7 @@ uniforms, rally names and the broadcast, realign divisions, choose farm systems,
 minor-league clubs. You can save a setup as a league file, and carry changes into a franchise between seasons.
 
 **Which versions of the game does it work with?**
-The Nintendo Switch version 1.0.20, running on the PC port (Fastball / mlbts-native). Not the PlayStation, Xbox
+The Nintendo Switch version 1.0.20, running on the PC port (Fastball / mlbts-native). The PS5 version on FastballX works too, see the [guide](GUIDE.md#ps5-version-fastballx). Not the PlayStation, Xbox
 or Switch console games, and not other versions.
 
 **Do I need Python or anything else installed?**
