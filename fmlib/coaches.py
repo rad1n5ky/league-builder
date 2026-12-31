@@ -47,7 +47,10 @@ LOOKS = {"HAIR_STYLE": (0, 136), "HEAD_SHAPE": (0, 255), "SKIN_U": (0, 255), "SK
          "FACIAL_H_COLOR_U": (0, 255), "FACIAL_H_COLOR_V": (0, 255), "WEIGHT_ADJUST": (0, 255),
          "HEAD_SCALE": (0, 255), "NECK_SCALE": (0, 255), "SHOULDERS_SCALE": (0, 255), "SPINE_SCALE": (0, 255),
          "ARMS_SCALE": (0, 255), "HIPS_SCALE": (0, 255), "THIGHS_SCALE": (0, 255)}
+for _k in ("HAIR_COLOR_V", "BROW_COLOR_V", "FACIAL_H_COLOR_V"):
+    LOOKS[_k] = (16, 255)       # rows 0-15 of the game's hair palette are a rainbow strip (bright red, green...); black is 2/20
 FACIAL_HAIR = (0, 255)
+GENERATED = 1                   # COACH_FLAGS: set = the face is drawn from the looks; clear = the coach's real, scanned face
 UNSET = 255                     # a face slider the coach doesn't use
 # face sliders (APPEAR_VALUES index: (group, name)), from docs/face-slider-map
 FACE = {}
@@ -134,7 +137,7 @@ class Staffs:
         a = self.app(num).rows[0]
         signed = lambda v: v - 256 if v > 127 else v
         return {
-            "num": num, **{k: r[k] for k in (*TEXT, *NUMBERS)}, "team": None if r["TEAM"] == FREE else r["TEAM"],
+            "num": num, "scan": not r["COACH_FLAGS"] & GENERATED, **{k: r[k] for k in (*TEXT, *NUMBERS)}, "team": None if r["TEAM"] == FREE else r["TEAM"],
             "abilities": {g: [[i, signed(m)] for i, m in zip(r[g + "_ATTR"], r[g + "_MODS"])] for g in GROUPS},
             "looks": {**{k: a[k] for k in LOOKS}, "FACE_HAIR_STYLE": list(a["FACE_HAIR_STYLE"]),
                       "face": {i: a["APPEAR_VALUES"][i] for i in FACE}},
@@ -234,8 +237,18 @@ def _edit(s: Staffs, num: int, e: dict, employed: bool) -> None:
                 db.patch(prof, row, g + "_MODS", bytes(m & 0xFF for m in mods))
         elif k == "looks":
             edit_looks(db, s.app(num), 0, v)
+            if v and not prof.rows[row]["COACH_FLAGS"] & GENERATED:
+                _drop_scan(s, num, str(e.get("LAST_NAME", prof.rows[row]["LAST_NAME"])))
         else:
             raise ValueError(f"Unknown coach detail: {k}")
+
+
+def _drop_scan(s: Staffs, num: int, last: str) -> None:
+    """The game ignores the looks of a coach it has a real face for, so edited looks need that switched off. ID is then
+    the number of a recorded surname instead of the person: the one another coach of that name has, else none."""
+    ids = [r["ID"] for r in s.prof.rows if r["COACH_FLAGS"] & GENERATED and r["LAST_NAME"].lower() == last.strip().lower()]
+    s.db.patch(s.prof, num, "ID", max(set(ids), key=ids.count) if ids else 0)
+    s.db.patch(s.prof, num, "COACH_FLAGS", s.prof.rows[num]["COACH_FLAGS"] | GENERATED)
 
 
 def edit_looks(db, app, row: int, v: dict) -> None:

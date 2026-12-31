@@ -55,12 +55,14 @@ def saves_folder(folder: str) -> str:
 
 def rel_in(data: str, rel) -> tuple[str, ...]:
     """A game file's path in this install. League Builder names files as the Switch version does (NSW/..., .NSW_EN);
-    the PS5 version has PS5/... and .PS5_EN. Everything else is the same in both."""
+    the PS5 version has PS5/..., .PS5 and .PS5_EN. Everything else is the same in both."""
     rel = tuple(rel)
     if rel and rel[0] == "NSW" and is_ps5(data):
         rel = ("PS5",) + rel[1:]
         if rel[-1].endswith(".NSW_EN"):
             rel = rel[:-1] + (rel[-1][:-7] + ".PS5_EN",)
+        elif rel[-1].endswith(".NSW"):
+            rel = rel[:-1] + (rel[-1][:-4] + ".PS5",)
     return rel
 
 

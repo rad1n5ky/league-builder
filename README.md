@@ -20,7 +20,7 @@ It changes the game's own roster and presentation files (backed up first, with a
 writes to saves only for what you ask: a new franchise's home parks, between-seasons changes, coaches, and created
 players in a saved roster or an exported player (each backed up first).
 
-> **Version 1.4.** A local app that runs in your browser (a Windows exe, or from the source), plus a small command line.
+> **Version 1.6.** A local app that runs in your browser (a Windows exe, or from the source), plus a small command line.
 
 ## Documentation
 
@@ -65,9 +65,10 @@ Full walkthroughs are in the [user guide](docs/GUIDE.md).
 | Another team's uniforms (swapped both ways) | League → editor | **Tested in-game** |
 | Uniforms from a World Baseball Classic, mini battles, Negro Leagues or college set, as a team's home and road or as alternates | League → editor | New in 1.3.0; not yet tested in-game |
 | Import your own uniform (.TEX set) for any team or club, as home, road, an alternate or batting practice | League → editor | New in 1.3.0; not yet tested in-game |
+| Team colours (scorebug, player cards, line-ups; City Connect too): move with their teams, or pick your own | League → editor | New in 1.6.0; not yet tested in-game |
 | "Go, ___!" rally name on the matchup screen | League → editor | **Tested in-game**; any length up to 24 characters and following teams through realigns is new in 1.3.0, not yet tested in-game |
 | Announcers stop naming the old team | League → editor | **Tested in-game** (play-by-play goes generic; PA uses the new name where clips exist) |
-| Realign: swap two MLB teams between divisions and leagues; name, park, branding, videos, broadcast, players, coaches and the whole farm system move with each team | League | **Tested in-game** (standings, schedule, rosters, logos, uniforms, farm systems). The Franchise Home background colour, stadium select tiles and crowd colours stay with the slot |
+| Realign: swap two MLB teams between divisions and leagues; name, park, branding, videos, broadcast, players, coaches and the whole farm system move with each team | League | **Tested in-game** (standings, schedule, rosters, logos, uniforms, farm systems). Stadium select tiles and crowd colours stay with the slot |
 | Farm systems: each team's Triple-A, Double-A and High-A clubs; clubs take their name, logos, uniforms and park, each team keeps its prospects | League | **Tested in-game** |
 | Move a minor-league club to another level (pick a club from another level in a team's farm system; the two trade places) | League | New in 1.3.0. **Tested in-game** (Albuquerque ↔ Reading: both clubs at their new levels with the right parent teams) |
 | High-A uniform pack (always in): finished home and road uniforms for all 30 High-A clubs (the game has none), most with alternates and extra caps; replace any with your own art | League | New in 1.3.0. **Tested in-game** (Eugene and Vancouver, including alternates and extra caps) |
@@ -75,7 +76,7 @@ Full walkthroughs are in the [user guide](docs/GUIDE.md).
 | Team logos throughout the app, read from your install | Everywhere | Working |
 | Relocation swap with a minor-league club (e.g. the Cardinals become the Nashville Sounds and the Sounds' Triple-A slot becomes St. Louis): names, logos (the MLB slot gets the club's logo everywhere the majors have one), uniforms, park and rally name swap; rosters, broadcast ids, videos and the club's parent stay put | League | **Tested in-game** |
 | Between seasons: relocate, rename, club swaps and farm-system changes carried into a franchise under way | Franchise bar | **Tested in-game** (rename and park in a franchise at spring training) |
-| Between seasons: realign two teams in a franchise under way (players, contracts, farm systems, staff, finances, draft, history) | League | **Tested in-game** (Mariners ↔ Diamondbacks: standings, logos, farm systems, budget and contracts, control of your team, save and reload). The Franchise Home background colour, stadium select tiles and crowd colours stay with the slot |
+| Between seasons: realign two teams in a franchise under way (players, contracts, farm systems, staff, finances, draft, history) | League | **Tested in-game** (Mariners ↔ Diamondbacks: standings, logos, farm systems, budget and contracts, control of your team, save and reload). Stadium select tiles and crowd colours stay with the slot |
 | Coaches: edit the six coaches of any MLB staff in a franchise (name, number, contract, career record, abilities, looks and face sliders), swap roles, sign unemployed coaches | Coaches | New in 1.4.0. **Tested in-game** (Mariners staff: edits and role changes on the staff screen; all 23 abilities named from it) |
 | Players: the 25 created-player slots of a saved roster; import players exported from the game's Create a Player, edit name, position, number, bats/throws, height, ratings and looks, empty a slot | Created players | New in 1.4.0. **Tested in-game** (imported player and edited ratings in a loaded roster) |
 | New player: make a created player in an empty slot without the game's Create a Player (male or female, as the game starts them, with ratings 50; in a roster slot or straight to an export file) | Created players | New in 1.5.0. **Tested in-game** (male and female: made with no saved roster, imported onto teams and played in a game; one made in a roster slot found in free agents) |

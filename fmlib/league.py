@@ -122,13 +122,25 @@ def compact(steps: list[dict]) -> list[dict]:
             if act == "rally":
                 out = out[:start] + [x for x in region if not (x.get("op") == "branding" and x.get("action") == "rally"
                                                                 and x.get("index") == idx)]
+            if act == "colors":                # one step with the latest of each pair
+                same = lambda x: x.get("op") == "branding" and x.get("action") == "colors" and x.get("index") == idx
+                step["value"] = {k: v for x in [*filter(same, region), step] for k, v in x["value"].items()}
+                out = out[:start] + [x for x in region if not same(x)]
         out.append(step)
     return out
 
 
 def record(romfs: str, step: dict, label: str) -> None:
     j = load(romfs)
-    j["steps"] = compact(j["steps"] + [step | {"label": label}])
+    before = j["steps"]
+    if step.get("op") in STRUCTURAL or step.get("action") == "colors":
+        from . import teamcolors
+        try:
+            teamcolors.update(romfs, before, step)
+        except Exception:                      # never let the colours stop a team from moving
+            if step.get("action") == "colors":
+                raise
+    j["steps"] = compact(before + [step | {"label": label}])
     if step.get("op") in STRUCTURAL:               # state icons follow where the teams are now
         from . import stateicons
         try:
@@ -168,7 +180,7 @@ def outside_changes(romfs: str) -> list[str]:
 # a file each kind of change always writes; if it's still stock, that change isn't in place
 EXPECTS = {"teams": "FRONTEND/STATS/ROSTERS.BIN", "realign": "FRONTEND/STATS/ROSTERS.BIN",
            "farm": "FRONTEND/STATS/ROSTERS.BIN", "logos": "NSW/UI/ART/TEXTURES/LOGO2.TEX",
-           "uniforms": "FRONTEND/UNIFORMS/MLBUNIS.JSON", "rally": "NSW/UI/DISPLAYTEXT/COMMON.NSW_EN"}
+           "uniforms": "FRONTEND/UNIFORMS/MLBUNIS.JSON", "rally": "NSW/UI/DISPLAYTEXT/COMMON.NSW_EN", "colors": "NSW/UI/GAMECOLORS.NSW"}
 
 
 def _missing(romfs: str, steps: list[dict]) -> list[str]:

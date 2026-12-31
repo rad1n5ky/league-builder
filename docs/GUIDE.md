@@ -205,6 +205,9 @@ stay waiting.
       not the files: on another computer, import them again.
     - **Rally name:** the "Go, ___!" line on the matchup screen, up to 24 characters
       (add `^e^` for ™). Rally names follow their teams through realigns and club swaps.
+    - **Team colours:** the two colours on the scorebug, player cards and line-ups, plus the team's City Connect pair.
+      They follow their teams through realigns, club swaps and farm moves by themselves; change them here, or copy another
+      team's. Pick a dark first colour, since most of the game's words on it are white. Not yet seen in-game.
     - **Broadcast → Update:** announcers stop naming the team that used to be in the slot. Play-by-play goes
       generic where there's no recording of the new name; the PA uses the new name where clips exist.
   - **Branding** (clubs; in testing): **Logos from** (any source, shown wherever the club's logo appears) and
@@ -335,7 +338,10 @@ game before pressing Apply.
     the final word. It needs the game folder set in Settings; the first time takes a moment.
   - **Looks:** hair style, four facial hair styles, head shape and build, skin/hair/brow/facial hair colours, body
     scales (128 is normal) and every face slider (0–100: drag the slider or type a number; clear the number to
-    leave it unset, the game's default, which is how most stock coaches are).
+    leave it unset, the game's default, which is how most stock coaches are). Hair, brow and facial hair colours
+    start at V 16: below that the game's palette is a strip of bright red, green and blue. Black is U 2, V 20.
+  - **Real faces:** the game has a scanned face for some coaches (Dave Roberts, say) and shows that whatever the looks
+    say. Editing any look switches the coach to the face made from the looks.
 - **Replace with an unemployed coach…** lists the coaches out of work (most experienced first; type to find one).
   **Sign** puts them in that role: they take over the contract of the coach they replace (or the role's usual salary
   for 2 years if the role was empty), and that coach goes to the unemployed list with no contract.
@@ -357,7 +363,7 @@ opens FastballX.
 | League files, home parks in new franchises, Restore stock files | Yes | Yes |
 | Coaches, created players, roster slots | Yes | Yes |
 | High-A uniform pack | Yes | No |
-| Import a uniform | Yes | Only files made for the PS5 version (untested) |
+| Import a uniform | Yes | Only files made for the PS5 version: jersey and pants from a `UNIFORMS25` folder, the cap from `UNIFORMS` (untested) |
 | 3D head preview | Yes | After opening it once with the Switch version on the same PC |
 
 **Your copy of the game is never changed.** FastballX's folder is made of links to it. For a change, League Builder turns the
@@ -488,8 +494,8 @@ python -m fmlib restore-stock "<game folder>"           # put back every game fi
 
 - 30 Major League teams, the game's divisions and playoff format: these are built into the game program.
 - Changes to a franchise only at spring training, before any games (coaches excepted).
-- The team colour behind the logo (team select, Franchise Home) belongs to the league position: a team that moves
-  shows the colour of the team that was there before.
+- Team colours move with their teams (new in 1.6.0). If a screen such as Franchise Home still shows the colour of the
+  team that was in that position before, the game takes it from its own program there.
 - Each MLB ballpark is tied to its original team's position. On Play Now's stadium select a park's tile shows the
   logo and colour of the team now in that position (the Rockies moved to the Angels' place, so Angel Stadium's tile
   shows the Rockies on red); go by the park picture that appears once a tile is picked. The home crowd at a park

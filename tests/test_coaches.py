@@ -152,6 +152,27 @@ class Coaches(unittest.TestCase):
                 C.apply(s, plan)
             self.assertEqual(bytes(s.db.raw), before, plan)
 
+    def test_editing_looks_drops_the_scanned_face(self):
+        s = self.save()
+        st = C.Staffs(s)
+        for n, flags, last, pid in ((78, 4, "Prior", 999), (79, 5, "Prior", 4321), (80, 4, "Other", 77), (81, 4, "Third", 88)):
+            for f, v in (("COACH_FLAGS", flags), ("LAST_NAME", last), ("ID", pid)):
+                s.db.patch(st.prof, n, f, v)
+        s.write()
+        self.assertEqual([C.load(self.save())["coaches"][n]["scan"] for n in (78, 79)], [True, False])
+        s = self.save()
+        C.apply(s, {"edits": {78: {"looks": {"face": {34: 60}}}, 79: {"looks": {"HAIR_STYLE": 5}},
+                              80: {"looks": {"HAIR_STYLE": 5}}, 81: {"LAST_NAME": "Fourth"}}})
+        s.write()
+        rows = C.Staffs(self.save()).prof.rows
+        self.assertEqual([(rows[n]["COACH_FLAGS"], rows[n]["ID"]) for n in (78, 79, 80, 81)], [(5, 4321), (5, 4321), (5, 0), (4, 88)])
+
+    def test_rainbow_hair_colours_are_refused(self):
+        for k in ("HAIR_COLOR_V", "BROW_COLOR_V", "FACIAL_H_COLOR_V"):
+            C.apply(self.save(), {"edits": {78: {"looks": {k: 16}}}})
+            with self.assertRaises(ValueError):
+                C.apply(self.save(), {"edits": {78: {"looks": {k: 5}}}})
+
     def test_repair_mismatch(self):
         s = self.save()
         st = C.Staffs(s)

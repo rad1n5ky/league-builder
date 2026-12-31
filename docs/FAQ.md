@@ -86,8 +86,10 @@ Frisco up to Triple-A and Triple-A Round Rock down. To bring a club up to the ma
 **Can I add teams or change the number of divisions or the playoff format?**
 No. 30 teams, six divisions and the playoff format are built into the game program.
 
-**The Franchise Home background colour didn't change.**
-It belongs to the slot, not the team, and can't be changed.
+**A moved team still shows the old team's colours.**
+Since 1.6.0 the colours on the scorebug, player cards and line-ups move with the team. For a league made with an older
+version, press **Rebuild league** in Settings once (or make any other move). If only the Franchise Home background is
+wrong, that one may belong to the slot.
 
 **A moved team's park has the old team's colours in the crowd, and the wrong logo on stadium select.**
 Each MLB ballpark is tied to its original team's position in the game program. The home crowd wears that team's

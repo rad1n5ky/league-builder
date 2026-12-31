@@ -240,6 +240,47 @@ class Ps5(unittest.TestCase):
         self.assertNotEqual(gamefiles.originals_root(self.app0), gamefiles.originals_root(other))
         self.assertEqual(gamefiles.originals_root(self.switch), gamefiles.originals_root())
 
+    def test_imported_uniform_goes_where_the_game_looks(self):
+        import json
+        from fmlib import uniimport as I
+        self.install()
+        os.makedirs(os.path.join(self.dump, "FRONTEND", "UNIFORMS"), exist_ok=True)
+        uni = {"id": 1, "gameid": 13, "unitype": 0, "home_away": 1, "assetname": "home", "uniform_path": "AL/SEA", "dpy_name": "Home"}
+        with open(os.path.join(self.dump, "FRONTEND", "UNIFORMS", "MLBUNIS.JSON"), "w") as f:
+            json.dump({"count": 1, "uniforms": [uni]}, f)
+        for d, names in (("UNIFORMS", ("UNIFORM.TEX", "CAPHELMET.TEX", "PANTS.TEX", "DECALS.TEX")), ("UNIFORMS25", ("UNIFORM.TEX", "PANTS.TEX"))):
+            p = os.path.join(self.dump, "PS5", d, "AL", "SEA", "HOME")
+            os.makedirs(p)
+            for n in names:
+                with open(os.path.join(p, n), "wb") as f:
+                    f.write(f"{d} {n}".encode())
+            overlay._link_folder(os.path.join(self.app0, "PS5", d), os.path.join(self.dump, "PS5", d))
+        src = os.path.join(I.store(), "abcdef0123")
+        os.makedirs(src)
+        for n in ("UNIFORM.TEX", "CAPHELMET.TEX"):
+            with open(os.path.join(src, n), "wb") as f:
+                f.write(b"mine " + n.encode())
+        entries = {"jersey-color": 0}
+        with unittest.mock.patch.object(I, "Pack", lambda _: unittest.mock.Mock(ps5=True, entries=entries)):
+            with self.assertRaises(ValueError):                    # the old layout, from PS5/UNIFORMS
+                I.install(self.app0, 13, "abcdef0123", "Mine", "alth")
+            entries["chestdecal-color"] = 1
+            with gamefiles.action():
+                I.install(self.app0, 13, "abcdef0123", "Mine", "alth")
+        at = ("LB", "ABCDEF0123", "XABCDALTH")
+        got = {(d, n): self.here("PS5", d, *at, n) for d in ("UNIFORMS", "UNIFORMS25") for n in os.listdir(os.path.join(self.app0, "PS5", d, *at))}
+        self.assertEqual(got, {("UNIFORMS25", "UNIFORM.TEX"): b"mine UNIFORM.TEX", ("UNIFORMS25", "PANTS.TEX"): b"UNIFORMS25 PANTS.TEX",
+                               ("UNIFORMS", "CAPHELMET.TEX"): b"mine CAPHELMET.TEX", ("UNIFORMS", "UNIFORM.TEX"): b"UNIFORMS UNIFORM.TEX",
+                               ("UNIFORMS", "PANTS.TEX"): b"UNIFORMS PANTS.TEX", ("UNIFORMS", "DECALS.TEX"): b"UNIFORMS DECALS.TEX"})
+        self.assertFalse(os.path.exists(os.path.join(self.dump, "PS5", "UNIFORMS25", "LB")))
+        with open(os.path.join(self.app0, overlay.FILELIST), "rb") as f:
+            self.assertIn(b"PS5/UNIFORMS25/LB/ABCDEF0123/XABCDALTH/UNIFORM.TEX\0", f.read())
+        gamefiles.restore_stock(self.app0)
+        self.assertEqual(overlay.close(self.app0), [])
+
+    def test_names(self):
+        self.assertEqual(builds.rel_in(self.app0, ("NSW", "UI", "GAMECOLORS.NSW")), ("PS5", "UI", "GAMECOLORS.PS5"))
+
     def test_pack(self):
         """Two logos in the PS5 layout: tiling, a shared image given its own place again, size kept."""
         n, size = 3, 64 * 64

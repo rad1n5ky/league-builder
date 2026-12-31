@@ -873,7 +873,7 @@ def _branding(self, body: dict) -> dict:
     if not romfs:
         return {"error": "Set your game folder in Settings first."}
     slot, action, value = int(body["index"]), body.get("action"), body.get("value")
-    if not (0 <= slot < 30 or (35 <= slot < 125 and action in ("logos", "uniforms", "uniset"))):
+    if not (0 <= slot < 30 or (35 <= slot < 125 and action in ("logos", "uniforms", "uniset", "colors"))):
         return {"error": "That's only for Major League teams."}
     running = game_running()
     if running:
@@ -886,7 +886,7 @@ def _branding(self, body: dict) -> dict:
             other = out.get("label", "")
         what = {"logos": f"logos from {value}", "uniforms": f"uniforms swapped with {other}",
                 "uniset": f"{other} uniforms" + (" as alternates" if isinstance(value, dict) and value.get("mode") == "add" else ""),
-                "rally": f'rally name "{value}"', "calls": "broadcast fixed"}.get(action, action)
+                "colors": "team colours", "rally": f'rally name "{value}"', "calls": "broadcast fixed"}.get(action, action)
         team = teams[slot].full
         league.record(romfs, {"op": "branding", "index": slot, "action": action, "value": value}, f"{team}: {what}")
     return out
@@ -910,6 +910,12 @@ def _branding_do(romfs: str, slot: int, action, value) -> dict:
         return {"ok": True, "label": r["label"],
                 "message": f"{r['added']} {r['label']} uniforms {how}." +
                            (f" Its {r['rules']} special-day wear rules were removed." if r["rules"] else "")}
+    if action == "colors":                     # written by league.record, with every other colour change
+        from . import teamcolors
+        teamcolors.check(value)
+        if not teamcolors.colors(romfs):
+            return {"error": "The game's colour table (GAMECOLORS) wasn't found or isn't the one League Builder knows."}
+        return {"ok": True, "message": "Team colours changed."}
     if action == "rally":
         text = branding.set_rally(romfs, slot, str(value))
         return {"ok": True, "message": f'The matchup screen now says "Go, {text.replace("^e^", "")}!"'}
@@ -976,7 +982,7 @@ HIDDEN_LOGOS: set[tuple[str, str]] = set()
 
 def branding_info(romfs: str, teams) -> dict:
     """What the relocation tools need: logo sources (named, in level order), uniforms, rally names, stock copies."""
-    from . import branding, farm, gamefiles
+    from . import branding, farm, gamefiles, teamcolors
     from . import commentary as C
     rows = {"aaa": range(35, 65), "aa": range(65, 95), "a": range(95, 125), "uni": range(135, 154),
             "hs": range(131, 135), "": list(range(32, 35)) + list(range(125, 129))}
@@ -1009,6 +1015,7 @@ def branding_info(romfs: str, teams) -> dict:
         out["uniforms"] = {k: v for k, v in branding.uniform_sets(romfs).items() if k in branding.FRANCHISE_SLOTS}
         out["uniform_sources"] = branding.uniform_set_sources(romfs)
         out["rally"] = branding.rally_names(romfs)
+        out["colors"] = teamcolors.colors(romfs)
     except (OSError, ValueError) as e:
         out["error"] = str(e)
     return out

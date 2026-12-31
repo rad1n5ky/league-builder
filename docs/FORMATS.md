@@ -237,7 +237,8 @@ block height from the image height). `fmlib/texdecode.py` decodes it for the app
 - **Uniform textures**: `NSW/UNIFORMS/<uniform_path>/<ASSET>/` with `CAPHELMET.TEX` (cap, helmet, helmet
   letters and numbers), `PANTS.TEX` (pants, socks) and `UNIFORM.TEX` (jersey, sleeves, t-shirt, long sleeves,
   letters, numbers, jacket; colour and normal maps). `uniform_path` and `assetname` (home, away, alt1, copa…) come
-  from each `MLBUNIS.JSON` entry. Triple-A paths are `AAA/<CODE>`, Double-A `AA/<CODE>`; the game has none for
+  from each `MLBUNIS.JSON` entry. The PS5 version draws the jersey and pants from `PS5/UNIFORMS25/<same path>` (another
+  jersey layout, with the lettering in `chestdecal-color`) and only the cap from `PS5/UNIFORMS`. Triple-A paths are `AAA/<CODE>`, Double-A `AA/<CODE>`; the game has none for
   High-A. The High-A pack adds `A/<CODE>` home and away entries (new ids after the highest) and folders,
   recorded as added files so restoring stock removes them.
 - **Shipped uniform art** (`fmlib/data/singlea/<CODE>/<FOLDER>/<FILE>.unipatch`, made by `tools/make_unipatch.py`):
@@ -251,7 +252,10 @@ block height from the image height). `fmlib/texdecode.py` decodes it for the app
   realigning crossed them: picking Angel Stadium showed Coors).
 - **Videos and bat weights**: `CROSS/MOVIES/{BACKGROUND,PRESENTATION,SCOREBAR}/…_<CODE>.BK2` and
   `NSW/OBJECTS/BATWEIGHTS/BATWEIGHT_<CODE>.TEX` (codes as in the game, `WSH` for Washington).
-- **Franchise Home / team select background colour** isn't in any data file; it stays with the slot.
+- **Team colours**: `NSW/UI/GAMECOLORS.NSW` (`PS5/UI/GAMECOLORS.PS5`), 4,032 bytes, 227 rows of 16 bytes from 0x18C: first
+  colour RGBA, second colour RGBA, 4 flag bytes (the last is 1 when the first colour is dark), u32 (1 when the second is).
+  Rows 0-153 go by team slot, 154-183 are the 30 MLB slots' City Connect colours, shown with a uniform of `unitype` 2.
+  The in-game screens ask for these by slot. Whether the Franchise Home background uses them isn't confirmed.
 - **State icons**: `NSW/UI/ART/TEXTURES/TEAMBRANDING_2.TEX`, `stateicon_<state>` (19 states, 128x128 BC7). The game
   picks one by slot (no data field), several slots share one, so League Builder blanks them all once teams move
   (all-zero BC7 blocks are the reserved mode: transparent).

@@ -19,8 +19,9 @@ division means exchanging everything that makes it that team with the team in th
   farm system                                 the two teams' Triple-A, Double-A and High-A clubs, with their
                                               players, logos and uniforms (farm.py)
 
-Because it is a pure exchange of slot-keyed data, earlier relocations travel with their team. What doesn't move:
-anything only the game program knows about a slot, such as the Franchise Home background colour.
+Because it is a pure exchange of slot-keyed data, earlier relocations travel with their team. The two teams' colours
+(GAMECOLORS) follow when the step is recorded (teamcolors.py). What doesn't move: anything only the game program knows
+about a slot, such as the crowd's colours.
 Every file is backed up first and keeps a stock copy (gamefiles).
 """
 from __future__ import annotations
