@@ -47,7 +47,7 @@ opens the app.
 **First run:** the app opens on Settings. Set the **game folder** (your league's copy; the folder with
 `game\romfs` inside) and the **game save folder** (`<game folder>\profile\save`). Press **Save settings**.
 
-**Artwork:** `assets\banner.png` (wide, in the header) and `assets\icon.png` / `.ico` (square: browser tab and
+**Artwork:** `assets\banner.png` (wide, in the header) and `assets\icon.png` / `.ico` (square: header, window and
 the exe's icon). With the exe, an `assets` folder next to `LeagueBuilder.exe` overrides the built-in artwork.
 
 The app's own files (settings, league records, stock copies, backups) live in `%APPDATA%\LeagueBuilder`.

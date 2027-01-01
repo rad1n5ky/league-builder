@@ -1,6 +1,7 @@
 # rad1n5ky's League Builder
 
-A free, fan-made league tool for **MLB The Show 26 franchise mode** on the PC port of the Nintendo Switch version.
+A free, fan-made league tool for **MLB The Show 26 franchise mode** on the PC ports of the Nintendo Switch and PS5
+versions.
 
 - **Relocate teams:** name, city, abbreviation, home park (including classic parks such as the Kingdome), logos,
   uniforms, "Go, ___!" rally name and broadcast.
@@ -20,7 +21,8 @@ It changes the game's own roster and presentation files (backed up first, with a
 writes to saves only for what you ask: a new franchise's home parks, between-seasons changes, coaches, and created
 players in a saved roster or an exported player (each backed up first).
 
-> **Version 1.6.** A local app that runs in your browser (a Windows exe, or from the source), plus a small command line.
+> **Version 1.6.** A Windows app that opens in its own window (one exe, nothing to install; or run it from the source), plus a
+> small command line.
 
 ## Documentation
 
@@ -43,7 +45,7 @@ players in a saved roster or an exported player (each backed up first).
 
 1. Copy the game to its own folder for this league.
 2. Download `LeagueBuilder.exe` from the latest release and run it (Windows may say "Windows protected your PC":
-   **More info → Run anyway**). From the source, run `Run League Builder.bat`.
+   **More info → Run anyway**). From the source, run `Run League Builder.bat`. To stop it, close its window.
 3. In **Settings**, set the **game folder** (your copy) and the **game save folder** (`…\profile\save` inside it).
 4. Set up the league on the **League** tab, then **Settings → League file → Export**.
 5. Launch the game, **Franchise → New**, create the franchise, then **quit the game**.
@@ -84,7 +86,7 @@ Full walkthroughs are in the [user guide](docs/GUIDE.md).
 | Pitches: a pitcher's six pitches (type, velocity, control, break, usage) | Created players | New in 1.4.0. **Tested in-game** (three changed pitch types and their usage on the player card) |
 | 3D face preview: the game's create-a-player head with the preset face and face sliders (face shape only; no hair, beard or skin colour) | Coaches, Created players → Edit looks | New in 1.4.0; close to the game, not exact (slider strength checked against in-game screenshots) |
 | Themes: dark, light, colour-blind friendly | Settings | Working |
-| Packaged Windows app (`LeagueBuilder.exe`), built by GitHub for each release | Releases | Working (built and checked by GitHub for each release) |
+| Packaged Windows app (`LeagueBuilder.exe`) in its own window, built by GitHub | Releases; every push on the Actions tab | Working (GitHub runs the tests and starts the exe before handing it over) |
 | Restore stock files | Franchise bar | Working |
 | Works alongside a mod manager: spots when its Apply or Play rewrites game files and rebuilds the league on top | Every tab (banner), Settings | **Tested in-game** with Mod the Show Manager (menus, uniforms and stadium branding with a full league); Fastball Mod Manager not yet tested with a full league |
 
@@ -116,8 +118,7 @@ What's new in each version: [CHANGELOG.md](CHANGELOG.md). Credits: [CREDITS.md](
 
 This is an unofficial, non-commercial fan project. It is not affiliated with, endorsed or sponsored by Sony
 Interactive Entertainment, San Diego Studio, Major League Baseball, the MLB Players Association or any team.
-MLB The Show and all team, ballpark and league names belong to their owners and are used here only to identify
-what the tool works with. **No game files, saves or game code are included or distributed.** The High-A uniform pack ships fan-made uniform art,
+MLB The Show and all team, ballpark and league names and logos belong to their owners. **No game files, saves or game code are included or distributed.** The High-A uniform pack ships fan-made uniform art,
 some of it built on the game's own uniform textures; club names, logos and wordmarks belong to the clubs and to
 Minor League Baseball. You must own the game and use files dumped from your own copy.
 
