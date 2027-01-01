@@ -14,6 +14,9 @@ the minor number for new features or content, the patch number for fixes and art
 - **Team colours move with their teams:** the scorebug, player cards and line-ups follow realigns, club swaps and farm moves,
   City Connect colours included. Pick your own for any team, or copy another team's, in the League tab's editor. A league made
   with an older version gets its colours with its next move or **Rebuild league**. Not yet tested in-game.
+- **A window of its own, and no more black one:** League Builder opens like a normal program and stops by itself a minute or
+  two after you close it.
+- Fixed: starting League Builder twice on Windows could leave two copies running.
 - Fixed: looks edited for a coach the game has a real, scanned face for didn't show. Editing any look now switches the
   coach to the face made from the looks. If you edited one before, change any look once more.
 - Fixed: on the PS5 version, an imported uniform's jersey and pants went into a folder the game doesn't draw them from.

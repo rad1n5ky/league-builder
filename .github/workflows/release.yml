@@ -1,9 +1,11 @@
 name: Windows app
 
-# Builds LeagueBuilder.exe on Windows. On a published release it's attached to that release;
-# run it by hand (Actions -> Windows app -> Run workflow) to get it as a download from the run.
+# Builds LeagueBuilder.exe on Windows: after every push to main, as a download from the run (Actions -> Windows app ->
+# the run -> Artifacts), and on a published release, attached to that release.
 
 on:
+  push:
+    branches: [main]
   release:
     types: [published]
   workflow_dispatch:
@@ -32,7 +34,7 @@ jobs:
         run: |
           $version = python tools/build_meta.py version-file
           $icon = python tools/build_meta.py icon
-          $pyi = @("--onefile", "--name", "LeagueBuilder", "--noconfirm",
+          $pyi = @("--onefile", "--noconsole", "--name", "LeagueBuilder", "--noconfirm",
                     "--add-data", "fmlib/ui;fmlib/ui", "--add-data", "fmlib/data;fmlib/data", "--add-data", "assets;assets",
                     "--version-file", $version)
           if ($icon) { $pyi += @("--icon", $icon) } else { $pyi += @("--icon", "NONE") }   # no Python logo
@@ -47,8 +49,9 @@ jobs:
             Start-Sleep -Seconds 1
             try { $r = Invoke-WebRequest http://127.0.0.1:8765/ -UseBasicParsing; if ($r.Content -match "League Builder") { $ok = $true; break } } catch {}
           }
-          Stop-Process -Id $p.Id -Force
-          if (-not $ok) { throw "The exe didn't start" }
+          if (-not $ok) { Stop-Process -Id $p.Id -Force; throw "The exe didn't start" }
+          Invoke-WebRequest http://127.0.0.1:8765/api/stop -Method Post -Body "{}" -UseBasicParsing | Out-Null
+          if (-not $p.WaitForExit(30000)) { Stop-Process -Id $p.Id -Force; throw "The exe didn't stop when asked" }
       - uses: actions/upload-artifact@v7
         with:
           name: LeagueBuilder

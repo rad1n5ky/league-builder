@@ -35,9 +35,9 @@ Everything the app does, tab by tab, and the workflows that tie it together. For
 
 ## Installing and running
 
-**Windows app (recommended):** download `LeagueBuilder.exe` from the latest release and double-click it. A
-small window opens; keep it open while you use the app and close it to stop. The app opens in your browser at
-http://127.0.0.1:8765, reachable only from your own PC. The exe isn't code-signed, so the first time Windows may
+**Windows app (recommended):** download `LeagueBuilder.exe` from the latest release and double-click it. It
+opens in a window of its own, drawn by Chrome, Edge, Brave or Vivaldi (without one of those, as a page in your browser). It's
+the page http://127.0.0.1:8765, reachable only from your own PC. To stop it, close the window: a minute or two later it's gone. While the game runs it stays, so that it can write a new franchise's home parks. The exe isn't code-signed, so the first time Windows may
 say "Windows protected your PC": choose **More info → Run anyway**. Starting it again while it's running just
 opens the app.
 

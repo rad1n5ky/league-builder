@@ -9,6 +9,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -1024,7 +1025,9 @@ def branding_info(romfs: str, teams) -> dict:
 FONT_TYPES = {".ttf": "font/ttf", ".otf": "font/otf", ".woff": "font/woff", ".woff2": "font/woff2"}
 
 
-def make_handler(state: State):
+def make_handler(state: State, presence: "Presence | None" = None):
+    presence = presence or Presence()
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -1055,8 +1058,23 @@ def make_handler(state: State):
             return self.headers.get("Host") in (f"{HOST}:{PORT}", f"localhost:{PORT}")
 
         def do_GET(self):
+            self._counted(self._get)
+
+        def do_POST(self):
+            self._counted(self._post)
+
+        def _counted(self, answer):
+            presence.start(self.path if self._host_ok() else "/api/bye")
+            try:
+                answer()
+            finally:
+                presence.end()
+
+        def _get(self):
             if not self._host_ok():
                 return self._send(403, {"error": "forbidden"})
+            if self.path == "/api/about":
+                return self._send(200, {"version": __version__})
             if self.path in ("/", "/index.html"):
                 with open(UI, "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
@@ -1103,9 +1121,15 @@ def make_handler(state: State):
                     return self._send(200, state.snapshot())
             self._send(404, {"error": "not found"})
 
-        def do_POST(self):
+        def _post(self):
             if not self._local():
                 return self._send(403, {"error": "forbidden"})
+            if self.path == "/api/bye":                    # the page was closed (or is being reloaded)
+                presence.bye()
+                return self._send(200, {"ok": True})
+            if self.path == "/api/stop":                   # a newer League Builder wants to start
+                presence.asked = time.monotonic()
+                return self._send(200, {"ok": True})
             from . import gamefiles
             try:
                 body = self._body()
@@ -1236,29 +1260,168 @@ def make_handler(state: State):
     return Handler
 
 
+class Server(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"      # on Windows that would let a second copy share the port
+
+
+class Presence:
+    """Whether anyone still uses the app. It runs without a window, so it stops by itself after its page is closed."""
+    WAIT = 90                                  # seconds; a page in a background tab may only call once a minute
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.busy = 0
+        self.left = None                       # when the page was closed; None while one is open (or none was opened yet)
+        self.asked = None                      # when another version of the app asked this one to stop
+
+    def start(self, path: str) -> None:
+        with self.lock:
+            self.busy += 1
+            if path not in ("/api/bye", "/api/about", "/api/stop"):
+                self.left = None
+
+    def end(self) -> None:
+        with self.lock:
+            self.busy -= 1
+
+    def bye(self) -> None:
+        self.left = time.monotonic()
+
+    def over(self) -> bool:
+        now = time.monotonic()
+        with self.lock:
+            return not self.busy and ((self.asked is not None and now - self.asked < 20)
+                                      or (self.left is not None and now - self.left > self.WAIT))
+
+
+def _stop_loop(server, state, presence: Presence, every: float = 2) -> None:
+    """Stop once nobody uses the app and the game is closed, after a last look for a new franchise to put home parks in."""
+    while True:
+        time.sleep(every)
+        if not presence.over() or game_running():
+            continue
+        with state.lock:                       # also waits for a change that is still being made
+            try:
+                state.watch_once()
+            except Exception:
+                pass
+            if presence.over() and not game_running():
+                return server.shutdown()
+
+
+def _tell(text: str) -> None:
+    """Say something that has to be seen, also when there is no window to print it in."""
+    print(text)
+    if os.name == "nt" and getattr(sys, "_lb_hidden", False):
+        import ctypes
+        from . import APP_NAME
+        ctypes.windll.user32.MessageBoxW(None, text, APP_NAME, 0x40)
+
+
+APP_WINDOWS = ("chrome.exe", "msedge.exe", "brave.exe", "vivaldi.exe")      # browsers that can show a page in a plain window
+
+
+def _window_browser() -> str | None:
+    """The default browser if it can show a page without tabs and address bar, else Edge. None: neither is there."""
+    if os.name != "nt":
+        return None
+    import winreg
+
+    def value(root, key, name=""):
+        try:
+            with winreg.OpenKey(root, key) as k:
+                return str(winreg.QueryValueEx(k, name)[0])
+        except OSError:
+            return ""
+    kind = value(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice", "ProgId")
+    command = value(winreg.HKEY_CLASSES_ROOT, rf"{kind}\shell\open\command") if kind else ""
+    default = command.split('"')[1] if command.count('"') >= 2 else command.split(" ")[0]
+    edge = r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe"
+    for exe in (default, value(winreg.HKEY_CURRENT_USER, edge), value(winreg.HKEY_LOCAL_MACHINE, edge)):
+        exe = exe.strip('"')
+        if os.path.basename(exe).lower() in APP_WINDOWS and os.path.isfile(exe):
+            return exe
+    return None
+
+
+def open_page(url: str) -> None:
+    """Show the app in a window of its own, or as a normal page if no installed browser can do that."""
+    try:
+        exe = _window_browser()
+        if exe:
+            subprocess.Popen([exe, f"--app={url}", "--window-size=1500,1000"], close_fds=True, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+    except OSError as e:
+        print(f"Couldn't open a window ({e}); using the browser.")
+    webbrowser.open(url)
+
+
+def _call(path: str, data: bytes | None = None) -> dict | None:
+    """Ask a League Builder that is already running. None if nothing answers, {} if it doesn't know the question."""
+    from urllib.error import HTTPError
+    from urllib.request import ProxyHandler, build_opener
+    try:
+        with build_opener(ProxyHandler({})).open(f"http://{HOST}:{PORT}{path}", data, timeout=5) as r:
+            return json.loads(r.read())
+    except HTTPError:
+        return {}
+    except (OSError, ValueError):
+        return None
+
+
+def _make_room() -> bool:
+    """The port is taken. False: this very version runs already. True: another version did, and has stopped now."""
+    other = _call("/api/about")
+    if other is None:
+        raise OSError(f"Another program on this PC is using port {PORT}, which League Builder needs.")
+    if other.get("version") == __version__:
+        return False
+    if other.get("version"):
+        _call("/api/stop", b"{}")
+        for _ in range(40):
+            if _call("/api/about") is None:
+                return True
+            time.sleep(0.5)
+    raise OSError("Another version of League Builder is still running. Close its window or page and the game, wait two minutes, then start this one again.")
+
+
 def run(open_browser: bool = True) -> None:
     from . import APP_NAME
-    url = f"http://{HOST}:{PORT}/"
-    if os.name == "nt":
+    if sys.stdout is None or sys.stderr is None:           # started without a window: keep messages in a file
+        sys._lb_hidden = True
         try:
-            import ctypes
-            ctypes.windll.kernel32.SetConsoleTitleW(f"{APP_NAME} {__version__}")
-        except (AttributeError, OSError):
-            pass
+            sys.stdout = sys.stderr = open(os.path.join(data_dir(), "log.txt"), "w", encoding="utf-8", buffering=1)
+        except OSError:                                    # another copy has it open
+            sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")
     try:
-        state = State()
-        server = ThreadingHTTPServer((HOST, PORT), make_handler(state))
+        _run(open_browser)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        _tell(f"{APP_NAME} couldn't start.\n\n{e}")
+        raise SystemExit(1) from None
+
+
+def _run(open_browser: bool) -> None:
+    from . import APP_NAME
+    url = f"http://{HOST}:{PORT}/"
+    state, presence = State(), Presence()
+    try:
+        server = Server((HOST, PORT), make_handler(state, presence))
     except OSError:
-        # already running (or the port is taken): open the window that's there instead
-        print(f"{APP_NAME} is already running at {url}; opening it.")
-        if open_browser:
-            webbrowser.open(url)
-        return
-    threading.Thread(target=_watch_loop, args=(state,), daemon=True).start()
+        if not _make_room():
+            print(f"{APP_NAME} is already running at {url}; opening it.")
+            if open_browser:
+                open_page(url)
+            return
+        server = Server((HOST, PORT), make_handler(state, presence))
+    for loop, args in ((_watch_loop, (state,)), (_stop_loop, (server, state, presence))):
+        threading.Thread(target=loop, args=args, daemon=True).start()
     print(f"{APP_NAME} {__version__} running at {url}")
-    print("Keep this window open while you use the app; close it to stop the app.")
+    print("It stops by itself a minute or two after you close it (once the game is closed, too).")
     if open_browser:
-        threading.Timer(0.5, webbrowser.open, args=(url,)).start()
+        threading.Timer(0.5, open_page, args=(url,)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

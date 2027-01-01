@@ -316,7 +316,7 @@ async function api(path, body) {
     const r = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {});
     return await r.json();
   } catch (e) {
-    return {error: "The app isn't responding. Is its window still open?"};
+    return {error: "League Builder isn't answering. If it has stopped, start it again, then reload this page."};
   } finally {
     if (body) { clearTimeout(t); if (--busyCount === 0) $("#busy").hidden = true; }
   }
@@ -376,9 +376,13 @@ $("#launch").onclick = async () => {
   flash("Starting the game. Changes can't be saved while it's running.", "ok");
   $("#launch").disabled = true; $("#launch").textContent = "Game running";
 };
+let GONE = 0;              // times in a row the app didn't answer
+addEventListener("pagehide", () => navigator.sendBeacon("/api/bye", "{}"));     // it stops by itself once no page is open
 setInterval(async () => {  // keep the launch button in step with the game
   if (!S) return;
   const st = await api("/api/status");
+  if (st.error) { if (++GONE === 3) flash("League Builder has stopped. Start it again, then reload this page.", "bad"); return; }
+  GONE = 0;
   if (!!st.game_running !== !!S.game_running) { S.game_running = st.game_running; renderLaunch(); }
   for (const n of st.notices || []) flash(n.text, n.kind);
   renderWatch(st.watch); S.watch = st.watch;
