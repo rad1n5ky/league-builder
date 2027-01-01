@@ -15,3 +15,5 @@ The header shows the icon (if any) followed by the banner, or the title when the
 
 banner.png is the League Builder wordmark (Anton, SIL Open Font License). banner-source.svg is its editable
 source; install fmlib/ui/fonts/Anton-Regular.ttf before editing it, then export a new banner.png.
+
+icon.png is drawn from icon-source.svg, made for League Builder.
